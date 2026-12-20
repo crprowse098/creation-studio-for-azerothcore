@@ -25,6 +25,21 @@ and memory usage.
 
 ![Creation Studio Dashboard](docs/screenshots/application/dashboard.webp)
 
+### World Boss Manager
+
+Create and customize world bosses through an integrated
+visual editor featuring:
+
+- Real-time 3D creature previews
+- Custom appearance, level and faction
+- Combat attributes and abilities
+- Loot and rewards configuration
+- Interactive map-based placement
+- Movement and waypoint configuration
+- Automated event scheduling
+- Draft management and publishing
+
+![World Boss Manager](docs/screenshots/application/world-boss-studio.webp)
 ## Features
 
 - **Quest Studio** — create, edit, manage and publish quests.
