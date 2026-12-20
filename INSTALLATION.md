@@ -370,12 +370,33 @@ The following is an example, not an exhaustive list. Copy all original archives,
 
 ### Create the directory and transfer your files
 
-On the server, prepare a temporary upload directory writable by your SSH user. This lets you transfer files without enabling root SSH login.
+From your **normal administrative SSH account** on the Debian server (not a root shell), prepare a temporary upload directory. Use the same SSH account for the file transfer. Root SSH login is not required.
+
+For a fresh staging directory:
 
 ```bash
 sudo mkdir -p /opt/wotlk-client
-sudo install -d -o "$(id -un)" -g "$(id -gn)" -m 0750 /opt/wotlk-client-upload/Data/enUS
+sudo install -d -o "$(id -un)" -g "$(id -gn)" -m 0750 \
+  /opt/wotlk-client-upload
+sudo install -d -o "$(id -un)" -g "$(id -gn)" -m 0750 \
+  /opt/wotlk-client-upload/Data
+sudo install -d -o "$(id -un)" -g "$(id -gn)" -m 0750 \
+  /opt/wotlk-client-upload/Data/enUS
 ```
+
+All three staging directories must be owned by your SSH account, not just the enUS directory. Verify the permissions before transferring:
+
+```bash
+ls -ld /opt/wotlk-client-upload \
+  /opt/wotlk-client-upload/Data \
+  /opt/wotlk-client-upload/Data/enUS
+test -w /opt/wotlk-client-upload && \
+  test -w /opt/wotlk-client-upload/Data && \
+  test -w /opt/wotlk-client-upload/Data/enUS && \
+  echo "MPQ upload directories are writable"
+```
+
+If a staging directory already contains files, inspect it before reusing it. Do not change ownership of an existing installed client or extracted asset directory.
 
 Using SFTP (WinSCP, FileZilla or another SFTP client), upload the original `Data` MPQs into `/opt/wotlk-client-upload/Data/` and the original `Data/enUS` MPQs into `/opt/wotlk-client-upload/Data/enUS/`.
 
@@ -385,13 +406,16 @@ Alternatively, from a macOS/Linux terminal or Windows PowerShell in the director
 scp -r Data YOUR_SSH_USER@SERVER_IP:/opt/wotlk-client-upload/
 ```
 
-Check the staging folders, then move the Data folder into its final location on the server. For a fresh destination only:
+Replace the example username and server address with your actual SSH login and server IP. If you receive a permission denied error while uploading, recheck directory ownership and writability on the server. Do not make the directories world-writable.
+
+Once the transfer is complete, check the staging folders on the server, then move the Data folder into its final location. For a fresh destination only:
 
 ```bash
 ls -lh /opt/wotlk-client-upload/Data/
 ls -lh /opt/wotlk-client-upload/Data/enUS/
 sudo test ! -e /opt/wotlk-client/Data && \
-  sudo mv /opt/wotlk-client-upload/Data /opt/wotlk-client/
+  sudo test ! -L /opt/wotlk-client/Data && \
+  sudo mv -T -- /opt/wotlk-client-upload/Data /opt/wotlk-client/Data
 ```
 
 If the destination already exists, stop and inspect it rather than overwrite or merge an existing source. Moving the staging folder on the same filesystem avoids storing another complete copy on the server. Preserve your original client separately.
