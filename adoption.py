@@ -49,7 +49,7 @@ def adopt(cfg):
             subprocess.run(['mysqldump','--protocol=SOCKET','-u','root','--single-transaction','--no-tablespaces','--databases',db],stdout=f,stderr=subprocess.PIPE,check=True); f.flush(); os.fsync(f.fileno())
         if not (backup/'studio.sql').stat().st_size: raise ValueError('Empty backup')
         for name in ('config.php','realm-binding.json'): shutil.copyfile(dest/name,backup/name); (backup/name).chmod(0o600)
-        meta=i.make(r,profile,rd.sql); meta['version']='3.0.0-rc11-r5'; meta['adopted_at']=meta.pop('installed_at'); meta['installed_at']=None; meta['identity_revision']='rc11-r7'
+        meta=i.make(r,profile,rd.sql); meta['version']='3.0.0-rc11-r5'; meta.pop('ai_revision',None); meta.pop('loot_revision',None); meta['adopted_at']=meta.pop('installed_at'); meta['installed_at']=None; meta['identity_revision']='rc11-r7'
         atomic(journal,{'identity':meta,'backup':str(backup)})
     tables=set(rd.sql('SHOW TABLES FROM '+q).splitlines())
     if 'studio_installation_identity' not in tables: rd.sql('CREATE TABLE '+q+'.studio_installation_identity (id TINYINT PRIMARY KEY, metadata JSON NOT NULL) ENGINE=InnoDB')

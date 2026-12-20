@@ -5,7 +5,7 @@ import release, publishing
 class QuestRevision(unittest.TestCase):
  def test_compatibility(self):
   for prefix in ('acore','maelstrom_acore','sargon_acore'):
-   m=dict(world=prefix+'_world',database=prefix+'_creationstudio',version=release.VERSION)
+   m=dict(world=prefix+'_world',database=prefix+'_creationstudio',version='3.0.0')
    self.assertEqual(publishing.expected(m),publishing.expected(dict(m,version='3.0.0-rc12-preview5.11')))
  def test_revision_guards(self):
   s=Path('source/public/index.php').read_text(); f=s.split('function questRevisionAction',1)[1].split('function retiredId',1)[0]

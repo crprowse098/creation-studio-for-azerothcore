@@ -1,9 +1,9 @@
 # Creation Studio for AzerothCore
-## Debian 13 installation guide — 3.0 Community Edition
+## Debian 13 installation guide — 3.1 Community Edition
 
 Created and maintained by Christopher R. Prowse.
 
-This guide walks through a fresh AzerothCore installation with the optional Playerbots module, followed by Creation Studio 3.0.0. If you already have a working AzerothCore server, skip to **Part 2**, after verifying the prerequisites.
+This guide walks through a fresh AzerothCore installation with the optional Playerbots module, followed by Creation Studio 3.1.0. If you already have a working AzerothCore server, skip to **Part 2**, after verifying the prerequisites.
 
 Creation Studio is an independent community project, not an official AzerothCore release. Playerbots is optional for Creation Studio. No modifications to the game client are required.
 
@@ -448,10 +448,10 @@ Obtain the official Creation Studio project release archive from its distributio
 On the server:
 
 ```bash
-sudo mkdir -p /opt/creation-studio-3.0-installer
-sudo tar -xzf ~/creation-studio-for-azerothcore-3.0-community-edition.tar.gz \
-  -C /opt/creation-studio-3.0-installer
-cd /opt/creation-studio-3.0-installer/creation-studio-installer
+sudo mkdir -p /opt/creation-studio-3.1.0
+sudo tar -xzf ~/creation-studio-for-azerothcore-3.1.0-community-edition.tar.gz \
+  -C /opt/creation-studio-3.1.0
+cd /opt/creation-studio-3.1.0/creation-studio-installer
 sudo ./install.sh
 ```
 
@@ -510,10 +510,11 @@ Log in using the separate Studio administrator password set during installation.
 
 ## 17. Post-installation checks
 
-- Confirm the application opens and reports **3.0.0 Community Edition**.
+- Confirm the application opens and reports **3.1.0 Community Edition**.
 - Confirm the registered realm, monitoring status and database connection.
 - Open the Quest, Creature/Item and World Boss studios.
 - For Complete, verify 3D model rendering; for map-enabled profiles, verify terrain maps and location selection.
+- Verify creature abilities, loot and the Creature Spawn Explorer on a disposable test realm.
 - Create a test draft before publishing. Follow the application's publishing safeguards: take a current backup of the selected realm's world database and stop its worldserver when required, including its automatic restarter. Restart normally after successful publishing and test in game.
 - Back up the Studio database and configuration as well as the AzerothCore databases. Keep the shared assets and their checkpoint together for reuse.
 
@@ -547,4 +548,5 @@ Review logs for sensitive details before sharing them publicly. For upgrades and
 - [Playerbots module](https://github.com/mod-playerbots/mod-playerbots)
 - [MySQL APT installation guide](https://dev.mysql.com/doc/mysql-apt-repo-quick-guide/en/)
 
-Creation Studio for AzerothCore — 3.0 Community Edition. Original project contributions licensed under GPLv3 with the attribution notice included in the release. AzerothCore, Playerbots and third-party components retain their respective licenses.
+Creation Studio for AzerothCore — 3.1 Community Edition. Original project contributions licensed under GPLv3 with the attribution notice included in the release. AzerothCore, Playerbots and third-party components retain their respective licenses.
+

@@ -9,12 +9,12 @@ import release
 class CommunityEditionRelease(unittest.TestCase):
     def test_691_upgrade_and_rollback(self):
         old = '3.0.0-rc12-preview6.9.1'
-        self.assertEqual(release.VERSION, '3.0.0')
+        self.assertIn('3.0.0', release.SUPPORTED_VERSIONS)
         for versions in (release.WRITE_VERSIONS, release.LOOT_VERSIONS, release.ITEM_VERSIONS, release.SUPPORTED_VERSIONS, maintenance.ROLLBACK_VERSIONS):
             self.assertIn(old, versions)
         for prefix in ('acore', 'sargon_acore', 'maelstrom_acore', 'frostmourne_acore'):
             r = dict(auth='acore_auth', realm_id=2, world=prefix+'_world', characters=prefix+'_characters', database=prefix+'_creationstudio', verified=True, existing_candidate=True)
-            m = identity.make(r, 'complete', lambda q:'server')
+            m = dict(identity.make(r, 'complete', lambda q:'server'), version='3.0.0')
             self.assertEqual(m['version'], '3.0.0')
             previous = dict(m, version=old)
             for meta in (m, previous):
@@ -27,12 +27,12 @@ class CommunityEditionRelease(unittest.TestCase):
     def test_branding(self):
         installer = Path('installer/index.html').read_text()
         app = Path('source/public/index.php').read_text()
-        self.assertIn('Creation Studio for AzerothCore — 3.0 Community Edition', installer)
-        self.assertIn("registered.identity.version==='3.0.0'?'REPAIR':'UPGRADE'", installer)
-        self.assertIn('<title>Creation Studio for AzerothCore — 3.0 Community Edition</title>', app)
-        self.assertIn('COMMUNITY EDITION 3.0.0</small>', app)
+        self.assertIn('Creation Studio for AzerothCore — 3.1 Community Edition', installer)
+        self.assertIn("registered.identity.version==='3.1.0'?'REPAIR':'UPGRADE'", installer)
+        self.assertIn('<title>Creation Studio for AzerothCore — 3.1 Community Edition</title>', app)
+        self.assertIn('COMMUNITY EDITION 3.1.0</small>', app)
         self.assertNotIn('RC12 PREVIEW', app.upper())
         self.assertNotIn('RC12 PREVIEW', installer.upper())
-        self.assertIn('apply Creation Studio for AzerothCore — 3.0 Community Edition:', Path('apply-patch.py').read_text())
+        self.assertIn('apply Creation Studio for AzerothCore — 3.1 Community Edition:', Path('apply-patch.py').read_text())
         self.assertIn('Installation complete', Path('installer-server.py').read_text())
         self.assertIn("log('Installation complete.", Path('standalone.py').read_text())

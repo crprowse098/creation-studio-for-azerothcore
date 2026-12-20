@@ -6,7 +6,7 @@ class Preview62(unittest.TestCase):
  def test_previous_permissions(self):
   m=dict(world='maelstrom_acore_world',database='maelstrom_acore_creationstudio',version='3.0.0-rc12-preview6.1')
   self.assertIn(m['version'],release.SUPPORTED_VERSIONS)
-  self.assertEqual(publishing.expected(m),publishing.expected(dict(m,version=release.VERSION)))
+  self.assertEqual(publishing.expected(m),publishing.expected(dict(m,version='3.0.0')))
   self.assertEqual(len(publishing.expected(m)),20)
  def test_revision_routes(self):
   s=Path('source/public/index.php').read_text()

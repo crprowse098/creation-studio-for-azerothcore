@@ -24,8 +24,9 @@ Root-dependent tests require a disposable VM. Some checks skip when their prereq
 On a maintainer workstation with Git, after reviewing and committing a release, generate the archive with its required top-level directory:
 
 ```sh
-git archive --format=tar.gz --prefix=creation-studio-installer/ -o creation-studio-for-azerothcore-3.0-community-edition.tar.gz v3.0.0
-sha256sum creation-studio-for-azerothcore-3.0-community-edition.tar.gz
+git archive --format=tar.gz --prefix=creation-studio-installer/ -o creation-studio-for-azerothcore-3.1.0-community-edition.tar.gz v3.1.0
+sha256sum creation-studio-for-azerothcore-3.1.0-community-edition.tar.gz > SHA256SUMS.txt
 ```
 
 Use the intended tested tag. Check archive paths, executable bits, licenses, client-asset exclusions and installer behavior before publishing. GitHub's automatically generated source archives have different top-level directory names from the installer package.
+

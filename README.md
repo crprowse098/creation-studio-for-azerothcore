@@ -2,13 +2,13 @@
 
 ![Creation Studio logo banner](installer/header.webp)
 
-**Community Edition · v3.0.0**
+**Community Edition · v3.1.0**
 
 
 [![Build Status](https://github.com/crprowse098/creation-studio-for-azerothcore/actions/workflows/creation-studio-ci.yml/badge.svg?branch=main)](https://github.com/crprowse098/creation-studio-for-azerothcore/actions)
 [![License: GPLv3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/Platform-Debian%2013-red)
-[![Release](https://img.shields.io/badge/Release-v3.0.0-gold)](https://github.com/crprowse098/creation-studio-for-azerothcore/releases/latest)
+[![Release](https://img.shields.io/badge/Release-v3.1.0-gold)](https://github.com/crprowse098/creation-studio-for-azerothcore/releases/latest)
 
 [![Download Latest Release](https://img.shields.io/badge/Download-Latest%20Release-success?style=for-the-badge&logo=github)](https://github.com/crprowse098/creation-studio-for-azerothcore/releases/latest)
 
@@ -16,9 +16,10 @@ A web-based toolkit for creating and managing custom content on an existing Azer
 ## Features
 
 - **Quest Studio** — create, edit, manage and publish quests.
-- **Creature & Item Studio** — create and manage custom creatures and items.
-- **World Boss Studio** — configure appearances, combat attributes, loot, placement and schedules.
-- **Reference Browser** — inspect available game data and supported assets.
+- **Creature & Item Studio** — create and manage custom creatures and items, with custom combat AI and loot.
+- **World Boss Studio** — configure appearances, combat attributes, SmartAI abilities, original dialogue, summons, loot, placement and schedules.
+- **Reference Browser** — inspect game data, discover linked creature abilities and explore spawn locations.
+- **Creature Spawn Explorer** — discover creatures by zone, examine spawn density, possible loot and entry IDs, and plan quest encounters.
 - **3D previews and terrain** — use the Complete profile with your own unmodified client archives.
 - **Realm-aware publishing and maintenance** — select a verified realm, preserve installation identity, and use the existing backup, recovery and publishing safeguards.
 
@@ -66,6 +67,8 @@ Features include:
 - Multiple display model previews
 - Animation selection, rotation, zoom and fullscreen viewing
 - Custom creature attributes and combat configuration
+- Spell search, timed casts, health and aggro triggers, summons and dialogue
+- Ordinary and quest-required loot and money
 - Quest associations and creature placement
 - Custom creature editing and management
 - Publishing to the selected AzerothCore realm
@@ -80,7 +83,7 @@ visual editor featuring:
 
 - Real-time 3D creature previews
 - Custom appearance, level and faction
-- Combat attributes and abilities
+- Combat attributes and configurable SmartAI abilities, summons and dialogue
 - Loot and rewards configuration
 - Interactive map-based placement
 - Movement and waypoint configuration
@@ -107,6 +110,10 @@ own WotLK client archives.
 
 ![Interactive World Boss Placement](docs/screenshots/application/world-boss-location.webp)
 
+
+### Reference Browser and Creature Spawn Explorer
+
+Find linked spells by creature entry, copy spell IDs into the combat editor, and preview supported creature models. With Maps or Complete, discover creature spawns by zone, filter and inspect individual markers, spawn density and possible loot. Complete adds interactive 3D previews. Existing raid scripts are not copied; some spell references require encounter-specific behavior.
 
 ## Installation Wizard
 
@@ -140,19 +147,13 @@ Created and maintained by Christopher R. Prowse. Original copyrightable project 
 
 ### Verify the downloaded installer
 
-For the v3.0.0 release, the SHA-256 checksum of `creation-studio-for-azerothcore-3.0-community-edition.tar.gz` is:
-
-```text
-450ce9461f7c3f771fe4b30f075f233f4fd6ca47cbb455aca30028474723f5a6
-```
-
-On Debian or Linux, run:
+Download the installer archive and SHA256SUMS.txt from the [latest release](https://github.com/crprowse098/creation-studio-for-azerothcore/releases/latest). On Debian or Linux, place both in the same directory and run:
 
 ```sh
-sha256sum creation-studio-for-azerothcore-3.0-community-edition.tar.gz
+sha256sum -c SHA256SUMS.txt
 ```
 
-On macOS, use `shasum -a 256` followed by the archive filename. On Windows PowerShell, use `Get-FileHash -Algorithm SHA256 creation-studio-for-azerothcore-3.0-community-edition.tar.gz`. Compare the reported digest to the value above before extracting. If it differs, do not run the installer; download the archive again from the [v3.0.0 release page](https://github.com/crprowse098/creation-studio-for-azerothcore/releases/tag/v3.0.0).
+On macOS use `shasum -a 256 -c SHA256SUMS.txt`. On Windows PowerShell use `Get-FileHash -Algorithm SHA256 creation-studio-for-azerothcore-3.1.0-community-edition.tar.gz` and compare with the published checksum. Do not install if the checksum differs.
 
 On a compatible Debian 13 x86-64 AzerothCore host, extract the archive into its own directory and run as root:
 
@@ -175,10 +176,11 @@ Storage checked on /opt: 2 GiB for Standard, 60 GiB for fresh or partial asset e
 
 Back up the Studio installation and database before upgrading. Extract this release separately; do not overwrite the installed application manually. Run `./install.sh`, then select **Upgrade installation** for the verified registered realm in Maintenance Center. Alternatively, run `/usr/bin/python3 apply-patch.py` as root from the extracted installer directory, and confirm the displayed Studio database. The existing journaled maintenance routine preserves realm identity and grants, retains generated assets and viewer bundles, creates a protected backup, and checks Apache/application health. Once upgraded, Maintenance Center offers **Repair installation** instead.
 
-The explicit supported-version rules include RC12 Preview 6.9.1 and the earlier supported releases. Unknown or conflicting identities remain blocked. Never manually change database grants or identity metadata just to bypass these checks.
+The explicit supported-version rules include 3.0.0, RC12 Preview 6.9.1 and the earlier supported releases. Unknown or conflicting identities remain blocked. Never manually change database grants or identity metadata just to bypass these checks.
 
 ## Recovery and operation
 
 Retain extracted assets with their matching checkpoint; do not remove game client data or server databases. Restart the installer to inspect recovery or maintenance status after failure. The root-only install log is `/var/log/creationstudio-install.log`. Follow the on-screen recovery guidance; recovery of some partially completed stages still requires manual diagnosis. Publishing is scoped to the verified realm and retains existing publishing safeguards, including world database backups and worldserver safety checks where required.
 
-See [RELEASE-3.0.0.md](RELEASE-3.0.0.md) for release changes, [RC12-PREVIEW6.9.md](docs/history/RC12-PREVIEW6.9.md) for dependency provisioning details, and [README-HISTORY.md](docs/history/README-HISTORY.md) for historical development notes. Historical release instructions may no longer apply.
+See [RELEASE-3.1.0.md](RELEASE-3.1.0.md) for the latest release changes and [RELEASE-3.0.0.md](RELEASE-3.0.0.md) for release changes, [RC12-PREVIEW6.9.md](docs/history/RC12-PREVIEW6.9.md) for dependency provisioning details, and [README-HISTORY.md](docs/history/README-HISTORY.md) for historical development notes. Historical release instructions may no longer apply.
+

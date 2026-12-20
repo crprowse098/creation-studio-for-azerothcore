@@ -6,7 +6,7 @@ class Preview64(unittest.TestCase):
  def test_upgrade(self):
   m=dict(world='maelstrom_acore_world',database='maelstrom_acore_creationstudio',version='3.0.0-rc12-preview6.3')
   self.assertIn(m['version'],release.ITEM_VERSIONS)
-  self.assertEqual(publishing.expected(m),publishing.expected(dict(m,version=release.VERSION)))
+  self.assertEqual(publishing.expected(m),publishing.expected(dict(m,version='3.0.0')))
  def test_revision_normalization(self):
   code='require "source/public/revisions.php"; $live=["value"=>0.0]; if(!revBaseMatches(["value"=>0],$live)||revBaseMatches(["value"=>1],$live)||revBaseMatches(["value"=>"0"],$live)) exit(1);'
   subprocess.run(['php','-r',code],check=True)

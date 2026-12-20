@@ -16,4 +16,4 @@ class Preview691(unittest.TestCase):
         for items in (release.ITEM_VERSIONS,release.LOOT_VERSIONS,release.WRITE_VERSIONS,release.SUPPORTED_VERSIONS):
             self.assertIn(old,items)
         m=dict(world='acore_world',database='acore_creationstudio',version=old)
-        self.assertEqual(publishing.expected(m),publishing.expected(dict(m,version=release.VERSION)))
+        self.assertEqual(publishing.expected(m),publishing.expected(dict(m,version='3.0.0')))

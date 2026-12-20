@@ -9,7 +9,7 @@ INSTALLER=ROOT/'installer'
 
 class RebrandTests(unittest.TestCase):
     def test_brand_and_version(self):
-        self.assertEqual(release.VERSION,'3.0.0')
+        self.assertEqual(release.VERSION,'3.1.0')
         for p in (INSTALLER/'index.html', PUBLIC/'index.php'):
             s=p.read_text()
             self.assertIn('Creation Studio for AzerothCore',s)
@@ -21,7 +21,7 @@ class RebrandTests(unittest.TestCase):
         for name in ('dashboard.php','index.php','worldboss.php','reference.php'):
             with self.subTest(name=name):
                 s=(PUBLIC/name).read_text()
-                self.assertIn('alt="Creation Studio for AzerothCore — Community Edition v3.0.0"',s)
+                self.assertIn('alt="Creation Studio for AzerothCore — Community Edition"',s)
                 self.assertIn('cs-brand-banner',s)
                 self.assertNotIn('class="cs-brand-text"',s)
 
@@ -40,8 +40,8 @@ class RebrandTests(unittest.TestCase):
         self.assertFalse((INSTALLER/'design.webp').exists())
         html=(INSTALLER/'index.html').read_text()
         self.assertNotIn('src="features.webp"',html)
-        self.assertIn('alt="Creation Studio for AzerothCore — Community Edition v3.0.0"',html)
-        self.assertIn('Community Edition · v3.0.0',html)
+        self.assertIn('alt="Creation Studio for AzerothCore — Community Edition"',html)
+        self.assertIn('Community Edition · v3.1.0',html)
 
     def test_about_independence(self):
         for folder in (PUBLIC,INSTALLER):

@@ -1,5 +1,6 @@
 # Original Creation Studio contributions: Copyright (C) 2026 Christopher R. Prowse. GPL-3.0-only with section 7(b) attribution; see LICENSE and NOTICE (installed: NOTICE.txt). Third-party rights retained.
 import publishing
+import creature_ability_index
 """Local public application refresh; journaled rollback, no game or schema writes."""
 import os, json, shutil, tempfile, datetime, socket, grp, subprocess
 from pathlib import Path
@@ -19,12 +20,14 @@ def render_public(stage, realm, profile):
             if p.name=='index.php':
                 marker="csrf();$a=$_POST['action']??'';"
                 if text.count(marker)!=1: raise ValueError('Publishing guard insertion failed')
-                if profile=='standard': text=text.replace("if(isset($_GET['placement_api']))psApi();","if(isset($_GET['placement_api'])){http_response_code(503);exit('Map tools not installed');}").replace('wbView();',"echo '<p>Map tools not installed.</p>';").replace('psView();',"echo '<p>Map tools not installed.</p>';")
+                if profile=='standard': text=text.replace("if(isset($_GET['placement_api']))psApi();","if(isset($_GET['placement_api'])){http_response_code(503);exit('Map tools not installed');}").replace('wbView();',"echo '<p>Map tools not installed.</p>';").replace('psView();',"echo '<p>Map tools not installed.</p>';").replace("if(isset($_GET['spawn_explorer_api']))sxApi();","if(isset($_GET['spawn_explorer_api'])){http_response_code(503);exit('Map tools not installed');}").replace('sxView($sxEmbedded);',"echo '<h1>Creature Spawn Explorer</h1><p>Map tools not installed. Use Maps or Complete profile.</p>';")
             if profile!='complete' and p.name in ('creature-preview.php','item-preview.php','viewer-data.php'): text="<?php http_response_code(503); exit('Viewer not installed');"
             target.write_text(text)
         else: shutil.copyfile(p,target)
         os.chown(target,0,grp.getgrnam('www-data').gr_gid); target.chmod(0o640)
         if p.suffix=='.php': s.run(['php','-l',str(target)],stdout=subprocess.DEVNULL)
+
+    creature_ability_index.write_index(realm.get('core',''),stage)
 
 def prepare_stage(stage):
     gid=grp.getgrnam('www-data').gr_gid
@@ -91,6 +94,9 @@ def validate_backup(path, meta, binding):
     keys=(*i.KEYS,'installation_uuid','mysql_uuid','application_host','profile')
     if not old or any(old.get(k)!=meta.get(k) for k in keys): raise ValueError('Backup identity mismatch')
     if old.get('version') not in ROLLBACK_VERSIONS or meta.get('version') not in ROLLBACK_VERSIONS: raise ValueError('Unsupported rollback version')
+    if meta.get('loot_revision')==1 and old.get('loot_revision')!=1: raise ValueError('Older application cannot manage quest-required or creature loot; use coordinated snapshot restore.')
+    if meta.get('ai_revision')==2 and old.get('ai_revision')!=2: raise ValueError('Older application cannot manage expanded combat AI; downgrade requires manual migration.')
+    if meta['version'] in publishing.AI_VERSIONS and old['version'] not in publishing.AI_VERSIONS: raise ValueError('Older application cannot manage SmartAI bosses; downgrade requires manual migration.')
     if i.read_json(path/'realm-binding.json')!=binding: raise ValueError('Backup realm binding mismatch')
     if not (path/'studio.sql').is_file() or not (path/'studio.sql').stat().st_size: raise ValueError('Missing SQL backup')
     public=path/'public'
@@ -173,10 +179,13 @@ def maintain(cfg):
         else:
             shutil.copytree(public,stage); render_public(stage,r,profile)
         prepare_stage(stage)
-        publishing.apply(dict(meta,version=target_meta['version'] if selected else i.VERSION))
+        target=dict(meta,version=target_meta['version'] if selected else i.VERSION,ai_revision=target_meta.get('ai_revision') if selected else 2,loot_revision=target_meta.get('loot_revision') if selected else 1)
+        if target['ai_revision'] is None: target.pop('ai_revision')
+        if target['loot_revision'] is None: target.pop('loot_revision')
+        publishing.apply(target)
         s.run(['apache2ctl','configtest']); public.rename(old); stage.rename(public)
         s.run(['systemctl','reload','apache2']); health(profile)
-        new=dict(meta,version=target_meta['version'] if selected else i.VERSION,updated_at=datetime.datetime.now(datetime.timezone.utc).isoformat()); update_identity(new)
+        new=dict(target,updated_at=datetime.datetime.now(datetime.timezone.utc).isoformat()); update_identity(new)
     except Exception as exc:
         try: rollback(j)
         except Exception as recovery_exc:
