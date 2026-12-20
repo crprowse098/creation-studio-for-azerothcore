@@ -10,4 +10,4 @@ Initial stable release prepared from the tested RC12 Preview 6.9.1 baseline.
 - Maintenance, backup, repair, recovery and rollback safeguards.
 - Unified branding, compact gold banner, author attribution and direct server-IP completion link.
 
-See [release notes](RELEASE-3.0.0.md) for details. Historical engineering previews are retained at the repository root for reference; their installation instructions are superseded by the current [installation guide](INSTALLATION.md).
+See [release notes](RELEASE-3.0.0.md) for details. Historical engineering previews are retained in docs/history/ for reference; their installation instructions are superseded by the current [installation guide](INSTALLATION.md).
