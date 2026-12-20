@@ -23,6 +23,22 @@ A web-based toolkit for creating and managing custom content on an existing Azer
 - **3D previews and terrain** — use the Complete profile with your own unmodified client archives.
 - **Realm-aware publishing and maintenance** — select a verified realm, preserve installation identity, and use the existing backup, recovery and publishing safeguards.
 
+## Installation Wizard
+
+Creation Studio includes a guided installation wizard
+designed to simplify deployment on Debian 13.
+
+- Automatic system and dependency detection
+- Three installation profiles
+- Automatic AzerothCore realm detection
+- Interactive configuration
+- Installation progress monitoring
+- Maintenance, backup and recovery tools
+
+![Creation Studio Installation Wizard](docs/screenshots/installer/welcome.webp)
+
+For complete server preparation and installation instructions,
+see the [Installation Guide](INSTALLATION.md).
 ## Get started
 
 Read the [installation guide](INSTALLATION.md) for a fresh Debian and AzerothCore server or an existing compatible realm. Playerbots is optional. The installer supports three profiles: Standard, Standard + Maps, and Complete.
