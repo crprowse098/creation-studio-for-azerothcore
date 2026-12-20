@@ -80,6 +80,24 @@ visual editor featuring:
 - Draft management and publishing
 
 ![World Boss Manager](docs/screenshots/application/world-boss-studio.webp)
+
+#### Interactive World Boss Placement
+
+Select a world zone and visually position custom world
+bosses using the integrated interactive map engine.
+
+- Zone selection
+- Interactive geographical maps
+- Click-to-place spawn locations
+- Visual spawn position markers
+- World coordinate calculation
+- Server terrain integration
+- No manual coordinate entry required for supported locations
+
+Map functionality uses data extracted from the user's
+own WotLK client archives.
+
+![Interactive World Boss Placement](docs/screenshots/application/world-boss-location.webp)
 ## Features
 
 - **Quest Studio** — create, edit, manage and publish quests.
