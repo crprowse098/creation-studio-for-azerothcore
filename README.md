@@ -25,6 +25,26 @@ and memory usage.
 
 ![Creation Studio Dashboard](docs/screenshots/application/dashboard.webp)
 
+### Quest Studio
+
+Create, customize and manage quests through a comprehensive
+visual editor without manually writing SQL.
+
+Features include:
+
+- Custom quest titles, levels and gameplay types
+- One-time, daily and weekly quests
+- Storyline and quest dialogue editing
+- Player personalization and eligibility conditions
+- Quest locations and objectives
+- Item, experience, money and reputation rewards
+- NPC quest givers and completion targets
+- Quest chains and progression
+- Encounter creation and placement
+- Draft management, editing and publishing
+
+![Quest Studio](docs/screenshots/application/quest-studio.webp)
+
 ### World Boss Manager
 
 Create and customize world bosses through an integrated
