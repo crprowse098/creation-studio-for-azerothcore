@@ -45,6 +45,26 @@ Features include:
 
 ![Quest Studio](docs/screenshots/application/quest-studio.webp)
 
+### Creature Studio
+
+Design custom creatures using existing creature appearances
+without modifying original encounters. Preview models in
+real time before creating and publishing new content.
+
+Features include:
+
+- Search existing creatures by name or entry ID
+- Interactive 3D creature rendering
+- Multiple display model previews
+- Animation selection, rotation, zoom and fullscreen viewing
+- Custom creature attributes and combat configuration
+- Quest associations and creature placement
+- Custom creature editing and management
+- Publishing to the selected AzerothCore realm
+- No game client modifications required
+
+![Creature Studio](docs/screenshots/application/creature-studio.webp)
+
 ### World Boss Manager
 
 Create and customize world bosses through an integrated
