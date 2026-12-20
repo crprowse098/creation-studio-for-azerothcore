@@ -133,7 +133,7 @@ Explore existing creature spawns throughout your managed realm using interactive
 - Use selected creatures as objectives when creating new quests.
 
 <p align="center">
-  <img src="docs/screenshots/application/creature-spawn-explorer.webp" alt="Creature Spawn Explorer - Interactive Map and Filters" width="100%">
+  <img src="docs/screenshots/application/creature-spawn-explorer.webp?v=2" alt="Creature Spawn Explorer - Interactive Map and Filters" width="100%">
 </p>
 
 <p align="center">
