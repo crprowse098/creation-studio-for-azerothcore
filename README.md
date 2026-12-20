@@ -13,6 +13,14 @@
 [![Download Latest Release](https://img.shields.io/badge/Download-Latest%20Release-success?style=for-the-badge&logo=github)](https://github.com/crprowse098/creation-studio-for-azerothcore/releases/latest)
 
 A web-based toolkit for creating and managing custom content on an existing AzerothCore WotLK 3.3.5a server. Designed for Debian 13 and build 12340, with optional client-derived 3D previews and terrain tools.
+## Features
+
+- **Quest Studio** — create, edit, manage and publish quests.
+- **Creature & Item Studio** — create and manage custom creatures and items.
+- **World Boss Studio** — configure appearances, combat attributes, loot, placement and schedules.
+- **Reference Browser** — inspect available game data and supported assets.
+- **3D previews and terrain** — use the Complete profile with your own unmodified client archives.
+- **Realm-aware publishing and maintenance** — select a verified realm, preserve installation identity, and use the existing backup, recovery and publishing safeguards.
 
 ## Application Overview
 
@@ -98,14 +106,7 @@ Map functionality uses data extracted from the user's
 own WotLK client archives.
 
 ![Interactive World Boss Placement](docs/screenshots/application/world-boss-location.webp)
-## Features
 
-- **Quest Studio** — create, edit, manage and publish quests.
-- **Creature & Item Studio** — create and manage custom creatures and items.
-- **World Boss Studio** — configure appearances, combat attributes, loot, placement and schedules.
-- **Reference Browser** — inspect available game data and supported assets.
-- **3D previews and terrain** — use the Complete profile with your own unmodified client archives.
-- **Realm-aware publishing and maintenance** — select a verified realm, preserve installation identity, and use the existing backup, recovery and publishing safeguards.
 
 ## Installation Wizard
 
