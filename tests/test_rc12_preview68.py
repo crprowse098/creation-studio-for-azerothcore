@@ -49,7 +49,7 @@ class Preview68(unittest.TestCase):
             values['sql'].assert_not_called()
 
     def test_preflight_exception_is_json_error(self):
-        spec=importlib.util.spec_from_file_location('installer_server',Path(__file__).parent/'installer-server.py')
+        spec=importlib.util.spec_from_file_location('installer_server',Path(__file__).resolve().parents[1]/'installer-server.py')
         server=importlib.util.module_from_spec(spec)
         spec.loader.exec_module(server)
         h=Mock()

@@ -4,4 +4,4 @@ from pathlib import Path
 from artwork import validate_artwork
 class ArtworkTest(unittest.TestCase):
     def test_bundled(self):
-        validate_artwork(Path(__file__).parent/'source/public')
+        validate_artwork(Path(__file__).resolve().parents[1]/'source/public')

@@ -91,7 +91,7 @@ class RuntimeTests(unittest.TestCase):
 
 class InstallerTests(unittest.TestCase):
     def server(self):
-        spec=importlib.util.spec_from_file_location('installer69',Path(__file__).parent/'installer-server.py')
+        spec=importlib.util.spec_from_file_location('installer69',Path(__file__).resolve().parents[1]/'installer-server.py')
         m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);return m
 
     def test_dependency_job_routes_and_serialization(self):

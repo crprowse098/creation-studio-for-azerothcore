@@ -2,7 +2,7 @@
 import pathlib, subprocess, unittest, json
 class FactionTest(unittest.TestCase):
     def test_masks_and_colors(self):
-        s=(pathlib.Path(__file__).parent/'source/public/index.php').read_text()
+        s=(pathlib.Path(__file__).resolve().parents[1]/'source/public/index.php').read_text()
         php=s.split("$row['alignment']='unknown';",1)[1].split('}unset($row);',1)[0]
         php="$row['alignment']='unknown';"+php
         cases=[[3,2,12],[2,2,4],[8,0,1],[4,4,2],[0,1,0],None,[0,0,6]]
