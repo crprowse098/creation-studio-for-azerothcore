@@ -1,2 +1,17 @@
 /* Original Creation Studio contributions: Copyright (C) 2026 Christopher R. Prowse. GPL-3.0-only with section 7(b) attribution; see LICENSE and NOTICE (installed: NOTICE.txt). Third-party rights retained. */
 .ref-grid{display:grid;grid-template-columns:minmax(200px, .85fr) minmax(0,1.5fr);gap:20px;align-items:start}.ref-filters{display:flex;gap:12px;margin:14px 0}.ref-filters label{flex:1}.ref-filters[hidden]{display:none}.ref-detail{min-width:0;border:1px solid #354459;border-radius:10px;padding:18px;background:#121a27}.ref-result{display:block;width:100%;text-align:left;margin:0 0 7px}.ref-result.active{border-color:#e6b96e;background:#303a49}.ref-model{width:100%;height:440px;border:1px solid #354459;border-radius:8px;margin:14px 0}.ref-icon{width:56px;height:56px;border-radius:7px;vertical-align:middle;margin-right:12px}.ref-detail dl{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px}.ref-detail dt{color:#93a3ba}.ref-detail dd{margin:0;overflow-wrap:anywhere}.ref-detail h2{overflow-wrap:anywhere}#ref-results{max-height:760px;overflow:auto}#ref-status{margin-top:12px}@media(max-width:950px){.ref-grid{grid-template-columns:1fr}#ref-results{max-height:300px}.ref-model{height:380px}}
+.ref-abilities{margin:18px 0;padding:14px;border:1px solid #354459;border-radius:8px;background:#182333}.ref-abilities h3{margin:16px 0 8px}.ref-ability-list{max-height:440px;overflow:auto;margin-top:12px;border-top:1px solid #354459}.ref-ability-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #354459}.ref-ability-row strong,.ref-ability-row small,.ref-ability-id{display:block;overflow-wrap:anywhere}.ref-ability-id{color:#e6b96e;font-size:.9em;margin:3px 0}.ref-ability-row button{white-space:nowrap;margin:0}.ref-ability-notes{font-size:.88em;color:#aebed1;margin-top:14px}.ref-ability-notes p{margin:5px 0}.ref-ability-row input{grid-column:1/-1}
+.ref-ability-row[hidden],.ref-abilities [hidden]{display:none}.ref-abilities input[type=search]{width:100%;margin-top:10px}
+
+/* Creature reference details: preview first, compact facts, then abilities. */
+.ref-detail .ref-creature-model-select{display:flex;align-items:center;gap:12px;margin:0 0 9px;font-size:14px;color:#aebed1}
+.ref-detail .ref-creature-model-select select{flex:1;min-width:0;max-width:200px;margin:0}
+.ref-detail .ref-creature-model{display:block;height:440px;margin:0 0 14px}
+.ref-detail dl.ref-creature-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0 0 12px;border:1px solid #354459;border-radius:8px;background:#182333;padding:4px 10px}
+.ref-creature-facts>div{padding:10px 8px;min-width:0}
+.ref-creature-facts dt{font-size:.8em;margin:0 0 4px;color:#93a3ba}
+.ref-creature-facts dd{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:1em;font-weight:600;line-height:1.45;margin:0}
+.ref-creature-facts .ref-entry-copy{font-size:11px;padding:4px 7px;min-height:0;line-height:1.4;margin:0;white-space:normal}
+.ref-creature-facts .ref-fact-wide{grid-column:1/-1;border-top:1px solid #354459}
+@media(max-width:950px){.ref-detail .ref-creature-model{height:380px}}
+@media(max-width:600px){.ref-detail dl.ref-creature-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.ref-detail .ref-creature-model{height:350px}}

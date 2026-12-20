@@ -9,6 +9,6 @@ class Tabs(unittest.TestCase):
   self.assertIn('worldboss-tabs.js',s); self.assertIn('name="action" value="wb_save"',s)
   self.assertIn("x.type='hidden';x.dataset.item",Path('source/public/worldboss.php').read_text())
  def test_previous_grants(self):
-  m=dict(world='sargon_acore_world',database='sargon_acore_creationstudio',version=p.VERSION)
+  m=dict(world='sargon_acore_world',database='sargon_acore_creationstudio',version='3.0.0')
   self.assertEqual({g for g in p.expected(m) if '`item_template`' not in g},p.expected(dict(m,version='3.0.0-rc12-preview5')))
   self.assertIn("3.0.0-rc12-preview5",__import__("release").SUPPORTED_VERSIONS)

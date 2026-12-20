@@ -9,7 +9,7 @@ KEYS=('auth','realm_id','world','characters','database')
 TABLES={'audit','drafts','placement_drafts','world_bosses'}
 
 def make(realm,profile,sql):
-    return dict({k:realm[k] for k in KEYS}, installation_uuid=str(uuid.uuid4()), version=VERSION, profile=profile, application_host=socket.gethostname(), mysql_uuid=sql('SELECT @@server_uuid'), installed_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
+    return dict({k:realm[k] for k in KEYS}, installation_uuid=str(uuid.uuid4()), version=VERSION, ai_revision=2, loot_revision=1, profile=profile, application_host=socket.gethostname(), mysql_uuid=sql('SELECT @@server_uuid'), installed_at=datetime.datetime.now(datetime.timezone.utc).isoformat())
 
 def persist(meta,sql,dest):
     db=rd.ident(meta['database']); payload=json.dumps(meta,sort_keys=True).encode().hex()

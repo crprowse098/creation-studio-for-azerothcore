@@ -143,6 +143,16 @@ def run(cfg):
     if cfg.get('confirmation')!=op+' '+db or (op=='PURGE' and cfg.get('delete_confirmation')!='DELETE DATABASE '+db):raise ValueError('Incorrect confirmation')
     if any(os.path.lexists(i.DEST/n) for n in ('maintenance-pending.json','adoption-pending.json','install-recovery.json','public.previous-r8','public.stage-r8')):raise ValueError('Pending maintenance')
     verify_db(j); d.verify(meta,binding); account(j); m.health(meta['profile'])
+    if op=='PURGE' and meta['version'] in publishing.AI_VERSIONS and rd.sql("SELECT COUNT(*) FROM "+rd.ident(db)+".world_bosses WHERE guid IS NOT NULL AND guid<>0 AND JSON_LENGTH(JSON_EXTRACT(payload,'$.abilities'))>0")!='0': raise ValueError('Remove published boss abilities before purging Studio; preserve their ownership records.')
+    if op=='PURGE' and meta.get('ai_revision')==2:
+        for table, col, where in (('smart_scripts','entryorguid','s.source_type=0 AND '),('creature_text','CreatureID','')):
+            query=f"SELECT COUNT(*) FROM {rd.ident(meta['world'])}.{rd.ident(table)} s WHERE {where} s.{rd.ident(col)} BETWEEN 900000 AND 999999 AND EXISTS (SELECT 1 FROM {rd.ident(db)}.audit a WHERE a.message LIKE CONCAT('Created custom creature ',s.{rd.ident(col)},' from appearance %'))"
+            if rd.sql(query)!='0': raise ValueError('Remove published combat abilities before purging Studio; preserve their ownership records.')
+    # Do not lose ownership metadata while live custom loot remains.
+    if op=='PURGE' and meta.get('loot_revision')==1:
+        world=rd.ident(meta['world']); studio=rd.ident(db)
+        query=f"SELECT COUNT(*) FROM {world}.creature_loot_template l JOIN {world}.creature_template c ON c.lootid=l.Entry WHERE c.entry BETWEEN 900000 AND 999999 AND (EXISTS (SELECT 1 FROM {studio}.audit a WHERE a.message LIKE CONCAT('Created custom creature ',c.entry,' from appearance %')) OR EXISTS (SELECT 1 FROM {studio}.world_bosses b WHERE b.id=c.entry AND b.guid IS NOT NULL AND b.guid<>0))"
+        if rd.sql(query)!='0': raise ValueError('Remove published custom loot before purging Studio; preserve its ownership records.')
     paths=[p for p in PATHS if os.path.lexists(p)]
     for p in paths:
         if p.is_symlink() or p.stat().st_uid or p.stat().st_mode&0o022:raise ValueError('Unsafe owned path: '+str(p))

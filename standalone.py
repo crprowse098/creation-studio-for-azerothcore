@@ -1,5 +1,6 @@
 # Original Creation Studio contributions: Copyright (C) 2026 Christopher R. Prowse. GPL-3.0-only with section 7(b) attribution; see LICENSE and NOTICE (installed: NOTICE.txt). Third-party rights retained.
 import publishing
+import creature_ability_index
 import node_runtime
 from server_address import completion_access, completion_message
 """Fresh installation. No existing application or database overwritten."""
@@ -127,7 +128,7 @@ def preflight(cfg):
     if sql(f"SELECT COUNT(*) FROM mysql.user WHERE user='{user}';")!='0': raise ValueError('Studio account already exists')
     if maps:
         prepare(client,locale,lambda m:None,None,dry_run=True)
-    publishing.validate_world(dict(realm,version=publishing.VERSION),sql)
+    publishing.validate_world(dict(realm,version=publishing.VERSION,ai_revision=2),sql)
     validate_artwork_preflight(BASE/'public')
     return dict(core=core,dbc=dbc,terrain=terrain,client=client,locale=locale,world=world,database=database,user=user,admin=admin,profile=profile,maps=maps,viewer=viewer,mode=mode,subnet=subnet,sql=sql,reuse=reuse,realm=realm)
 
@@ -216,9 +217,10 @@ def install(cfg,log):
     log('Creating dedicated database and realm-scoped publishing account')
     secret=secrets.token_hex(32)
     sql(f"CREATE DATABASE `{database}` CHARACTER SET utf8mb4; CREATE USER '{user}'@'127.0.0.1' IDENTIFIED BY '{secret}'; GRANT SELECT,INSERT,UPDATE,DELETE ON `{database}`.* TO '{user}'@'127.0.0.1'; GRANT SELECT ON `{world}`.* TO '{user}'@'127.0.0.1'; USE `{database}`;\n"+(BASE/'database/studio-schema.sql').read_text())
-    publishing.apply(dict(v['realm'],version=publishing.VERSION),sql)
+    publishing.apply(dict(v['realm'],version=publishing.VERSION,ai_revision=2),sql)
     log('Deploying application')
     DEST.mkdir(mode=0o750); shutil.copytree(BASE/'public',DEST/'public'); shutil.copytree(dbc,DEST/'dbc',ignore=shutil.ignore_patterns('.*'))
+    creature_ability_index.write_index(core,DEST/'public',log)
     hashed=run(['php','-r','echo password_hash(stream_get_contents(STDIN), PASSWORD_DEFAULT);'],input=admin,text=True,capture_output=True).stdout
     (DEST/'config.php').write_text("<?php return ['user'=>'"+user+"','password'=>'"+secret+"','hash'=>'"+hashed+"'];\n")
     (DEST/'realm-binding.json').write_text(json.dumps({k:v['realm'][k] for k in ('auth','realm_id','world','characters','port','worldconf','database','name','address')}))
@@ -227,7 +229,7 @@ def install(cfg,log):
         s=p.read_text().replace('acore_world',world).replace('mysql:host=localhost;dbname=acore_questcreator;',f'mysql:host=127.0.0.1;port=3306;dbname={database};').replace("'secure'=>true","'secure'=>false").replace("'secure' => true","'secure' => false")
         if p.name=='index.php':
             old="csrf();$a=$_POST['action']??'';"; assert s.count(old)==1
-            if not maps: s=s.replace("if(isset($_GET['placement_api']))psApi();","if(isset($_GET['placement_api'])){http_response_code(503);exit('Map tools not installed');}").replace('wbView();',"echo '<p>Map tools not installed.</p>';" ).replace('psView();',"echo '<p>Map tools not installed.</p>';" )
+            if not maps: s=s.replace("if(isset($_GET['placement_api']))psApi();","if(isset($_GET['placement_api'])){http_response_code(503);exit('Map tools not installed');}").replace('wbView();',"echo '<p>Map tools not installed.</p>';" ).replace('psView();',"echo '<p>Map tools not installed.</p>';" ).replace("if(isset($_GET['spawn_explorer_api']))sxApi();","if(isset($_GET['spawn_explorer_api'])){http_response_code(503);exit('Map tools not installed');}").replace('sxView($sxEmbedded);',"echo '<h1>Creature Spawn Explorer</h1><p>Map tools not installed. Use Maps or Complete profile.</p>';")
         p.write_text(s)
     for name in ('import-locations.py','import-factions.py'):
         p=DEST/name; p.write_text((BASE/'scripts'/name).read_text().replace('/root/azerothcore-wotlk/env/dist/bin/dbc',str(dbc))); run(['python3',str(p)])

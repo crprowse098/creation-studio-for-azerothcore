@@ -5,7 +5,7 @@ import publishing as p, release
 class MergeTests(unittest.TestCase):
  def test_historical_item_grants(self):
   for prefix in ('acore','maelstrom_acore','custom'):
-   m=dict(world=prefix+'_world',database=prefix+'_creationstudio',version=release.VERSION)
+   m=dict(world=prefix+'_world',database=prefix+'_creationstudio',version='3.0.0')
    full=p.expected(m)
    self.assertEqual(len(full),20)
    self.assertEqual(full,p.expected(dict(m,version='3.0.0-rc12-preview5.11')))

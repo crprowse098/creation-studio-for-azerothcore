@@ -20,6 +20,6 @@ class Dependencies(unittest.TestCase):
   with patch.object(s,'package_installed',return_value=True),patch.object(s,'pillow_version',return_value='11'),patch.object(s,'php_ready',return_value='8.4'),patch.object(s.node_runtime,'provision',side_effect=ValueError('No Studio database created')),patch.object(s,'run'):
    with self.assertRaisesRegex(ValueError,'No Studio database created'): s.install_dependencies(True,Mock())
  def test_upgrade(self):
-  m=dict(world='sargon_acore_world',database='sargon_acore_creationstudio',version=p.VERSION)
+  m=dict(world='sargon_acore_world',database='sargon_acore_creationstudio',version='3.0.0')
   self.assertEqual(p.VERSION,i.VERSION); self.assertIn('3.0.0-rc12-preview5.3',p.WRITE_VERSIONS)
   self.assertEqual({g for g in p.expected(m) if '`item_template`' not in g},p.expected(dict(m,version='3.0.0-rc12-preview5.3')))

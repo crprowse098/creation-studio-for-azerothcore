@@ -6,7 +6,7 @@ class Preview63(unittest.TestCase):
  def test_upgrade(self):
   m=dict(world='maelstrom_acore_world',database='maelstrom_acore_creationstudio',version='3.0.0-rc12-preview6.2')
   self.assertIn(m['version'],release.ITEM_VERSIONS)
-  self.assertEqual(publishing.expected(m),publishing.expected(dict(m,version=release.VERSION)))
+  self.assertEqual(publishing.expected(m),publishing.expected(dict(m,version='3.0.0')))
  def test_dashboard(self):
   s=Path('source/public/index.php').read_text()
   self.assertIn('$itemRows=icLibrary()',s)

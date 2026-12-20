@@ -112,7 +112,7 @@ class InstallerTests(unittest.TestCase):
         old='3.0.0-rc12-preview6.8'
         for versions in (release.WRITE_VERSIONS,release.LOOT_VERSIONS,release.ITEM_VERSIONS,release.SUPPORTED_VERSIONS): self.assertIn(old,versions)
         meta=dict(world='maelstrom_acore_world',database='maelstrom_acore_creationstudio',version=old)
-        self.assertEqual(publishing.expected(meta),publishing.expected(dict(meta,version=release.VERSION)))
+        self.assertEqual(publishing.expected(meta),publishing.expected(dict(meta,version='3.0.0')))
 
     def test_failure_stays_visible_on_refresh(self):
         html=Path('installer/index.html').read_text()

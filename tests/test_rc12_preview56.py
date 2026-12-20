@@ -12,5 +12,5 @@ class QuestActions(unittest.TestCase):
  def test_upgrade(self):
   self.assertEqual(installation_identity.VERSION,publishing.VERSION)
   self.assertIn('3.0.0-rc12-preview5.5',publishing.WRITE_VERSIONS)
-  m=dict(world='acore_world',database='acore_creationstudio',version=publishing.VERSION)
+  m=dict(world='acore_world',database='acore_creationstudio',version='3.0.0')
   self.assertEqual({g for g in publishing.expected(m) if '`item_template`' not in g},publishing.expected(dict(m,version='3.0.0-rc12-preview5.5')))
