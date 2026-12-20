@@ -28,7 +28,7 @@ class CombatLayout(unittest.TestCase):
         self.assertIn('align-items:flex-end', css)
         self.assertIn('.cs-spell-search>label>input', css)
         self.assertIn('height:44px', css)
-        self.assertRegex(creature,r'studio-layout\.css\?v=3\.1\.0-ui[3-9]')
+        self.assertIn('studio-layout.css?v=3.2.0',creature)
 
     @unittest.skipUnless(shutil.which('node'), 'Node unavailable')
     def test_worldboss_preview_selection(self):

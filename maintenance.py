@@ -1,5 +1,6 @@
 # Original Creation Studio contributions: Copyright (C) 2026 Christopher R. Prowse. GPL-3.0-only with section 7(b) attribution; see LICENSE and NOTICE (installed: NOTICE.txt). Third-party rights retained.
 import publishing
+from release import DISCOVERY_VERSIONS
 import creature_ability_index
 """Local public application refresh; journaled rollback, no game or schema writes."""
 import os, json, shutil, tempfile, datetime, socket, grp, subprocess
@@ -73,13 +74,17 @@ ROLLBACK_VERSIONS={*publishing.WRITE_VERSIONS,'3.0.0-rc11-r9-preview4','3.0.0-rc
 
 LEGAL_PUBLIC_FILES=frozenset(('about.html','LICENSE.txt','NOTICE.txt','THIRD-PARTY-NOTICES.txt'))
 
-def backup_public_sources(public):
+DISCOVERY_PUBLIC_FILES=frozenset(('creature-discovery.php','creature-discovery.css'))
+
+def backup_public_sources(public, version=None):
     # A complete pre-attribution backup had none of these static documents.
     # Keep old rollback points valid without weakening executable-file checks.
     # A partially missing new legal set is still reported as incomplete.
     index=public/'index.php'
     legacy=index.is_file() and 'href="about.html"' not in index.read_text() and not any((public/n).exists() for n in LEGAL_PUBLIC_FILES)
     for p in (s.BASE/'public').iterdir():
+        if version in ROLLBACK_VERSIONS and version not in DISCOVERY_VERSIONS and p.name in DISCOVERY_PUBLIC_FILES:
+            continue
         candidate=public/p.name
         yield p.name, p if legacy and p.name in LEGAL_PUBLIC_FILES else candidate
 
@@ -100,7 +105,7 @@ def validate_backup(path, meta, binding):
     if i.read_json(path/'realm-binding.json')!=binding: raise ValueError('Backup realm binding mismatch')
     if not (path/'studio.sql').is_file() or not (path/'studio.sql').stat().st_size: raise ValueError('Missing SQL backup')
     public=path/'public'
-    missing=[name for name,p in backup_public_sources(public) if not p.is_file()]
+    missing=[name for name,p in backup_public_sources(public,old['version']) if not p.is_file()]
     if meta['profile']=='complete': missing += [n+'/index.html' for n in ('viewer','item-viewer') if not (public/n/'index.html').is_file()]
     if missing: raise ValueError('Missing files: '+', '.join(missing))
     text=(public/'index.php').read_text()
@@ -174,7 +179,9 @@ def maintain(cfg):
         if selected:
             # Keep current generated viewer bundles; restore only bundled public files.
             shutil.copytree(public,stage)
-            for name,p in backup_public_sources(selected/'public'): shutil.copy2(p,stage/name)
+            for name,p in backup_public_sources(selected/'public',target_meta['version']): shutil.copy2(p,stage/name)
+            if target_meta['version'] not in DISCOVERY_VERSIONS:
+                for name in DISCOVERY_PUBLIC_FILES: (stage/name).unlink(missing_ok=True)
             for p in stage.rglob('*.php'): s.run(['php','-l',str(p)],stdout=subprocess.DEVNULL)
         else:
             shutil.copytree(public,stage); render_public(stage,r,profile)

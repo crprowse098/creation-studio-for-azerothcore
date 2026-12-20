@@ -11,7 +11,7 @@ INSTALLER=ROOT/'installer'
 
 class AttributionTest(unittest.TestCase):
     def test_identity_and_completion(self):
-        self.assertEqual(release.VERSION,'3.1.0')
+        self.assertEqual(release.VERSION,'3.2.0')
         html=(INSTALLER/'index.html').read_text()
         self.assertIn('Christopher R. Prowse',html)
         self.assertIn('Configuration complete',html)

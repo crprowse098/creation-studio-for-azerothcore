@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.2.0 — Community Edition
+
+- Creature Discovery Explorer: unspawned creature templates, local DBC display catalog, model variants, usage indicators and on-demand 3D previews.
+- Hand off existing creature templates to Creature Creator or World Boss Manager; eligible display-only appearances can be used as a single-model override in Creature Creator.
+- Read-only discovery across registered realms; no database schema migration, client changes or additional asset downloads.
+- Upgrade from registered 3.1.0 or 3.2.0-preview1 with the existing Maintenance Center; preserve prior compatible backups and game data.
+
+See [release notes](RELEASE-3.2.0.md) for verification and limitations.
+
 ## 3.1.0 — Community Edition
 
 - Shared combat AI editor for custom creatures and world bosses: spell search, timers, aggro/health triggers, chance, summons and original combat dialogue.
