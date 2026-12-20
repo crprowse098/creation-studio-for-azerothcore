@@ -117,20 +117,27 @@ Find linked spells by creature entry, copy spell IDs into the combat editor, and
 
 ### Creature Spawn Explorer
 
-Explore existing creature spawns throughout the world using an interactive map connected to your realm's world database.
+Explore existing creature spawns throughout your managed realm using interactive world maps and detailed creature information.
 
-- Interactive zone maps with creature spawn locations.
+- Filter by continent, zone, area, and creature level.
+- Search creatures by name or entry ID.
 - Color-coded faction and hostility filters.
-- Map zoom and clustered spawn markers.
+- Interactive map zoom and clustered spawn markers.
 - Creature entry IDs and individual spawn GUIDs.
 - Creature levels, classifications, and respawn timers.
-- Zone-specific creature spawn counts.
-- Phase and spawn mask information.
-- Loot tables, drop chances, and quantities.
-- Interactive 3D creature previews with animation controls.
+- Zone-specific and filtered creature spawn counts.
+- Phase masks, spawn masks, and monetary rewards.
+- Possible loot, database drop chances, and quantities.
+- Interactive 3D creature previews with display selection, animation, rotation, zoom, and fullscreen controls.
+- Find existing creature abilities directly from the selected creature.
+- Use selected creatures as objectives when creating new quests.
 
 <p align="center">
-  <img src="docs/screenshots/application/creature-spawn-explorer.webp" alt="Creation Studio - Creature Spawn Explorer" width="100%">
+  <img src="docs/screenshots/application/creature-spawn-explorer.webp" alt="Creature Spawn Explorer - Interactive Map and Filters" width="100%">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/application/creature-spawn-explorer-details.webp" alt="Creature Spawn Explorer - Creature Details, Loot and 3D Preview" width="100%">
 </p>
 
 
