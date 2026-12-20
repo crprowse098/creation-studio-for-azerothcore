@@ -14,6 +14,17 @@
 
 A web-based toolkit for creating and managing custom content on an existing AzerothCore WotLK 3.3.5a server. Designed for Debian 13 and build 12340, with optional client-derived 3D previews and terrain tools.
 
+## Application Overview
+
+### Creation Studio Dashboard
+
+Monitor your managed AzerothCore realm from a centralized
+dashboard, including Worldserver, Authserver, MySQL and
+3D Viewer availability, process uptime, CPU utilization
+and memory usage.
+
+![Creation Studio Dashboard](docs/screenshots/application/dashboard.webp)
+
 ## Features
 
 - **Quest Studio** — create, edit, manage and publish quests.
