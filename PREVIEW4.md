@@ -1,0 +1,3 @@
+# RC11 R9 Preview 4
+Based on Preview 3.1. Maintenance dashboard, collapsed diagnostics, state-specific actions, dedicated operation panels, unified uninstall selection, staged realm switching and grouped backup selection with sequential archival. Existing backend confirmations and safety checks remain. Upgrade version comparison now uses Preview 4; Preview 3 and 3.1 remain recognized and rollback candidates subject to validation.
+Archived backup browsing is not implemented; existing archives remain on disk. Bulk archive is sequential, not atomic, and reports individual failures. Maintenance progress is an operation-running indicator, not a streamed log. Live browser and Debian/MySQL acceptance tests remain necessary.

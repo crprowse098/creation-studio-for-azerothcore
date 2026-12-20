@@ -1,0 +1,2 @@
+# RC12 Preview 4.4
+Correct world boss model scale storage to creature_template_model.DisplayScale. Read the first model by Idx; applying a scale sets all model variants to that value. Missing or failed scale reads show Unavailable, and the editor requires an explicit valid scale if unavailable. No schema changes. Patch supports 4.2 and 4.3; full installer supports normal upgrade and fresh install. Existing publishing guards remain. Live MySQL and browser testing required.

@@ -1,0 +1,39 @@
+#!/usr/bin/python3
+# Original Creation Studio contributions: Copyright (C) 2026 Christopher R. Prowse. GPL-3.0-only with section 7(b) attribution; see LICENSE and NOTICE (installed: NOTICE.txt). Third-party rights retained.
+import json, os, re, tempfile, grp, subprocess
+from pathlib import Path
+base=Path('/root/azerothcore-wotlk/env/dist/etc')
+def port(file,key):
+    matches=re.findall(r'^\s*'+key+r'\s*=\s*(\d+)\s*(?:#.*)?$',(base/file).read_text(),re.M)
+    if len(matches)!=1 or not 1<=int(matches[0])<=65535: raise ValueError('Invalid or ambiguous '+key)
+    return int(matches[0])
+data=dict(worldserver=port('worldserver.conf','WorldServerPort'),authserver=3724,mysql=3306,viewer=8090)
+# Resolve the selected listener as root; never select by process name alone.
+data['world_pid'] = None
+data['world_pid_verified'] = False
+try:
+    binding = json.loads(Path('/opt/creationstudio/realm-binding.json').read_text())
+    conf = Path(binding['worldconf']).resolve(strict=True)
+    expected = (conf.parent.parent / 'bin/worldserver').resolve(strict=True)
+    if binding['port'] != data['worldserver'] or conf != (base/'worldserver.conf').resolve():
+        raise ValueError('Realm binding mismatch')
+    result = subprocess.run(['/usr/bin/ss','-H','-lntp','sport = :'+str(data['worldserver'])], capture_output=True, text=True, check=True, timeout=5)
+    pids = set(re.findall(r'pid=(\d+)', result.stdout))
+    if not result.stdout.strip():
+        data['world_pid_verified'] = True
+    elif len(pids) == 1:
+        pid = int(next(iter(pids)))
+        if Path(f'/proc/{pid}/exe').resolve(strict=True) == expected:
+            data['world_pid'] = pid
+            data['world_pid_verified'] = True
+except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+    pass
+p=Path('/opt/creationstudio/monitoring.json')
+fd,tmp=tempfile.mkstemp(dir=p.parent,prefix='.monitoring-')
+try:
+    with os.fdopen(fd,'w') as f:
+        os.fchown(f.fileno(),0,grp.getgrnam('www-data').gr_gid); os.fchmod(f.fileno(),0o640)
+        json.dump(data,f); f.write('\n')
+    os.replace(tmp,p)
+finally:
+    if os.path.exists(tmp): os.unlink(tmp)

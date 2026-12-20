@@ -1,0 +1,59 @@
+Creation Studio for AzerothCore — 3.0 Community Edition — third-party notices
+
+1. BUNDLED WOTLK VIEWER
+The source/viewer-source tree includes WotLK Viewer by Axel Cocat
+(https://github.com/r-o-b-o-t-o/wotlk-viewer). Its MIT license and the
+individual package license files are retained in that tree, including
+for integrations and modifications distributed there. The original
+MIT notice is reproduced below for convenience.
+
+2. DEPENDENCIES
+The installer retrieves system and npm dependencies during installation.
+Their licenses remain those of their respective copyright holders.
+The viewer package-lock.json records dependency versions and available
+license metadata; npm packages carry their own applicable license notices.
+This archive does not relicense those dependencies. Before redistributing
+a compiled viewer or a complete installation, collect and include the
+required dependency notices and source materials as applicable.
+
+3. SEPARATE GAME SERVER AND ASSETS
+AzerothCore and the user-supplied World of Warcraft client are separate
+products, not relicensed by Creation Studio. No game client or MPQ
+archives are included or required to be modified. Extracted textures,
+models, DBC records and game-derived data are not covered by the
+Creation Studio GPL grant. All respective rights are retained.
+This is an independent project, not endorsed by Blizzard Entertainment
+or the AzerothCore project.
+
+4. ARTWORK AND DATA
+The installer and application use a user-supplied fantasy banner edited
+with AI-assisted lettering. The banner depicts game-associated faction
+insignia; their rights are not granted by this project's software license.
+The GPL grant applies to authorized, copyrightable software contributions,
+not to third-party artwork or game-derived reference data.
+Verify permission to redistribute this banner and any remaining third-party
+or game-derived materials before public redistribution.
+
+5. MIT LICENSE — WOTLK VIEWER
+
+MIT License
+
+Copyright (c) 2026 Axel Cocat (https://github.com/r-o-b-o-t-o)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -1,0 +1,4 @@
+# RC12 Preview 3
+Application branding now matches installer release 3.0.0. Previous RC12 Preview 2.1 identities and publishing grants remain supported for upgrades and rollback.
+World boss and creature combat forms explicitly choose multiplier or target HP. Multiplier mode ignores target inputs; numeric errors identify the field and range. World boss editing preserves stored position and orientation when unchanged, and normalizes displayed orientation. Once schedules derive interval/duration from dates. Existing realm substitution, ownership guards, transaction and offline confirmation remain in place.
+No schema migration. Published quest editing and encounter deletion are not added. Viewer texture work and offline installer maintenance are unchanged. Live MySQL/browser/game tests required; exact original numeric error not reproduced.

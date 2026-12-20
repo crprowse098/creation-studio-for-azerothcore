@@ -1,0 +1,188 @@
+# Original Creation Studio contributions: Copyright (C) 2026 Christopher R. Prowse. GPL-3.0-only with section 7(b) attribution; see LICENSE and NOTICE (installed: NOTICE.txt). Third-party rights retained.
+import publishing
+"""Local public application refresh; journaled rollback, no game or schema writes."""
+import os, json, shutil, tempfile, datetime, socket, grp, subprocess
+from pathlib import Path
+import installation_identity as i
+import realm_discovery as rd
+import standalone as s
+from adoption import atomic
+
+JOURNAL=i.DEST/'maintenance-pending.json'
+
+def render_public(stage, realm, profile):
+    for p in (s.BASE/'public').iterdir():
+        if not p.is_file(): raise ValueError('Unexpected bundled public path')
+        target=stage/p.name
+        if p.suffix=='.php':
+            text=p.read_text().replace('acore_world',realm['world']).replace('mysql:host=localhost;dbname=acore_questcreator;',f"mysql:host=127.0.0.1;port=3306;dbname={realm['database']};").replace("'secure'=>true","'secure'=>false").replace("'secure' => true","'secure' => false")
+            if p.name=='index.php':
+                marker="csrf();$a=$_POST['action']??'';"
+                if text.count(marker)!=1: raise ValueError('Publishing guard insertion failed')
+                if profile=='standard': text=text.replace("if(isset($_GET['placement_api']))psApi();","if(isset($_GET['placement_api'])){http_response_code(503);exit('Map tools not installed');}").replace('wbView();',"echo '<p>Map tools not installed.</p>';").replace('psView();',"echo '<p>Map tools not installed.</p>';")
+            if profile!='complete' and p.name in ('creature-preview.php','item-preview.php','viewer-data.php'): text="<?php http_response_code(503); exit('Viewer not installed');"
+            target.write_text(text)
+        else: shutil.copyfile(p,target)
+        os.chown(target,0,grp.getgrnam('www-data').gr_gid); target.chmod(0o640)
+        if p.suffix=='.php': s.run(['php','-l',str(target)],stdout=subprocess.DEVNULL)
+
+def prepare_stage(stage):
+    gid=grp.getgrnam('www-data').gr_gid
+    for p in (stage,*stage.rglob('*')):
+        if p.is_symlink() or not (p.is_dir() or p.is_file()):
+            raise ValueError('Unsupported staged path: '+str(p))
+        os.chown(p,0,gid)
+        p.chmod(0o750 if p.is_dir() else 0o640)
+    # Check traversal and readability using the actual Apache account.
+    s.run(['runuser','-u','www-data','--','python3','-c',
+           'import os,sys; from pathlib import Path; p=Path(sys.argv[1]); assert os.access(p,os.R_OK|os.X_OK); assert os.access(p/"index.php",os.R_OK); assert all(os.access(x,os.R_OK| (os.X_OK if x.is_dir() else 0)) for x in p.rglob("*"))',str(stage)])
+
+def update_identity(meta):
+    q=rd.ident(meta['database']); payload=json.dumps(meta,sort_keys=True).encode().hex()
+    rd.sql(f'UPDATE {q}.studio_installation_identity SET metadata=CONVERT(0x{payload} USING utf8mb4) WHERE id=1')
+    atomic(i.DEST/'installation-identity.json',meta)
+    if json.loads(rd.sql(f'SELECT metadata FROM {q}.studio_installation_identity WHERE id=1'))!=meta: raise ValueError('Identity verification failed')
+
+def health(profile):
+    for service in ['apache2','creation-studio-monitor-sync.timer']+(['wotlk-viewer.service'] if profile=='complete' else []): s.run(['systemctl','is-active','--quiet',service])
+    s.wait_http(lambda x:None)
+
+def rollback(j):
+    dest=i.DEST; backup=Path(j['backup']); old=dest/'public.previous-r8'; public=dest/'public'; stage=dest/'public.stage-r8'
+    if old.exists():
+        if public.exists():
+            if stage.exists(): raise ValueError('Ambiguous rollback paths; manual recovery required')
+            public.rename(stage)
+        old.rename(public)
+    if not public.is_dir(): raise ValueError('Previous public directory missing; manual recovery required')
+    publishing.apply(j['old'])
+    update_identity(j['old'])
+    s.run(["systemctl","reload","apache2"])
+    health(j['old']['profile'])
+    if stage.exists(): shutil.rmtree(stage)
+    JOURNAL.unlink()
+    return {'message':'Previous application restored. Backup: '+str(backup)}
+
+# Legacy backups have no signed manifest. Restrict rollback to the known
+# schema-preserving RC11 lineage and compare all bundled application files.
+BACKUP_ROOT=Path('/root')
+ROLLBACK_VERSIONS={*publishing.WRITE_VERSIONS,'3.0.0-rc11-r9-preview4','3.0.0-rc11-r9-preview3','3.0.0-rc11-r9-preview3.1','3.0.0-rc11-r9-preview2','3.0.0-rc11-r9','3.0.0-rc11-r5','3.0.0-rc11-r8','3.0.0-rc11-r8.1','3.0.0-rc11-r8.2',i.VERSION}
+
+LEGAL_PUBLIC_FILES=frozenset(('about.html','LICENSE.txt','NOTICE.txt','THIRD-PARTY-NOTICES.txt'))
+
+def backup_public_sources(public):
+    # A complete pre-attribution backup had none of these static documents.
+    # Keep old rollback points valid without weakening executable-file checks.
+    # A partially missing new legal set is still reported as incomplete.
+    index=public/'index.php'
+    legacy=index.is_file() and 'href="about.html"' not in index.read_text() and not any((public/n).exists() for n in LEGAL_PUBLIC_FILES)
+    for p in (s.BASE/'public').iterdir():
+        candidate=public/p.name
+        yield p.name, p if legacy and p.name in LEGAL_PUBLIC_FILES else candidate
+
+def validate_backup(path, meta, binding):
+    if path.parent!=BACKUP_ROOT or not path.name.startswith('creationstudio-maintenance-'):
+        raise ValueError('Invalid backup identifier')
+    for p in (path,*path.rglob('*')):
+        if p.is_symlink() or p.stat().st_uid!=0 or p.stat().st_mode & 0o022 or not (p.is_file() or p.is_dir()):
+            raise ValueError('Unsafe backup path: '+p.name)
+    if not path.is_dir() or path.stat().st_mode & 0o077: raise ValueError('Backup directory not private')
+    old=i.read_json(path/'installation-identity.json')
+    keys=(*i.KEYS,'installation_uuid','mysql_uuid','application_host','profile')
+    if not old or any(old.get(k)!=meta.get(k) for k in keys): raise ValueError('Backup identity mismatch')
+    if old.get('version') not in ROLLBACK_VERSIONS or meta.get('version') not in ROLLBACK_VERSIONS: raise ValueError('Unsupported rollback version')
+    if i.read_json(path/'realm-binding.json')!=binding: raise ValueError('Backup realm binding mismatch')
+    if not (path/'studio.sql').is_file() or not (path/'studio.sql').stat().st_size: raise ValueError('Missing SQL backup')
+    public=path/'public'
+    missing=[name for name,p in backup_public_sources(public) if not p.is_file()]
+    if meta['profile']=='complete': missing += [n+'/index.html' for n in ('viewer','item-viewer') if not (public/n/'index.html').is_file()]
+    if missing: raise ValueError('Missing files: '+', '.join(missing))
+    text=(public/'index.php').read_text()
+    if 'dbname='+meta['database']+';' not in text or (old['version'] not in publishing.WRITE_VERSIONS and 'Publishing disabled in this installation candidate.' not in text): raise ValueError('Backup database or publishing guard mismatch')
+    return old
+
+def backup_inventory():
+    meta=i.read_json(i.DEST/'installation-identity.json'); binding=i.read_json(i.DEST/'realm-binding.json')
+    if not meta or not binding: return []
+    rows=[]
+    for p in sorted(BACKUP_ROOT.glob('creationstudio-maintenance-*'),key=lambda p:p.name):
+        row={'id':p.name,'version':'unknown','eligible':False,'reason':'','date':datetime.datetime.fromtimestamp(p.lstat().st_mtime,datetime.timezone.utc).isoformat()}
+        try:
+            if not p.is_symlink() and p.is_dir():
+                saved=i.read_json(p/'installation-identity.json'); row['version']=saved.get('version','unknown') if saved else 'unknown'
+            old=validate_backup(p,meta,binding); row.update(version=old['version'],eligible=True,reason='Legacy backup; schema and PHP checks required at activation')
+        except (ValueError,OSError) as exc: row['reason']=str(exc)
+        rows.append(row)
+    return rows
+
+def schema_signature(dump):
+    # Compare mysqldump CREATE TABLE definitions, ignoring changing counters.
+    import re
+    text=dump.read_text(errors='strict')
+    tables=re.findall(r'^CREATE TABLE `([^`]+)` \(\n(.*?)^\) (.*?);$',text,re.M|re.S)
+    if not tables: raise ValueError('Cannot establish backup schema compatibility')
+    return {name:(body,re.sub(r' AUTO_INCREMENT=\d+','',opts)) for name,body,opts in tables}
+
+def maintain(cfg):
+    if os.geteuid()!=0: raise ValueError('Root required')
+    dest=i.DEST; op=cfg.get('operation'); binding=i.read_json(dest/'realm-binding.json')
+    if not binding or op not in ('UPGRADE','REPAIR','ROLLBACK'): raise ValueError('Invalid maintenance request')
+    db=binding['database']; q=rd.ident(db)
+    if cfg.get('confirmation')!=op+' '+db: raise ValueError('Confirmation must be '+op+' '+db)
+    if JOURNAL.exists():
+        if op!='ROLLBACK': raise ValueError('Interrupted maintenance: use ROLLBACK first')
+        j=i.read_json(JOURNAL)
+        if not j or any(j['old'].get(k)!=binding.get(k) for k in i.KEYS) or j['old']['mysql_uuid']!=rd.sql('SELECT @@server_uuid'): raise ValueError('Recovery identity mismatch')
+        return rollback(j)
+    if op=='ROLLBACK' and not cfg.get('backup_id'): raise ValueError('Select a rollback backup')
+    inv=i.inventory(); candidates=[r for r in inv['realms'] if r['installation_status']=='registered_local' and all(binding.get(k)==r[k] for k in i.KEYS) and binding.get('port')==r['port'] and binding.get('worldconf')==r['worldconf']]
+    if len(candidates)!=1: raise ValueError('Registered realm not verified')
+    r=candidates[0]; meta=i.read_json(dest/'installation-identity.json'); profile=meta['profile']
+    if meta['application_host']!=socket.gethostname(): raise ValueError('Application host mismatch')
+    if op=='REPAIR' and meta['version']!=i.VERSION: raise ValueError('Upgrade to the current release before same-version repair')
+    if op=='UPGRADE' and meta['version']==i.VERSION: raise ValueError('Already on this release; use repair')
+    for name in ('install-recovery.json','adoption-pending.json','public.previous-r8','public.stage-r8'):
+        if os.path.lexists(dest/name): raise ValueError('Pending state: '+name)
+    for p in (dest,dest/'public',dest/'config.php',dest/'realm-binding.json',dest/'installation-identity.json',*(dest/'public').rglob('*')):
+        if p.is_symlink() or p.stat().st_uid!=0 or p.stat().st_mode & 0o022: raise ValueError('Unsafe application path: '+str(p))
+    suffix=' TO `creationstudio`@`127.0.0.1`'; grants=set(rd.sql("SHOW GRANTS FOR 'creationstudio'@'127.0.0.1'").splitlines())
+    publishing.verify(meta, grants)
+    if profile=='complete' and not all((dest/'public'/n/'index.html').is_file() for n in ('viewer','item-viewer')): raise ValueError('Viewer repair not supported in R8')
+    selected=None
+    if op=='ROLLBACK':
+        name=cfg.get('backup_id')
+        if not isinstance(name,str) or Path(name).name!=name: raise ValueError('Invalid backup identifier')
+        selected=BACKUP_ROOT/name
+        target_meta=validate_backup(selected,meta,binding)
+    backup=Path(tempfile.mkdtemp(prefix='creationstudio-maintenance-',dir='/root'))
+    with (backup/'studio.sql').open('xb') as f:
+        s.run(['mysqldump','--protocol=SOCKET','-u','root','--single-transaction','--no-tablespaces','--databases',db],stdout=f); f.flush(); os.fsync(f.fileno())
+    (backup/'studio.sql').chmod(0o600)
+    if not (backup/'studio.sql').stat().st_size: raise ValueError('Empty backup')
+    for name in ('config.php','realm-binding.json','installation-identity.json'): shutil.copy2(dest/name,backup/name)
+    shutil.copytree(dest/'public',backup/'public')
+    if selected and schema_signature(selected/'studio.sql')!=schema_signature(backup/'studio.sql'): raise ValueError('Backup schema differs from current Studio schema; rollback refused')
+    stage=dest/'public.stage-r8'; old=dest/'public.previous-r8'; public=dest/'public'
+    j={'backup':str(backup),'old':meta}; atomic(JOURNAL,j)
+    try:
+        if selected:
+            # Keep current generated viewer bundles; restore only bundled public files.
+            shutil.copytree(public,stage)
+            for name,p in backup_public_sources(selected/'public'): shutil.copy2(p,stage/name)
+            for p in stage.rglob('*.php'): s.run(['php','-l',str(p)],stdout=subprocess.DEVNULL)
+        else:
+            shutil.copytree(public,stage); render_public(stage,r,profile)
+        prepare_stage(stage)
+        publishing.apply(dict(meta,version=target_meta['version'] if selected else i.VERSION))
+        s.run(['apache2ctl','configtest']); public.rename(old); stage.rename(public)
+        s.run(['systemctl','reload','apache2']); health(profile)
+        new=dict(meta,version=target_meta['version'] if selected else i.VERSION,updated_at=datetime.datetime.now(datetime.timezone.utc).isoformat()); update_identity(new)
+    except Exception as exc:
+        try: rollback(j)
+        except Exception as recovery_exc:
+            raise ValueError(f'Maintenance failed: {exc}; rollback failed: {recovery_exc}; preserve journal. Backup: {backup}') from recovery_exc
+        raise ValueError(f'Maintenance failed: {exc}; previous application restored. Backup: {backup}') from exc
+    # Commit before deleting the redundant previous tree. Backup remains protected.
+    JOURNAL.unlink()
+    shutil.rmtree(old)
+    return {'message':op.title()+' complete. Backup: '+str(backup),'identity':new}

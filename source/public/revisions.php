@@ -1,0 +1,7 @@
+<?php
+// Original Creation Studio contributions: Copyright (C) 2026 Christopher R. Prowse. GPL-3.0-only with section 7(b) attribution; see LICENSE and NOTICE (installed: NOTICE.txt). Third-party rights retained.
+// Append-only pending revisions, using existing Studio audit storage.
+function revBaseMatches($saved,$live){return $saved===json_decode(json_encode($live,JSON_THROW_ON_ERROR),true,512,JSON_THROW_ON_ERROR);}
+function revRead($kind,$id){$prefix="Pending revision $kind $id: ";$raw=q('SELECT message FROM audit WHERE message LIKE ? ORDER BY id DESC LIMIT 1',[$prefix.'%'])->fetchColumn();return $raw===false?null:json_decode(substr($raw,strlen($prefix)),true,512,JSON_THROW_ON_ERROR);}
+function revWrite($kind,$id,$value){q('INSERT INTO audit(message) VALUES (?)',["Pending revision $kind $id: ".json_encode($value,JSON_THROW_ON_ERROR)]);}
+function revButtons($kind,$id){if(!revRead($kind,$id))return;$prefix=$kind==='item'?'ic':'cm';?><details><summary>Publish Changes</summary><form method="post"><?php token();?><input type="hidden" name="<?=$kind==='item'?'item_id':'cid'?>" value="<?=$id?>"><label><input type="checkbox" name="offline" value="1" required> Worldserver stopped and backup taken</label><button name="action" value="<?=$prefix?>_publish">Publish Changes</button></form></details><details><summary>Discard Changes</summary><form method="post"><?php token();?><input type="hidden" name="<?=$kind==='item'?'item_id':'cid'?>" value="<?=$id?>"><button name="action" value="<?=$prefix?>_discard">Discard Changes</button></form></details><?php }

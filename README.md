@@ -1,0 +1,59 @@
+# Creation Studio for AzerothCore
+
+![Creation Studio logo banner](installer/header.webp)
+
+**Community Edition · v3.0.0**
+
+A web-based toolkit for creating and managing custom content on an existing AzerothCore WotLK 3.3.5a server. Designed for Debian 13 and build 12340, with optional client-derived 3D previews and terrain tools.
+
+## Features
+
+- **Quest Studio** — create, edit, manage and publish quests.
+- **Creature & Item Studio** — create and manage custom creatures and items.
+- **World Boss Studio** — configure appearances, combat attributes, loot, placement and schedules.
+- **Reference Browser** — inspect available game data and supported assets.
+- **3D previews and terrain** — use the Complete profile with your own unmodified client archives.
+- **Realm-aware publishing and maintenance** — select a verified realm, preserve installation identity, and use the existing backup, recovery and publishing safeguards.
+
+## Get started
+
+Read the [installation guide](INSTALLATION.md) for a fresh Debian and AzerothCore server or an existing compatible realm. Playerbots is optional. The installer supports three profiles: Standard, Standard + Maps, and Complete.
+
+For maintainers: see [development and contribution guidance](CONTRIBUTING.md), [release history](CHANGELOG.md), and [security reporting](SECURITY.md).
+
+The project is independent and is not affiliated with, sponsored by, or endorsed by AzerothCore or Blizzard Entertainment. The installer does not modify the game client.
+
+## Creator and license
+
+Created and maintained by Christopher R. Prowse. Original copyrightable project contributions are licensed under GPLv3 with the attribution term in NOTICE. See LICENSE, AUTHORS.md and THIRD-PARTY-NOTICES.txt. Third-party viewer code, dependencies, game assets and artwork/data are excluded from that grant. The current banner uses AI-assisted lettering on user-supplied artwork depicting game-associated faction insignia. Verify rights to the banner and any remaining game-derived materials before publishing the archive publicly.
+
+## Fresh installation
+
+On a compatible Debian 13 x86-64 AzerothCore host, extract the archive into its own directory and run as root:
+
+```sh
+cd creation-studio-installer
+./install.sh
+```
+
+The wizard listens on server loopback only. From your workstation, open an SSH tunnel (replace the login and server address):
+
+```sh
+ssh -N -L 8080:127.0.0.1:8080 -L 8088:127.0.0.1:80 USER@SERVER
+```
+
+Open the private URL printed by the installer in your workstation browser. Choose a profile, complete System Check, and select **Install / Correct Dependencies** if needed. The installer rechecks dependencies, and can provision a verified private Node runtime for Maps/Complete. Package/download network access is required. Supply your own WotLK 3.3.5a assets for Maps/Complete using the exact locale spelling. No game client patch is required.
+
+Storage checked on /opt: 2 GiB for Standard, 60 GiB for fresh or partial asset extraction, or 4 GiB for matching complete extraction reuse. Select a verified AzerothCore realm with local MySQL root socket authentication. The Studio password is separate (12 characters minimum, 72 UTF-8 bytes maximum). Enter the private CIDR of authorized clients if using LAN access; use the local-only mode otherwise. For LAN mode, the completion screen detects the server IP and displays the direct website URL. On a multi-interface host without a clear address, use the server LAN IP manually. For local mode via SSH, use http://localhost:8088/creationstudio/ after installation. HTTPS and custom-domain configuration are outside this installer.
+
+## Upgrading an existing installation
+
+Back up the Studio installation and database before upgrading. Extract this release separately; do not overwrite the installed application manually. Run `./install.sh`, then select **Upgrade installation** for the verified registered realm in Maintenance Center. Alternatively, run `/usr/bin/python3 apply-patch.py` as root from the extracted installer directory, and confirm the displayed Studio database. The existing journaled maintenance routine preserves realm identity and grants, retains generated assets and viewer bundles, creates a protected backup, and checks Apache/application health. Once upgraded, Maintenance Center offers **Repair installation** instead.
+
+The explicit supported-version rules include RC12 Preview 6.9.1 and the earlier supported releases. Unknown or conflicting identities remain blocked. Never manually change database grants or identity metadata just to bypass these checks.
+
+## Recovery and operation
+
+Retain extracted assets with their matching checkpoint; do not remove game client data or server databases. Restart the installer to inspect recovery or maintenance status after failure. The root-only install log is `/var/log/creationstudio-install.log`. Follow the on-screen recovery guidance; recovery of some partially completed stages still requires manual diagnosis. Publishing is scoped to the verified realm and retains existing publishing safeguards, including world database backups and worldserver safety checks where required.
+
+See [RELEASE-3.0.0.md](RELEASE-3.0.0.md) for release changes, [RC12-PREVIEW6.9.md](RC12-PREVIEW6.9.md) for dependency provisioning details, and [README-HISTORY.md](README-HISTORY.md) for historical development notes. Historical release instructions may no longer apply.

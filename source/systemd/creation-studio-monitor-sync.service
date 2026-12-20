@@ -1,0 +1,7 @@
+# Original Creation Studio contributions: Copyright (C) 2026 Christopher R. Prowse. GPL-3.0-only with section 7(b) attribution; see LICENSE and NOTICE (installed: NOTICE.txt). Third-party rights retained.
+[Unit]
+Description=Export Creation Studio monitoring ports
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/creation-studio-monitor-sync
+UMask=0027

@@ -1,0 +1,2 @@
+# RC12 Preview 6.4
+Based on Preview 6.3. Combined creature/item library now uses Quest Library table and action styles. Existing extra actions are retained under More. Revision comparisons normalize live values through the same JSON round trip used by saved revisions. Preview 6.3 is explicitly supported with unchanged grants. Item removal remains disabled; creature removal retains existing dependency checks and recovery snapshots. Live browser and database integration not tested.

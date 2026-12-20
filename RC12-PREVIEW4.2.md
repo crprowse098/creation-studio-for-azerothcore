@@ -1,0 +1,2 @@
+# RC12 Preview 4.2
+World boss library and filters render only on the dashboard. New, edit and duplicate routes show the editor without querying the full library. Sidebar selection follows editor routes. Quest and creature creation already use separate views; unchanged. Publishing handlers and schema unchanged. Patch requires registered Preview 4.1 and uses the normal maintenance engine. Full installer supports prior recognized versions. Live browser and database testing remain required.

@@ -1,0 +1,140 @@
+/* Original Creation Studio contributions: Copyright (C) 2026 Christopher R. Prowse. GPL-3.0-only with section 7(b) attribution; see LICENSE and NOTICE (installed: NOTICE.txt). Third-party rights retained. */
+/* Content Studio 2.2.2: shared layout, no database changes. */
+:root{--studio-gap:12px;--studio-gold:#e6b96e}
+main{line-height:1.55}main h1{line-height:1.25;margin-bottom:10px}main h2{line-height:1.35;margin-bottom:14px}
+main .panel{padding:clamp(16px,2.4vw,28px);margin-bottom:20px;min-width:0}
+main label{min-width:0;line-height:1.5}main label>input:not([type=checkbox]):not([type=radio]):not([type=hidden]),main label>select,main label>textarea{display:block;width:100%;min-width:0;margin-top:6px}
+input[type=checkbox],input[type=radio]{width:17px!important;height:17px!important;min-width:17px!important;min-height:17px!important;padding:0!important;margin:0!important;accent-color:var(--studio-gold);vertical-align:middle;flex:0 0 17px}
+label:has(>input[type=checkbox]),label:has(>input[type=radio]){display:flex!important;align-items:flex-start;gap:10px;line-height:1.5;margin:12px 0}
+label:has(>input[type=checkbox])>input,label:has(>input[type=radio])>input{margin-top:3px!important}
+main button:not(.help-icon){min-height:40px;padding:9px 16px;line-height:1.35}main button:disabled{opacity:.45;cursor:not-allowed}
+main form>label+label{margin-top:14px}main form>label+button,main form>label+.actions{margin-top:14px}main form>button+button{margin-left:6px}main form>button+a{margin-left:10px}
+main .grid{gap:18px 22px;align-items:start}main .grid>label{margin:0}main .actions{position:static;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 0 0;margin-top:20px;background:transparent}
+main details{border:1px solid #354459;border-radius:8px;padding:12px 15px;margin:12px 0}main details>summary{cursor:pointer;color:#e8bd75;font-weight:600}main details[open]>summary{margin-bottom:16px}main details form{margin-top:12px}
+main .panel>form+form{margin-top:14px}main td form{margin:5px 0}main td,main th{vertical-align:middle;padding:12px 10px}main td button:not(.help-icon){min-height:34px;padding:7px 11px}main td a{display:inline-block;margin:3px 6px 3px 0}
+main .studio-search{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}main .studio-search>label{flex:1 1 240px;max-width:560px;margin:0}main .studio-search>button,main .studio-search>a{margin:0!important;flex:none}main .studio-search>a{padding:10px 4px}
+main button[value=cm_delete],main button[value=cm_unspawn],main button[value=wb_delete]{border-color:#98545a;color:#ffc0c0;background:#38252e}
+main .lookup{align-items:center;gap:8px}main .lookup input{min-width:0}main .lookup button{flex:none}main .tabs{gap:6px;row-gap:8px}main .tabs button{min-height:40px}
+@media(max-width:760px){main .grid,main .boss-fields{grid-template-columns:minmax(0,1fr)}main .studio-search>label{flex-basis:100%;max-width:none}main .panel{padding:16px}main .actions{align-items:stretch}main .lookup{flex-wrap:wrap}main .lookup input{flex:1 1 150px}main table{display:block;overflow-x:auto;max-width:100%}}
+
+/* Creation Studio - Global top alignment */
+.shell > main {
+    margin: 0 auto !important;
+    align-self: start !important;
+    padding-top: 24px;
+}
+
+
+
+/* Creation Studio 2.3.2 - grouped sidebar navigation */
+
+.shell > aside {
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.shell > aside .studio-navigation {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+}
+
+.studio-navigation .studio-nav-group {
+    margin: 0;
+    padding: 12px 0 0;
+    border: 0;
+    border-top: 1px solid #354459;
+    border-radius: 0;
+}
+
+.studio-navigation summary {
+    color: #e6b96e;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .6px;
+    text-transform: uppercase;
+    cursor: pointer;
+    padding: 8px 10px;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.studio-navigation summary::-webkit-details-marker {
+    display: none;
+}
+
+.studio-navigation summary::after {
+    content: '+';
+    color: #93a3ba;
+    font-size: 16px;
+}
+
+.studio-navigation details[open] > summary::after {
+    content: '−';
+}
+
+.studio-nav-links {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-top: 6px;
+}
+
+.shell > aside .studio-nav-links a {
+    display: block;
+    padding: 10px 12px 10px 20px;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.45;
+    border-radius: 7px;
+    text-decoration: none;
+}
+
+.shell > aside .studio-nav-links a.active {
+    color: #e6b96e;
+    background: #303a49;
+}
+
+.shell > aside .studio-nav-links a:hover {
+    background: #263344;
+}
+
+/* Published world boss library */
+.wb-management .wb-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}.wb-management h2,.wb-management h3{margin:0;color:#e5c78a}.wb-management .wb-heading p{margin:4px 0}.wb-filters,.wb-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.wb-filters{grid-template-columns:2fr 1fr;margin:16px 0}.wb-library{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}.wb-card{background:#192635;border:1px solid #354353;border-radius:12px;padding:16px;display:grid;gap:14px}.wb-card[hidden],.wb-management [hidden]{display:none!important}.wb-status{border:1px solid #526072;border-radius:20px;padding:5px 10px;font-size:12px;color:#e5c78a}.wb-status.wb-active{color:#75c994;border-color:#416c53}.wb-metrics{border-top:1px solid #354353;padding-top:12px}.wb-metrics small,.wb-window small{display:block;color:#aab8c8;margin-bottom:5px}.wb-window{background:#121d2a;border-radius:7px;padding:10px;font-size:13px}.wb-actions{display:flex;align-items:flex-start;flex-wrap:wrap;gap:10px}.wb-actions>a,.wb-actions>details>summary{display:inline-block;border:1px solid #435365;border-radius:6px;padding:8px 12px;cursor:pointer}.wb-actions form{margin:0}.wb-actions details{margin:0;padding:0;border:0}.wb-actions details[open]{flex-basis:100%}.wb-actions .wb-danger summary{color:#e7a5a5}.wb-actions .wb-technical{margin-left:auto}.wb-actions label[hidden]{display:none!important}@media(max-width:600px){.wb-filters,.wb-metrics{grid-template-columns:1fr}.wb-actions .wb-technical{margin-left:0}}
+
+/* RC12 Preview 4.1: align library actions, including form submit buttons. */
+main .wb-actions{align-items:flex-start}
+main .wb-actions>form{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0;padding:0}
+main .wb-actions>form>label[hidden]+button{margin:0}
+main .wb-actions>a,main .wb-actions>details>summary,main .wb-actions>form>button:not(.help-icon){display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:9px 12px;line-height:20px;font:inherit;line-height:20px;border:1px solid #435365;border-radius:6px;background:transparent;color:#e5c78a;margin:0;box-sizing:border-box}
+main .wb-actions>details>summary{font-weight:600}
+main .wb-actions>.wb-danger>summary{color:#e7a5a5}
+main .wb-actions>details[open]>summary{margin-bottom:12px}
+@media(min-width:1000px){.wb-management .wb-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* World boss editor tabs */
+#wbform .wb-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:10px 0;border-bottom:1px solid #465462;margin-bottom:18px}#wbform .wb-tabs[hidden],#wbform .wb-pane[hidden]{display:none!important}#wbform .wb-tabs button{flex:1 1 auto;margin:0;padding:10px 12px;border:1px solid #465462;background:#192635;color:#ddd;border-radius:6px}#wbform .wb-tabs button[aria-selected=true]{color:#e5c78a;border-color:#e5c78a;background:#303a3e}#wbform .wb-pane{min-width:0}#wbform .wb-savebar{position:sticky;bottom:0;z-index:5;background:#192635;border-top:1px solid #465462;padding:12px;display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:18px}#wbform .wb-loot-row{display:grid;grid-template-columns:minmax(150px,2fr) minmax(240px,3fr) auto;align-items:center;gap:12px;padding:10px;border-bottom:1px solid #465462}#wbform .wb-loot-row .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#wbform .wb-loot-row label{font-size:12px;margin:0}#wbform .wb-loot-row input{width:100%;min-width:0}#wbform .wb-loot-row button{margin:0} @media(max-width:800px){#wbform .wb-loot-row{grid-template-columns:1fr}#wbform .wb-savebar{position:static}}
+
+/* Quest library action controls: match the World Boss Library. */
+main .quest-row-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+main .quest-row-actions>details{border:0;padding:0;margin:0;background:transparent;min-width:0}
+main .quest-row-actions>a,main .quest-row-actions>details>summary{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:40px;padding:0 12px;margin:0;border:1px solid #435365;border-radius:6px;background:transparent;color:#e5c78a;font:inherit;font-weight:600;line-height:20px;text-decoration:none;cursor:pointer;white-space:nowrap;list-style:none}
+main .quest-row-actions>details>summary::-webkit-details-marker{display:none}
+main .quest-row-actions>details>summary::marker{content:''}
+main .quest-row-actions>details>summary.quest-delete{color:#f0a4a4}
+main .quest-row-actions>details[open]{flex-basis:100%}
+main .quest-row-actions>details[open]>summary{margin:0 0 8px}
+main .quest-row-actions>a:hover,main .quest-row-actions>details>summary:hover{background:#263548}
+main .quest-row-actions>a:focus-visible,main .quest-row-actions>details>summary:focus-visible{outline:2px solid #e5c78a;outline-offset:2px}
+
+main .quest-row-actions>button:disabled{height:40px;padding:0 12px;border:1px solid #435365;border-radius:6px;background:transparent;color:#9baabb;opacity:.55;cursor:not-allowed;white-space:nowrap}
+
+
+/* Compact Creation Studio banner; preserve approved artwork proportions. */
+.cs-brand-banner{position:relative;isolation:isolate;container-type:inline-size;overflow:hidden;border:1px solid #9a7843;border-radius:8px;background:#101e2d;width:100%;margin:0}
+.cs-brand-banner>img{display:block;width:min(100%,1311px,135vh);height:auto;object-fit:contain;margin-inline:auto}
+.cs-brand-spaced{margin:0 0 24px}
+.shell .brand small{display:block;margin-top:5px;color:#e8bd75;font-size:12px;text-transform:none;letter-spacing:normal}

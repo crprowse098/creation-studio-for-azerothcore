@@ -1,0 +1,22 @@
+{
+	"name": "demo",
+	"private": true,
+	"version": "0.0.0",
+	"type": "module",
+	"scripts": {
+		"dev": "vite",
+		"build": "vite build",
+		"typecheck": "tsc -p tsconfig.json --noEmit"
+	},
+	"dependencies": {
+		"@roboto_/wotlk-viewer-core": "^1.0.0",
+		"@roboto_/wotlk-viewer-server": "^1.0.0",
+		"@roboto_/wotlk-viewer-solid": "^1.0.0",
+		"@solidjs/web": "^2.0.0-rc.21",
+		"solid-js": "^2.0.0-rc.21",
+		"three": "^0.185.0"
+	},
+	"devDependencies": {
+		"@solidjs/vite-plugin": "^3.0.0-next.57"
+	}
+}

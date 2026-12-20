@@ -1,0 +1,2 @@
+# RC12 Preview 2.1
+Corrects installation identity recognition for RC12 Preview 1 and Preview 2. Both remain supported write-enabled versions for maintenance and rollback. No identity reset or database migration is required. Maintenance UI reports conflicts and explains the running-worldserver requirement. Offline maintenance remains unsupported; start the managed worldserver before upgrading. Publishing code and safeguards are unchanged from Preview 2. Unit tests: 44 passed; live Debian/MySQL/browser testing remains required.

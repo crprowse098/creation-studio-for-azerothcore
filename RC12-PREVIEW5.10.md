@@ -1,0 +1,3 @@
+# RC12 Preview 5.10
+Adds provided quest items and Delivery gameplay guidance. Objectives exposes StartItem and ProvidedItemCount with worldwide item lookup. The turn-in button copies the selected item into an unused collection slot without overwriting existing objectives. Existing drafts default to zero. Publishing and SQL export use the existing quest row mapping, with ProvidedItemCount routed to quest_template_addon. No schema migration or additional grants. Preview 5.9 remains an accepted upgrade source.
+Validation: PHP syntax and 83 existing Python tests passed. Live AzerothCore acceptance and turn-in not tested.

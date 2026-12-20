@@ -1,0 +1,32 @@
+Creation Studio for AzerothCore — 3.0 Community Edition
+Created and maintained by Christopher R. Prowse
+Copyright (C) 2026 Christopher R. Prowse — original copyrightable
+Creation Studio contributions only.
+
+LICENSE AND ATTRIBUTION
+
+Original Creation Studio software contributions for which the project
+maintainer is authorized to grant rights are licensed under the GNU General
+Public License, version 3 (GPL-3.0-only), with the following permitted
+additional term under GPLv3 section 7(b):
+
+When conveying a work containing those contributions, preserve the above
+reasonable project creator attribution and copyright notice in the
+accompanying legal notices and, where the work provides an interactive
+interface with appropriate legal notices, in those notices. Modified
+versions may identify their own maintainers and must not imply endorsement
+by the original project maintainer. This does not require a specific visual
+layout or restrict private modification.
+
+You may redistribute and modify the covered software under the terms of
+GPLv3. The covered software is provided WITHOUT WARRANTY, to the extent
+permitted by applicable law. See LICENSE for the complete GPLv3 text.
+
+This notice claims no exclusive rights in independently licensed third-party
+software, game content, or material not protected by copyright. It does not
+change the terms of the bundled MIT viewer or its dependencies. See
+THIRD-PARTY-NOTICES.txt for exclusions and further information.
+
+The installer archive contains the source files for Creation Studio and its
+bundled viewer. Retain the applicable license and source notices when
+redistributing covered software.

@@ -1,0 +1,21 @@
+# RC12 Preview 6.9 — installer reliability
+
+## New System Check and dependency correction
+
+The read-only system check evaluates Python, Pillow, Apache, systemctl, PHP (8.1+ and PDO MySQL/cURL extensions), MySQL root socket, curl, build tools, and actual Node.js/npm/npx versions. Maps and Complete require Node 22.12+ (matches bundled Vite tooling); Standard does not require Node. Select the profile on Welcome, then use **Install / Correct Dependencies** if necessary. Explicit confirmation is required. The wizard waits for dependencies to pass and repeats checks after correction. Changing profiles rechecks requirements. Storage is shown for /opt; exact requirement (60 GiB fresh/partial, 4 GiB completed reuse, 2 GiB Standard), terrain, locale, required MPQs, database identity, name safety, grants, ports and leftovers are still checked at configuration and final preflight before database creation. Locale errors now report detected directory spelling rather than attempting to rename client directories.
+
+Only missing Debian packages are requested from already configured repositories, using apt --no-remove. No apt autoremove or NodeSource repository changes are performed. An unavailable MySQL server or incompatible/broken PHP installation requires operator repair; the installer does not replace game database software.
+
+## Private Node runtime
+
+The installer first reuses a valid existing runtime or compatible system Node/npm/npx (in /usr/bin or /usr/local/bin). Otherwise it downloads **Node.js v22.24.0** for x64 or ARM64 from nodejs.org, verifies the official release's signed SHA-256 manifest using the official Node.js project keyring and pinned primary release-signer fingerprints, then checks the archive digest. No system nodejs/npm packages are installed, upgraded or removed. It extracts to a private staging directory with Python's safe tar extraction filter, verifies the executable and package tools, and atomically publishes the root-owned runtime to /opt/creationstudio-runtime/nodejs. It refuses an unsafe existing private directory rather than overwriting it. HTTPS access to nodejs.org, github.com (including GitHub raw content), and npm registry is required if downloads are needed. This preview pins the audited release version; future installer releases should update the pin and signer allowlist as needed.
+
+The same selected runtime and PATH is used for npm ci, archive validation/extraction, builds, Vite, and the fresh viewer systemd unit; extraction recovery selects a usable runtime again. The private runtime is a reusable dependency and is intentionally preserved by Studio uninstall/failed-install cleanup. Existing registered installations upgraded via the normal maintenance engine retain their current viewer runtime and service definitions (no runtime migration on app-only upgrades). No original client assets or world schemas are changed by dependency correction. ARM64 runtime availability is implemented but the full Studio installation remains a Debian x86_64 test candidate.
+
+## Job state and recovery
+
+A separate dependency job is mutually exclusive with installation/maintenance. Both update the persistent root-only installation log, including failure summary. While the same private installer server is running, refreshing the page restores dependency or installation progress (including errors); installation failure no longer automatically sends the browser to Welcome. An explicit Review recovery / retry action consults the existing recovery and maintenance routines. The wizard does not persist passwords or unsubmitted configuration on browser refresh. After a server/process restart, existing persistent logs and prior checkpoint/maintenance recovery remain the mechanisms for diagnosing a failed or interrupted job; this is not a general transactional rollback system.
+
+## Compatibility and scope
+
+Preview 6.8 and earlier supported releases retain their registered realm identity and publishing grants. All previous world/character/auth access boundaries, existing web host configuration and asset preservation guards are retained. Existing application upgrades do not reinstall dependencies. No client patches are required. New private-runtime downloads and complete Debian deployment require live acceptance testing.

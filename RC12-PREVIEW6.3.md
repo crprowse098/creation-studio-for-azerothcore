@@ -1,0 +1,2 @@
+# Preview 6.3
+Unified Creature & Item Library, type filter, item edit/revision actions and creature removal controls. Item removal remains disabled because character inventory dependencies cannot be verified with the existing account. Creature unpublish and delete both retain recovery snapshots and use existing dependency checks. World bosses remain separate. No schema or permission changes. Preview 6.2 is an explicit supported predecessor.

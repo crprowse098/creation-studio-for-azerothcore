@@ -1,0 +1,33 @@
+# Original Creation Studio contributions: Copyright (C) 2026 Christopher R. Prowse. GPL-3.0-only with section 7(b) attribution; see LICENSE and NOTICE (installed: NOTICE.txt). Third-party rights retained.
+[Unit]
+Description=WotLK 3D Creature Viewer
+After=network.target
+
+[Service]
+Type=simple
+User=wotlkviewer
+Group=wotlkviewer
+WorkingDirectory=/opt/wotlk-viewer
+
+Environment=NODE_ENV=production
+Environment=WOW_CLIENT_DIR=/opt/wotlk-assets
+Environment=WOW_DB_URL=
+Environment=PORT=8090
+
+ExecStart=/usr/bin/node /opt/wotlk-viewer/packages/server/dist/cli.js
+
+Restart=on-failure
+RestartSec=5
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target
