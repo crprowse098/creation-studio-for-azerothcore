@@ -115,6 +115,25 @@ own WotLK client archives.
 
 Find linked spells by creature entry, copy spell IDs into the combat editor, and preview supported creature models. With Maps or Complete, discover creature spawns by zone, filter and inspect individual markers, spawn density and possible loot. Complete adds interactive 3D previews. Existing raid scripts are not copied; some spell references require encounter-specific behavior.
 
+### Creature Spawn Explorer
+
+Explore existing creature spawns throughout the world using an interactive map connected to your realm's world database.
+
+- Interactive zone maps with creature spawn locations.
+- Color-coded faction and hostility filters.
+- Map zoom and clustered spawn markers.
+- Creature entry IDs and individual spawn GUIDs.
+- Creature levels, classifications, and respawn timers.
+- Zone-specific creature spawn counts.
+- Phase and spawn mask information.
+- Loot tables, drop chances, and quantities.
+- Interactive 3D creature previews with animation controls.
+
+<p align="center">
+  <img src="docs/screenshots/application/creature-spawn-explorer.webp" alt="Creation Studio - Creature Spawn Explorer" width="100%">
+</p>
+
+
 ## Installation Wizard
 
 Creation Studio includes a guided installation wizard
