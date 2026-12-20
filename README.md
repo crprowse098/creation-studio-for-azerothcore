@@ -138,6 +138,22 @@ Created and maintained by Christopher R. Prowse. Original copyrightable project 
 
 ## Fresh installation
 
+### Verify the downloaded installer
+
+For the v3.0.0 release, the SHA-256 checksum of `creation-studio-for-azerothcore-3.0-community-edition.tar.gz` is:
+
+```text
+450ce9461f7c3f771fe4b30f075f233f4fd6ca47cbb455aca30028474723f5a6
+```
+
+On Debian or Linux, run:
+
+```sh
+sha256sum creation-studio-for-azerothcore-3.0-community-edition.tar.gz
+```
+
+On macOS, use `shasum -a 256` followed by the archive filename. On Windows PowerShell, use `Get-FileHash -Algorithm SHA256 creation-studio-for-azerothcore-3.0-community-edition.tar.gz`. Compare the reported digest to the value above before extracting. If it differs, do not run the installer; download the archive again from the [v3.0.0 release page](https://github.com/crprowse098/creation-studio-for-azerothcore/releases/tag/v3.0.0).
+
 On a compatible Debian 13 x86-64 AzerothCore host, extract the archive into its own directory and run as root:
 
 ```sh
