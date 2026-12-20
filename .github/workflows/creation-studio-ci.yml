@@ -1,0 +1,85 @@
+name: Creation Studio CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validation:
+    name: Debian 13 Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    container:
+      image: debian:13
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Install test dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            git \
+            ca-certificates \
+            python3 \
+            python3-pil \
+            php-cli \
+            php-mysql \
+            php-curl \
+            nodejs \
+            util-linux
+
+      - name: Check out Creation Studio
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Display environment
+        run: |
+          cat /etc/os-release
+          python3 --version
+          php --version
+          node --version
+
+      - name: Run Python regression tests
+        run: python3 -m unittest discover -v
+
+      - name: Validate PHP syntax
+        run: |
+          find source/public -type f -name '*.php' \
+            -print0 | xargs -0 -r -n1 php -l
+
+      - name: Validate installer JavaScript
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          html = Path("installer/index.html").read_text()
+          scripts = re.findall(
+              r"<script\b[^>]*>(.*?)</script\s*>",
+              html,
+              re.I | re.S
+          )
+          assert scripts, "No installer JavaScript found"
+          Path("/tmp/installer-check.js").write_text(
+              "\n".join(scripts)
+          )
+          PY
+
+          node --check /tmp/installer-check.js
+
+      - name: Validate installer shell script
+        run: sh -n install.sh
+
+      - name: Validation complete
+        run: echo "Creation Studio validation successful."
