@@ -213,6 +213,18 @@ Discovery is read-only. Unspawned and unassigned are database observations, not
 proof of unused or unreleased content. Some models, runtime summons, scripts and
 special appearances require in-game verification. No client modifications are required.
 
+## Installation Video
+
+See Creation Studio for AzerothCore v3.3.2 Community Edition
+in action. This demonstration walks through the graphical
+installation wizard, system requirements, automatic realm
+discovery, database configuration, and installation process.
+
+
+https://github.com/user-attachments/assets/94e1260c-196c-4744-8bfe-ba11933608a4
+
+
+
 ## Installation Wizard
 
 Creation Studio includes a guided installation wizard
