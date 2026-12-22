@@ -6,7 +6,7 @@ ROOT=Path(__file__).resolve().parents[1]
 PHP=shutil.which("php")
 class PreviewTwo(unittest.TestCase):
     def test_version_and_ui_contract(self):
-        self.assertEqual(release.VERSION,'3.3.1')
+        self.assertEqual(release.VERSION,'3.3.2')
         self.assertIn('3.3.0-preview1',release.SCENE_VERSIONS)
         self.assertIn('3.3.0-preview2',release.SCENE_VERSIONS)
         index=(ROOT/'source/public/index.php').read_text()

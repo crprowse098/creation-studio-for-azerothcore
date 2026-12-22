@@ -54,4 +54,9 @@ await ctx.testShow('object',17136);assert.deepEqual(d.children.map(n=>n.tag),['h
         self.assertIn('grid-template-columns:repeat(3,minmax(0,1fr))',css)
         self.assertIn('grid-template-columns:repeat(2,minmax(0,1fr))',css)
         self.assertIn('reference.css?v=235',php)
-        self.assertIn('reference.js?v=330p41',php)
+        self.assertIn('reference.js?v=332-item-preview-first',php)
+
+    @unittest.skipUnless(shutil.which('node'), 'Node unavailable')
+    def test_item_preview_first(self):
+        subprocess.run(['node','--check','source/public/reference.js'],check=True)
+        subprocess.run(['node','tests/fixtures/reference_item_preview_order.js'],check=True)

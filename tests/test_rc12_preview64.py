@@ -12,6 +12,6 @@ class Preview64(unittest.TestCase):
   subprocess.run(['php','-r',code],check=True)
  def test_table(self):
   s=Path('source/public/index.php').read_text()
-  self.assertIn('<th>Type</th><th>ID</th><th>Name</th><th>Status</th><th>Actions</th>',s)
+  self.assertIn('<th>Type</th><th>ID</th><th>Name</th><th>Assigned quest</th><th>Status</th><th>Actions</th>',s)
   self.assertIn('quest-row-actions',s)
   self.assertIn('revBaseMatches',s)

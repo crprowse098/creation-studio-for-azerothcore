@@ -206,7 +206,10 @@ def install(cfg,log):
     validate_artwork(BASE/'public')
     for page in (BASE/'public').glob('*.php'): run(['php','-l',str(page)],stdout=subprocess.DEVNULL)
     run(['php',str(BASE.parent/'tests/fixtures/mounted_scene_smoke.php')])
-    log('Mounted scene compiler preflight passed.')
+    run(['php',str(BASE.parent/'tests/fixtures/scene_deletion_smoke.php')])
+    run(['php',str(BASE.parent/'tests/fixtures/dashboard_tabs.php')])
+    run(['php',str(BASE.parent/'tests/fixtures/item_creator_layout.php')])
+    log('Mounted scene compiler and interface preflight passed.')
     if maps:
         runtime=required_node()
         log('Validating MPQ archives'); prepare(client, locale, log, Path(__file__).resolve().parent/'mpq-links.json')

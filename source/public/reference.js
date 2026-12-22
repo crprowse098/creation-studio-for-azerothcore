@@ -53,7 +53,7 @@ const dl=el('dl',undefined,detail);
 if(k==='creature')dl.className='ref-creature-facts';
 const field=(n,v)=>{const group=k==='creature'?el('div',undefined,dl):dl;el('dt',n,group);return el('dd',String(v??'—'),group);};
 const entry=field('Entry ID',r.entry);const copy=el('button','Copy ID',k==='creature'?entry:detail);if(k==='creature')copy.className='ref-entry-copy';copy.type='button';copy.onclick=async()=>{try{await navigator.clipboard.writeText(String(r.entry));copy.textContent='Copied';}catch{copy.textContent='Copy failed — ID: '+r.entry;}};
-function model(endpoint,id,entry=0){const frame=el('iframe',undefined,detail);frame.className='ref-model';frame.title='Interactive 3D preview';frame.allowFullscreen=true;frame.src=endpoint+'?display='+encodeURIComponent(id)+(entry?'&entry='+encodeURIComponent(entry):'');return frame;}
+function model(endpoint,id,entry=0,before=null){const frame=el('iframe');if(before)detail.insertBefore(frame,before);else detail.append(frame);frame.className='ref-model';frame.title='Interactive 3D preview';frame.allowFullscreen=true;frame.src=endpoint+'?display='+encodeURIComponent(id)+(entry?'&entry='+encodeURIComponent(entry):'');return frame;}
 if(k==='item'){field('Display ID',r.displayid);field('Quality',qualities[r.Quality]);field('Category',categories[r.class]);field('Subclass ID',r.subclass);field('Inventory type ID',r.InventoryType);field('Item level',r.ItemLevel);field('Required level',r.RequiredLevel);if(+r.armor)field('Armor',r.armor);if(+r.block)field('Block',r.block);if(+r.dmg_max1){field('Damage',r.dmg_min1+' – '+r.dmg_max1);field('Speed',(+r.delay/1000).toFixed(2)+' sec');if(+r.delay)field('Base DPS',((+r.dmg_min1 + +r.dmg_max1)/2/(+r.delay/1000)).toFixed(1));}if(+r.dmg_max2)field('Secondary damage',r.dmg_min2+' – '+r.dmg_max2);for(let i=1;i<=10;i++)if(+r['stat_value'+i])field(stats[r['stat_type'+i]]||'Stat '+r['stat_type'+i],r['stat_value'+i]);for(let i=1;i<=3;i++)if(+r['socketColor_'+i])field('Socket '+i,({1:'Meta',2:'Red',4:'Yellow',8:'Blue'})[r['socketColor_'+i]]||r['socketColor_'+i]);if(+r.socketBonus)field('Socket bonus ID',r.socketBonus);for(let i=1;i<=5;i++)if(+r['spellid_'+i])field('Spell ID / trigger',r['spellid_'+i]+' / '+r['spelltrigger_'+i]);if(r.description)el('p',r.description,detail);
 if(Array.isArray(r.mount_models) && r.mount_models.length){
 
@@ -64,12 +64,13 @@ if(Array.isArray(r.mount_models) && r.mount_models.length){
     field('Mount creature ID',mount.creature);
     field('Mount display ID',mount.display);
 
-    el('h3','3D Mount Preview',detail);
+    detail.insertBefore(el('h3','3D Mount Preview'),dl);
 
     let selector=null;
 
     if(r.mount_models.length>1){
-        const label=el('label','Mount appearance',detail);
+        const label=el('label','Mount appearance');
+        detail.insertBefore(label,dl);
         selector=el('select',undefined,label);
 
         r.mount_models.forEach(m=>{
@@ -84,7 +85,8 @@ if(Array.isArray(r.mount_models) && r.mount_models.length){
 
     const frame=model(
         'creature-preview.php',
-        mount.display
+        mount.display,
+        0, dl
     );
 
     if(selector){
@@ -95,7 +97,7 @@ if(Array.isArray(r.mount_models) && r.mount_models.length){
     }
 
 }else if(r.model){
-    model('item-preview.php',r.displayid);
+    model('item-preview.php',r.displayid,0,dl);
 }else{
     el('p',
        'No standalone 3D model is listed for this appearance.',

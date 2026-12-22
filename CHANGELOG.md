@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.3.2 — Community Edition — December 22, 2026
+
+- Creature Dashboard lists assigned quest titles and IDs, with quest links and search.
+- Dedicated actors remain protected while referenced by quests or placements.
+- Verified scene deletion removes only owned scene data and releases actors, restoring original template settings. Retired phase reservations are retained for character safety.
+- Main dashboard groups System Status, Overall Dashboard and Logs into a single tabbed workspace; preserves polling, pagination and recovery audit data.
+- Overview counts all quest-linked custom creatures, including scene placements.
+- Item Creator follows the Create Creature appearance-first workflow, with searchable sources, 3D previews or icon fallback, and retained clone, appearance-only and scratch creation.
+- Reference Item Browser presents item and mount previews before the item information.
+- Restore the original illustrated feature icons on the installer welcome screen while retaining the current branding and installer workflow.
+- See [3.3.2 release notes](RELEASE-3.3.2.md).
+
 ## 3.3.1 — Community Edition — December 21, 2026
 
 - Replace expanded scene step forms with a single action editor and compact ordered timeline.

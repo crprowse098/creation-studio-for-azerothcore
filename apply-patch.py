@@ -14,7 +14,7 @@ def main():
         if meta.get('version') not in publishing.WRITE_VERSIONS - {identity.VERSION}: raise ValueError('Unsupported installed release: '+str(meta.get('version')))
         if detach.state() or lifecycle.status()['pending']: raise ValueError('Resolve pending lifecycle operation first')
         confirmation='UPGRADE '+meta['database']
-        if input('Type '+confirmation+' to apply Creation Studio for AzerothCore — 3.3.1 Community Edition: ')!=confirmation: raise ValueError('Cancelled')
+        if input('Type '+confirmation+' to apply Creation Studio for AzerothCore — 3.3.2 Community Edition: ')!=confirmation: raise ValueError('Cancelled')
         print(json.dumps(maintenance.maintain({'operation':'UPGRADE','confirmation':confirmation}),indent=2))
 if __name__=='__main__':
     try: main()

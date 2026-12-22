@@ -1,7 +1,7 @@
 # Original Creation Studio contributions: Copyright (C) 2026 Christopher R. Prowse. GPL-3.0-only with section 7(b) attribution; see LICENSE and NOTICE (installed: NOTICE.txt). Third-party rights retained.
 """Explicit release compatibility; unknown releases are not accepted."""
-VERSION = '3.3.1'
-LOCAL_SCENE_MAP_VERSIONS = frozenset((VERSION, "3.3.0", "3.3.0-preview4.3"))
+VERSION = '3.3.2'
+LOCAL_SCENE_MAP_VERSIONS = frozenset((VERSION, "3.3.1", "3.3.0", "3.3.0-preview4.3"))
 MOUNTED_SCENE_VERSIONS = frozenset((*LOCAL_SCENE_MAP_VERSIONS, "3.3.0-preview4.2"))
 OBJECT_VERSIONS = frozenset((*MOUNTED_SCENE_VERSIONS, "3.3.0-preview4.1", "3.3.0-preview4"))
 SCENE_VERSIONS = frozenset((*OBJECT_VERSIONS, "3.3.0-preview3", "3.3.0-preview2", "3.3.0-preview1"))

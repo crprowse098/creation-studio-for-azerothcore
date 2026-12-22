@@ -803,6 +803,110 @@ function csScenePublishRevision($qid,$old,$pending){
     q('UPDATE drafts SET payload=? WHERE id=?',[json_encode($pending,JSON_THROW_ON_ERROR),$qid]);
 }
 
+// Scene deletion is deliberately two-phase: verify ownership and prepare a
+// complete audit snapshot before making any changes. Caller holds the quest
+// transaction and writes the deletion snapshot before applying the plan.
+function csSceneRestoreFields($entry,$original,$live,$turnin){
+    if((int)($original['entry']??0)!==$entry||(int)($live['entry']??0)!==$entry)
+        throw new Exception('Original scene actor snapshot is missing or mismatched.');
+    $fields=['AIName','faction','unit_flags','MovementType','npcflag'];
+    foreach($fields as $k)if(!array_key_exists($k,$original)||!array_key_exists($k,$live))
+        throw new Exception('Incomplete original actor template snapshot.');
+    if($original['AIName']!==''||(int)$original['npcflag']!==0||!empty($original['ScriptName']))
+        throw new Exception('Original actor snapshot was not scene-ready.');
+    $expected=['AIName'=>'SmartAI','faction'=>35,'unit_flags'=>(int)$original['unit_flags']|770,'MovementType'=>0,'npcflag'=>$turnin?2:0];
+    foreach($expected as $k=>$value)if((string)$live[$k]!== (string)$value)
+        throw new Exception('Scene actor template ownership fields changed: '.$entry.'.');
+    return array_intersect_key($original,array_fill_keys($fields,true));
+}
+function csSceneRetiredPhase($qid,$spell,$phase,$row){
+    if($spell<=110000||$spell>110999||$phase<65536||$phase>1073741824||($phase&($phase-1))!==0||
+       (int)($row['ID']??0)!==$spell||($row['Name_Lang_enUS']??'')!=='Content Studio quest '.$qid||
+       (int)($row['EffectAura_1']??0)!==261||(int)($row['EffectMiscValue_1']??0)!==($phase|1))
+        throw new Exception('Phase spell ownership cannot be established. No scene rows changed.');
+    // Keep the original spell row and mask allocated: offline characters can
+    // retain old aura records, and Studio has no character database access.
+    return $row;
+}
+function csSceneDeletionPlan($qid,$status,$old,$rows){
+    if(!csSceneMeta($old)||!$rows)throw new Exception('Scene placements or metadata are missing. Review quest ownership.');
+    $actors=csSceneActors($rows);
+    $plan=['published'=>$status==='published','placements'=>$rows,'actors'=>$actors];
+    if($status==='draft'){
+        foreach($actors as $a)if($a['guid'])throw new Exception('Draft scene has a live GUID; manual review required.');
+        return $plan;
+    }
+    if($status!=='published'||($_POST['offline']??'')!=='1'||($_POST['progress_ack']??'')!=='1')
+        throw new Exception('Stop worldserver, back up both databases, and acknowledge active player progress before removing a published scene.');
+    if(isset($old['_pending_revision']))throw new Exception('Publish or discard pending quest changes before deleting the scene.');
+    [$actors,$compiled,$snapshot]=csSceneValidateLive($qid,$old,$rows);
+    // Same full quest ownership comparison used by published revisions.
+    foreach(rows($qid,$old) as $table=>$expected){
+        $col=str_starts_with($table,'creature_quest')?'quest':'ID';
+        $actual=q("SELECT * FROM acore_world.`$table` WHERE `$col`=? FOR UPDATE",[$qid])->fetchAll(PDO::FETCH_ASSOC);
+        if(!csSceneRowsEqual([$expected],$actual))throw new Exception('Live quest differs from published Studio data: '.$table.'.');
+    }
+    $prefix='Published quest scene '.$qid.': ';
+    $orig=q('SELECT message FROM audit WHERE message LIKE ? ORDER BY id DESC LIMIT 2',[$prefix.'%'])->fetchAll(PDO::FETCH_COLUMN);
+    if(count($orig)!==1)throw new Exception('A unique original scene publication snapshot is required; no scene rows changed.');
+    $original=json_decode(substr($orig[0],strlen($prefix)),true,512,JSON_THROW_ON_ERROR);
+    if(count($original['actors']??[])!==count($actors)||count($original['previous_templates']??[])!==count($actors))
+        throw new Exception('Original scene actor list differs; manual review required.');
+    $plan['generated']=$snapshot;$plan['original_publication']=$original;$plan['templates']=[];$plan['restore']=[];$plan['spawns']=[];
+    foreach($actors as $pid=>$a){
+        $entry=$a['entry'];$guid=$a['guid'];$oa=$original['actors'][$pid]??[];
+        if((int)($oa['entry']??0)!==$entry||(int)($oa['guid']??0)!==$guid)
+            throw new Exception('Original scene actor entry or GUID differs.');
+        // A saved (including pending) or live reference from any other quest
+        // prevents release. Never detach anything shared with another scene.
+        foreach(creatureQuestRefs($entry) as $ref)
+            if($ref!=='Studio quest '.$qid&&$ref!=='World quest '.$qid)
+                throw new Exception('Actor '.$entry.' has another quest dependency: '.$ref.'.');
+        $owned=q("SELECT id FROM placement_drafts WHERE CAST(JSON_UNQUOTE(JSON_EXTRACT(payload,'$.entry')) AS UNSIGNED)=? FOR UPDATE",[$entry])->fetchAll(PDO::FETCH_COLUMN);
+        if(array_map('intval',$owned)!==[$pid])throw new Exception('Actor '.$entry.' has other managed placements.');
+        $live=q('SELECT * FROM acore_world.creature_template WHERE entry=? FOR UPDATE',[$entry])->fetch(PDO::FETCH_ASSOC);
+        $plan['templates'][$entry]=$live;
+        $plan['restore'][$entry]=csSceneRestoreFields($entry,$original['previous_templates'][$entry]??[],$live?:[],csSceneTurnin($old)===$entry);
+        $spawn=q('SELECT * FROM acore_world.creature WHERE guid=? AND id=? FOR UPDATE',[$guid,$entry])->fetch(PDO::FETCH_ASSOC);
+        if(!$spawn||($spawn['Comment']??'')!=='Content Studio placement '.$pid)throw new Exception('Scene spawn ownership marker differs.');
+        $plan['spawns'][$guid]=$spawn;
+        foreach(['creature_addon'=>'guid','creature_multispawn'=>'spawnId','creature_formations'=>'leaderGUID','creature_movement_override'=>'SpawnId','game_event_creature'=>'guid','pool_creature'=>'guid','spawn_group'=>'spawnId'] as $table=>$col)
+            if(q("SELECT 1 FROM acore_world.`$table` WHERE `$col`=? LIMIT 1",[$guid])->fetchColumn())
+                throw new Exception('Scene spawn has a dependency in '.$table.'.');
+        if(q('SELECT 1 FROM acore_world.creature_formations WHERE memberGUID=? LIMIT 1',[$guid])->fetchColumn()||
+           q('SELECT 1 FROM acore_world.smart_scripts WHERE entryorguid=? LIMIT 1',[-$guid])->fetchColumn())
+            throw new Exception('Scene spawn has a formation or external GUID script.');
+    }
+    $first=json_decode($rows[0]['payload'],true,512,JSON_THROW_ON_ERROR);$spell=(int)($first['spell']??0);$phase=(int)($first['phase']??0);
+    $row=q('SELECT * FROM acore_world.spell_dbc WHERE ID=? FOR UPDATE',[$spell])->fetch(PDO::FETCH_ASSOC);
+    $plan['retired_phase_spell']=csSceneRetiredPhase($qid,$spell,$phase,$row?:[]);
+    $plan['spell_area']=q('SELECT * FROM acore_world.spell_area WHERE spell=? FOR UPDATE',[$spell])->fetchAll(PDO::FETCH_ASSOC);
+    if(q('SELECT 1 FROM acore_world.spell_area WHERE (quest_start=? OR quest_end=?) AND spell<>? LIMIT 1',[$qid,$qid,$spell])->fetchColumn())
+        throw new Exception('Quest has an additional phase binding; manual review required.');
+    return $plan;
+}
+function csSceneApplyDeletion($qid,$plan){
+    if($plan['published']){
+        // These exact live scopes were compared and locked by the preflight.
+        foreach(['conditions','smart_scripts','creature_text'] as $table){
+            [$where,$args]=csSceneLiveScope($plan['actors'],$table);
+            q("DELETE FROM acore_world.`$table` WHERE $where",$args);
+        }
+        foreach($plan['actors'] as $a){
+            $entry=$a['entry'];$guid=$a['guid'];
+            q('DELETE FROM acore_world.creature WHERE guid=? AND id=?',[$guid,$entry]);
+            $f=$plan['restore'][$entry];
+            q('UPDATE acore_world.creature_template SET AIName=?,faction=?,unit_flags=?,MovementType=?,npcflag=? WHERE entry=?',
+              [$f['AIName'],$f['faction'],$f['unit_flags'],$f['MovementType'],$f['npcflag'],$entry]);
+        }
+        $spell=(int)$plan['retired_phase_spell']['ID'];
+        q('DELETE FROM acore_world.spell_area WHERE spell=? AND quest_start=? AND quest_end=?',[$spell,$qid,$qid]);
+        // Intentionally no DELETE or UPDATE on spell_dbc: reserve the retired
+        // phase bit until an administrator can independently verify old auras.
+    }
+    foreach($plan['placements'] as $r)q('DELETE FROM placement_drafts WHERE id=?',[(int)$r['id']]);
+}
+
 function csSceneView($qid,$rows,$scene,$published=false,$zones=[]){
     if(!$qid)return;
     $actors=[];foreach($rows as $r){$p=json_decode($r['payload'],true);$actors[(int)$r['id']]=['name'=>(string)q('SELECT name FROM acore_world.creature_template WHERE entry=?',[$p['entry']])->fetchColumn(),'entry'=>(int)$p['entry'],'x'=>$p['x'],'y'=>$p['y'],'z'=>$p['z'],'map'=>$p['map'],'zone'=>$p['zone']];}

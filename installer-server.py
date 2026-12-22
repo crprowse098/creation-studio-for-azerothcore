@@ -114,7 +114,7 @@ class Handler(SimpleHTTPRequestHandler):
             except (OSError,ValueError,KeyError,TypeError): pass
             return self.reply(result)
         if self.path=='/api/recovery': return self.reply(inspect() if job['status']!='running' else {'status':'running'})
-        if self.path not in ('/','/index.html','/header.webp','/about.html','/LICENSE.txt','/NOTICE.txt','/THIRD-PARTY-NOTICES.txt'): return self.reply({'error':'Not found'},404)
+        if self.path not in ('/','/index.html','/header.webp','/features.webp','/about.html','/LICENSE.txt','/NOTICE.txt','/THIRD-PARTY-NOTICES.txt'): return self.reply({'error':'Not found'},404)
         return super().do_GET()
     def do_HEAD(self): self.reply({'error':'Not supported'},405)
     def do_POST(self):

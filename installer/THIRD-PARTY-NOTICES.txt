@@ -29,6 +29,9 @@ or the AzerothCore project.
 The installer and application use a user-supplied fantasy banner edited
 with AI-assisted lettering. The banner depicts game-associated faction
 insignia; their rights are not granted by this project's software license.
+The installer welcome screen also reuses the feature illustration supplied
+from an earlier Creation Studio installer; verify any applicable artwork rights
+before public redistribution.
 The GPL grant applies to authorized, copyrightable software contributions,
 not to third-party artwork or game-derived reference data.
 Verify permission to redistribute this banner and any remaining third-party

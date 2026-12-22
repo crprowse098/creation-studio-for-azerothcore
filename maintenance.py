@@ -181,6 +181,9 @@ def maintain(cfg):
     if profile=='complete' and not all((dest/'public'/n/'index.html').is_file() for n in ('viewer','item-viewer')): raise ValueError('Viewer repair not supported in R8')
     if op in ('UPGRADE','REPAIR'):
         s.run(['php',str(s.BASE.parent/'tests/fixtures/mounted_scene_smoke.php')])
+        s.run(['php',str(s.BASE.parent/'tests/fixtures/scene_deletion_smoke.php')])
+        s.run(['php',str(s.BASE.parent/'tests/fixtures/dashboard_tabs.php')])
+        s.run(['php',str(s.BASE.parent/'tests/fixtures/item_creator_layout.php')])
     selected=None
     if op=='ROLLBACK':
         name=cfg.get('backup_id')

@@ -1,14 +1,14 @@
 # Creation Studio for AzerothCore
 
-![Creation Studio logo banner](installer/header.webp?v=3.3.1)
+![Creation Studio logo banner](installer/header.webp?v=3.3.2)
 
-**Community Edition · v3.3.1**
+**Community Edition · v3.3.2**
 
 
 [![Build Status](https://github.com/crprowse098/creation-studio-for-azerothcore/actions/workflows/creation-studio-ci.yml/badge.svg?branch=main)](https://github.com/crprowse098/creation-studio-for-azerothcore/actions)
 [![License: GPLv3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/Platform-Debian%2013-red)
-[![Release](https://img.shields.io/badge/Release-v3.3.1-gold)](https://github.com/crprowse098/creation-studio-for-azerothcore/releases/latest)
+[![Release](https://img.shields.io/badge/Release-v3.3.2-gold)](https://github.com/crprowse098/creation-studio-for-azerothcore/releases/latest)
 
 [![Download Latest Release](https://img.shields.io/badge/Download-Latest%20Release-success?style=for-the-badge&logo=github)](https://github.com/crprowse098/creation-studio-for-azerothcore/releases/latest)
 
@@ -24,6 +24,16 @@ A web-based toolkit for creating and managing custom content on an existing Azer
 - **Creature Spawn Explorer** — discover creatures by zone, examine spawn density, possible loot and entry IDs, and plan quest encounters.
 - **3D previews and terrain** — use the Complete profile with your own unmodified client archives.
 - **Realm-aware publishing and maintenance** — select a verified realm, preserve installation identity, and use the existing backup, recovery and publishing safeguards.
+
+### Dashboard and item workspace refinements (3.3.2)
+
+The dashboard organizes system monitoring, overall Studio counts and activity logs into three tabs. Create Item now follows the appearance-first design of Create Creature, with searchable appearance sources and 3D or icon previews. Browse Items displays item and mount previews above their details. These interface refinements preserve the existing publishing rules and realm data.
+
+### Creature assignments and safe scene removal (3.3.2)
+
+The Creature Dashboard displays assigned quest names and IDs, including draft placements and live quest references. Delete a quest scene to release its dedicated actors without deleting their creature templates. Published scene removal requires a stopped worldserver, backups and acknowledgement of player progress; only verified Studio-owned scene data is removed. Retired phase reservations are preserved to avoid reuse while characters might still have old auras.
+
+[3.3.2 release notes and test plan](RELEASE-3.3.2.md).
 
 ### Compact scene timeline (3.3.1)
 
@@ -55,7 +65,7 @@ See [Preview 4 release notes and testing guide](RELEASE-3.3.0-PREVIEW4.md) for l
 
 ### Future development
 
-True escort quests, rescue/defense survival tracking, scripted ambushes and branching stories are planned for a later release. They are not presented as implemented in 3.3.1.
+True escort quests, rescue/defense survival tracking, scripted ambushes and branching stories are planned for a later release. They are not presented as implemented in 3.3.2.
 
 ## Application Overview
 
@@ -64,7 +74,7 @@ True escort quests, rescue/defense survival tracking, scripted ambushes and bran
 Monitor your managed AzerothCore realm from a centralized
 dashboard, including Worldserver, Authserver, MySQL and
 3D Viewer availability, process uptime, CPU utilization
-and memory usage.
+and memory usage. Switch between System Status, Overall Dashboard and Logs in the same tabbed workspace.
 
 ![Creation Studio Dashboard](docs/screenshots/application/dashboard.webp)
 
@@ -238,10 +248,10 @@ Created and maintained by Christopher R. Prowse. Original copyrightable project 
 Download the installer archive and its .sha256 companion (or SHA256SUMS.txt) from the [latest release](https://github.com/crprowse098/creation-studio-for-azerothcore/releases/latest). On Debian or Linux, place both in the same directory and run:
 
 ```sh
-sha256sum -c creation-studio-for-azerothcore-3.3.1-community-edition.tar.gz.sha256
+sha256sum -c creation-studio-for-azerothcore-3.3.2-community-edition.tar.gz.sha256
 ```
 
-On macOS use `shasum -a 256 -c creation-studio-for-azerothcore-3.3.1-community-edition.tar.gz.sha256`. On Windows PowerShell use `Get-FileHash -Algorithm SHA256 creation-studio-for-azerothcore-3.3.1-community-edition.tar.gz` and compare with the published checksum. Do not install if the checksum differs.
+On macOS use `shasum -a 256 -c creation-studio-for-azerothcore-3.3.2-community-edition.tar.gz.sha256`. On Windows PowerShell use `Get-FileHash -Algorithm SHA256 creation-studio-for-azerothcore-3.3.2-community-edition.tar.gz` and compare with the published checksum. Do not install if the checksum differs.
 
 On a compatible Debian 13 x86-64 AzerothCore host, extract the archive into its own directory and run as root:
 

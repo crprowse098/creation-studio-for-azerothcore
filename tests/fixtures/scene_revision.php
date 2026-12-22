@@ -4,6 +4,7 @@ function check($ok,$why){if(!$ok)throw new Exception($why);}
 function num($v,$min=0,$max=2147483647){if(filter_var($v,FILTER_VALIDATE_INT)===false||$v<$min||$v>$max)throw new Exception('Invalid number');return (int)$v;}
 function managedCreature($entry){return $entry>=900000&&$entry<=999999;}
 function wbOwned($entry){return false;}
+function creatureQuestRefs($entry){return $GLOBALS['deletion_refs']??[];}
 function revRead($kind,$entry){return null;}
 function csEncounters($id){global $placements;check($id===900000,'quest ID');return $placements;}
 function psManifest(){return [12=>['map_id'=>0,'x1'=>-1000,'x2'=>1000,'y1'=>-1000,'y2'=>1000]];}
@@ -16,12 +17,16 @@ $start=strpos($source,'function fields()');$end=strpos($source,'function exportS
 eval(substr($source,$start,$end-$start));
 class Result {
     function __construct(public array $value=[]){}
-    function fetchAll($mode=null){return $this->value;}
+    function fetchAll($mode=null){return $mode===PDO::FETCH_COLUMN?array_map(fn($r)=>array_values($r)[0],$this->value):$this->value;}
     function fetch($mode=null){return $this->value[0]??false;}
     function fetchColumn(){return isset($this->value[0])?array_values($this->value[0])[0]:false;}
 }
 function q($sql,$args=[]){
     global $world,$columns,$placements,$writes,$draft,$foreign,$foreignQuest,$validNpcs,$validItems,$npcFlags;
+    if(str_starts_with($sql,'SELECT message FROM audit WHERE message LIKE'))return new Result(isset($GLOBALS['deletion_audit'])?[['message'=>$GLOBALS['deletion_audit']]]:[]);
+    if(str_starts_with($sql,'SELECT id FROM placement_drafts WHERE'))return new Result(array_values(array_map(fn($p)=>['id'=>$p['id']],array_filter($placements,fn($p)=>json_decode($p['payload'],true)['entry']===$args[0]))));
+    if(str_starts_with($sql,'SELECT * FROM acore_world.creature WHERE guid=? AND id=?'))return new Result(array_values(array_filter($world['creature'],fn($r)=>$r['guid']===$args[0]&&$r['id']===$args[1])));
+    if(str_starts_with($sql,'SELECT 1 FROM acore_world.')&&str_contains($sql,'LIMIT 1'))return new Result();
     if(str_starts_with($sql,'SELECT TABLE_NAME,COLUMN_NAME FROM information_schema.COLUMNS'))return new Result($columns);
     if(str_contains($sql,'FROM placement_drafts p JOIN drafts d'))return new Result(in_array($args[0],[900001,900002,900003],true)?[['id'=>900000,'status'=>'published']]:[]);
     if(preg_match('/^SELECT 1 FROM acore_world.`(\w+)` WHERE `(\w+)`=\?$/',$sql,$m)){
@@ -167,4 +172,30 @@ $_POST=['zone'=>12,'u'=>'0.5','v'=>'0.5','move_target'=>'all'];$writes=[];
 csSceneMoveDraft(900000,$old);
 $p=$draft['_pending_revision'];check($p['_scene_moves'][1]['x']==120.0&&$p['_scene_moves'][2]['x']==123.0,'group spacing');
 check(count($writes)===1&&str_starts_with($writes[0][0],'UPDATE drafts'),'move draft was live');
+// Guarded deletion uses the same live ownership preflight as revisions.
+$originalTemplates=[];
+foreach($actors as $pid=>$a){
+    $entry=$a['entry'];
+    $originalTemplates[$entry]=array_replace($world['templates'][$entry],['AIName'=>'','faction'=>14,'unit_flags'=>0,'MovementType'=>0,'npcflag'=>0]);
+    $world['creature'][$pid-1]['Comment']='Content Studio placement '.$pid;
+}
+$world['spell_dbc'][0]['ID']=110001;
+$world['spell_dbc'][0]['Name_Lang_enUS']='Content Studio quest 900000';
+$GLOBALS['deletion_audit']='Published quest scene 900000: '.json_encode(['actors'=>$actors,'previous_templates'=>$originalTemplates]);
+$_POST=['offline'=>'1','progress_ack'=>'1'];$writes=[];
+$plan=csSceneDeletionPlan(900000,'published',$old,$placements);
+check(!$writes&&count($plan['restore'])===3,'deletion preflight wrote world or lost actors');
+$GLOBALS['deletion_refs']=['Studio quest 900010'];
+try{csSceneDeletionPlan(900000,'published',$old,$placements);throw new Error('Shared actor accepted');}
+catch(Exception $e){check(str_contains($e->getMessage(),'another quest dependency'),'shared actor check: '.$e->getMessage());}
+check(!$writes,'shared actor cleanup wrote world');
+$GLOBALS['deletion_refs']=[];$foreign=true;
+try{csSceneDeletionPlan(900000,'published',$old,$placements);throw new Error('Foreign script accepted');}
+catch(Exception $e){check(str_contains($e->getMessage(),'differs'),'foreign scene check: '.$e->getMessage());}
+check(!$writes,'foreign scene deletion wrote world');
+$foreign=false;
+csSceneApplyDeletion(900000,$plan);
+check(count(array_filter($writes,fn($r)=>str_starts_with($r[0],'DELETE FROM acore_world.creature WHERE guid=')))===3,'three exact spawn removals');
+check(count(array_filter($writes,fn($r)=>str_starts_with($r[0],'UPDATE acore_world.creature_template SET AIName=')))===3,'three actor releases');
+check(!array_filter($writes,fn($r)=>str_contains($r[0],'spell_dbc')||str_contains($r[0],'DELETE FROM acore_world.creature_template')),'unsafe phase or template removal');
 echo "ok";

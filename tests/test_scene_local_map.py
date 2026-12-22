@@ -6,7 +6,7 @@ ROOT=Path(__file__).resolve().parents[1]
 
 class SceneLocalMap(unittest.TestCase):
     def test_upgrade_preserves_grants_and_mounted_schema(self):
-        self.assertEqual(release.VERSION,'3.3.1')
+        self.assertEqual(release.VERSION,'3.3.2')
         self.assertIn('3.3.0',release.LOCAL_SCENE_MAP_VERSIONS)
         self.assertIn('3.3.0',maintenance.ROLLBACK_VERSIONS)
         self.assertIn('3.3.0-preview4.2',release.MOUNTED_SCENE_VERSIONS)
