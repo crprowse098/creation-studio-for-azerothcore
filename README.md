@@ -84,10 +84,22 @@ Features include:
 - NPC quest givers and completion targets
 - Quest chains and progression
 - Encounter creation and placement
+- Proximity-triggered conversations and scripted encounters
+- Multi-actor dialogue and animations
+- Mounted arrivals, departures and coordinated movement
+- Interactive scene maps and waypoint editing
+- Visual movement boundaries and route validation
+- Compact timeline with edit, move up, move down and remove controls
+- Arrival-based action sequencing
 - Draft management, editing and publishing
+- Published quest and scene editing
+- No game client modifications required
 
-![Quest Studio](docs/screenshots/application/quest-studio.webp)
+![Quest Library](docs/screenshots/application/newquest.webp)
 
+![Interactive Scene Routes](docs/screenshots/application/questroutes.webp)
+
+![Quest Scene Director](docs/screenshots/application/questscene.webp)
 ### Creature Studio
 
 Design custom creatures using existing creature appearances
