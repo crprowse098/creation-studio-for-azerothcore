@@ -1,3 +1,6 @@
+import { CharacterBuilder, type CharacterItem } from "./CharacterBuilder.js";
+import { npcAppearance, npcBakePath } from "./npcAppearance.js";
+import type { BlpImage } from "../formats/blp.js";
 import type { AssetManager } from "../AssetManager.js";
 import { M2TextureType } from "../formats/m2.js";
 import { M2Instance } from "../render/M2Instance.js";
@@ -14,21 +17,47 @@ export class CreatureBuilder {
 	) {}
 
 	/** `pet` sizes the model the way the client sizes a character's pet (see `petScale`). */
-	async build(displayId: number, pet?: PetInfo): Promise<M2Instance> {
+	async build(displayId: number, pet?: PetInfo, held: CharacterItem[] = []): Promise<M2Instance> {
 		const cdi = (await this.data.creatureDisplayInfo()).get(displayId);
 		if (!cdi) throw new Error(`Unknown display id ${displayId}`);
 		const path = await this.data.displayModelPath(displayId);
-		const model = await this.assets.loadModel(path);
-		const inst = await M2Instance.create(model, this.assets, this.lighting);
-		// TextureVariation[i] names a BLP next to the model, used by texture types 11-13.
-		const types = [M2TextureType.Monster1, M2TextureType.Monster2, M2TextureType.Monster3];
-		await Promise.all(
-			cdi.textureVariation.map(async (name, i) => {
-				if (name && inst.hasTextureType(types[i])) {
-					inst.setReplaceableTexture(types[i], await this.assets.loadTexture(`${model.dir}${name}.blp`));
+		let inst: M2Instance;
+		// Character models build their appearance from the extra row instead of monster skin slots.
+		if (cdi.extendedDisplayInfoId && /^character[\\/]/i.test(path)) {
+			const extra = (await this.data.creatureDisplayInfoExtra()).get(cdi.extendedDisplayInfoId);
+			if (!extra)
+				throw new Error(
+					`NPC appearance row ${cdi.extendedDisplayInfoId} is missing from the local client data`,
+				);
+			const bakePath = npcBakePath(extra.bakeName);
+			let bakedSkin: BlpImage | undefined;
+			if (bakePath) {
+				try {
+					bakedSkin = await this.assets.loadBlp(bakePath);
+				} catch (e) {
+					console.warn(`NPC bake unavailable: ${bakePath}`, e);
 				}
-			}),
-		);
+			}
+			inst = await new CharacterBuilder(this.assets, this.data, this.lighting).build(npcAppearance(extra, held), {
+				modelPath: path,
+				bakedSkin,
+			});
+			if (!bakedSkin)
+				inst.previewNotice =
+					"Original NPC skin sheet unavailable; showing the local character texture fallback.";
+		} else {
+			const model = await this.assets.loadModel(path);
+			inst = await M2Instance.create(model, this.assets, this.lighting);
+			// TextureVariation[i] names a BLP next to the model, used by texture types 11-13.
+			const types = [M2TextureType.Monster1, M2TextureType.Monster2, M2TextureType.Monster3];
+			await Promise.all(
+				cdi.textureVariation.map(async (name, i) => {
+					if (name && inst.hasTextureType(types[i])) {
+						inst.setReplaceableTexture(types[i], await this.assets.loadTexture(`${model.dir}${name}.blp`));
+					}
+				}),
+			);
+		}
 		// Some displays recolour the model's particles; the DBC is only read when one asks for it.
 		if (cdi.particleColorId) {
 			const row = (await this.data.particleColors()).get(cdi.particleColorId);

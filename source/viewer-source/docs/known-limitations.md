@@ -140,8 +140,12 @@ Things deliberately left out or approximated. Maintainers and agents: read this 
 - Sequence switching is instant (no `blendTime` cross-fade) and Stand variations are not randomized (always variation 0
   unless you pass one).
 - Only skin profile `00` (highest detail) is loaded.
-- NPC humanoids (`CreatureDisplayInfoExtra`, baked NPC textures) are not supported; `CreatureBuilder` only handles
-  monster texture variations and scale.
+- Creation Studio Preview 4.1 renders character-path NPC displays using `CreatureDisplayInfoExtra` (build 12340), original
+  local baked skin sheets, character geosets and armor attachments. If a bake is missing it uses the existing local character
+  texture compositor and shows a fallback notice. Non-character model paths retain the monster renderer. Optional held
+  equipment uses the lowest-ID template set from the managed realm; individual spawn equipment overrides, scripted/effect
+  states and alternate sets are not reproduced. Missing local textures or unsupported race/model variants may still differ.
+  The original game client is not modified.
 - `CharSections.Flags` are ignored, so `customizationOptions()` also lists NPC-only / death-knight-only skins.
 - A pet's size is its `CreatureFamily.dbc` scale for its level and nothing else, as `ShowCharacter` sizes it: the
   family's scale at `minScaleLevel` growing to the one at `maxScaleLevel`, which _replaces_ what

@@ -123,5 +123,5 @@ function sxView($embedded=false){
 <p class="muted sx-note">Markers show database spawn positions, not live movement. Faction reactions are estimates based on template flags; phase, spawn mode and player reputation may affect visibility and behavior. Custom markers identify the reserved Studio entry range, not proof of ownership.</p>
 </section>
 <script type="application/json" id="sx-config"><?=json_encode(['zones'=>$zones,'refs'=>$refs,'initial'=>$initial?:12],JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_INVALID_UTF8_SUBSTITUTE)?></script>
-<script src="spawn-explorer.js?v=3106" defer></script>
+<script src="spawn-explorer.js?v=330p41" defer></script>
 <?php }

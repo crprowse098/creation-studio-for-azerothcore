@@ -28,7 +28,7 @@ class CombatLayout(unittest.TestCase):
         self.assertIn('align-items:flex-end', css)
         self.assertIn('.cs-spell-search>label>input', css)
         self.assertIn('height:44px', css)
-        self.assertIn('studio-layout.css?v=3.2.0',creature)
+        self.assertIn('studio-layout.css?v=3.3.0',creature)
 
     @unittest.skipUnless(shutil.which('node'), 'Node unavailable')
     def test_worldboss_preview_selection(self):
@@ -55,9 +55,9 @@ assert(d.disabled && f.hidden && o.hidden);
 s.value='100';s.listeners.change();
 assert.equal(d.options.length,2);assert.equal(d.value,'2468');
 assert(!f.hidden && !o.hidden);
-assert(f.src.endsWith('display=2468'));assert.equal(o.href,f.src);
-d.value='2469';d.listeners.change();assert(f.src.endsWith('display=2469'));assert.equal(s.value,'100');
+assert(f.src.endsWith('display=2468&entry=100'));assert.equal(o.href,f.src);
+d.value='2469';d.listeners.change();assert(f.src.endsWith('display=2469&entry=100'));assert.equal(s.value,'100');
 s.value='300';s.listeners.change();assert(d.disabled && f.hidden && o.hidden);assert(!f.src && !o.href);
-s.value='200';s.listeners.change();assert(!d.disabled && !f.hidden);assert(f.src.endsWith('display=3579'));
+s.value='200';s.listeners.change();assert(!d.disabled && !f.hidden);assert(f.src.endsWith('display=3579&entry=200'));
 """
         subprocess.run(['node', '-e', setup + script + '\n' + verify], check=True)

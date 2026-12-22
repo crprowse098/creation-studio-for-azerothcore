@@ -1,0 +1,48 @@
+.scene-builder { scroll-margin-top:1em; border-top:3px solid #c7a55d; }
+.scene-builder .scene-line {background:#172131;border:1px solid #42536a;border-radius:8px;padding:14px;margin:12px 0}
+.scene-line-head {display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.scene-line-head [data-line-time] {color:#e2b765;font-variant-numeric:tabular-nums}
+.scene-line-actions {display:flex;gap:6px;margin-left:auto}
+.scene-line-actions button {padding:6px 10px}
+.scene-actors {display:grid;gap:5px;padding-left:20px}
+.scene-actors [data-actor-role] {color:#e2b765;font-weight:600;margin-left:8px}
+.scene-builder input[type=checkbox] {width:auto}
+.scene-clear {margin-top:12px}
+.scene-placement-hint {color:#e2b765;font-weight:600}
+@media(max-width:680px){.scene-line-actions {margin-left:0}.scene-line-head {gap:8px}}
+.scene-builder [hidden],#objective-planner [hidden],#go-form [hidden]{display:none!important}
+.scene-mounts {display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:12px;margin-top:12px}
+.scene-mount {border:1px solid #42536a;background:#172131;padding:12px;border-radius:8px}
+.scene-mount p {margin:.4em 0}
+.scene-line .guide {margin:10px 0}
+
+/* Yard-scale choreography and initial actor placement. */
+.cs-local-planner{margin:18px 0;padding:16px}
+.cs-local-planner h3,.cs-local-details h4{margin:0 0 8px}
+.cs-local-controls{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:12px 0}
+.cs-local-controls label{flex:1;min-width:180px;margin:0}
+.cs-local-controls button{white-space:nowrap}
+.cs-local-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(220px,1fr);gap:16px;align-items:start}
+.cs-local-map{max-width:680px;min-width:0}
+.cs-local-svg{display:block;width:100%;height:auto;aspect-ratio:1;overflow:hidden;border-radius:8px;border:1px solid #586272;touch-action:none;cursor:crosshair;background:#111d29}
+.cs-local-handle{cursor:grab}
+.cs-local-handle:active{cursor:grabbing}
+.cs-local-grid{stroke:#8095a8;stroke-width:.75;opacity:.5;pointer-events:none}
+.cs-local-text{font:600 12px system-ui,sans-serif;paint-order:stroke fill;stroke:#111d29;stroke-width:3px;stroke-linejoin:round;pointer-events:none}
+.cs-local-bg-toggle{display:flex;align-items:center;gap:7px;margin:0 0 8px}
+.cs-local-bg-toggle input{width:auto!important;margin:0}
+.cs-local-info{font-variant-numeric:tabular-nums;min-height:3em;color:#e2b765;margin:.5em 0;overflow-wrap:anywhere}
+.cs-local-legend{display:flex;flex-wrap:wrap;gap:8px 12px;font-size:.85rem}
+.cs-local-actor-key{display:inline-flex;align-items:center;gap:6px}
+.cs-local-swatch{width:9px;height:9px;border-radius:50%;display:inline-block;flex-shrink:0}
+.cs-local-details{padding:12px;background:#111b28;border:1px solid #41536a;border-radius:8px}
+.cs-local-key{list-style:none;padding:0;margin:12px 0;display:grid;gap:7px;font-size:.9rem}
+.cs-local-key li{display:flex;gap:8px;align-items:center}
+.cs-local-key li span{width:20px;display:inline-block;border-top:2px dashed;flex-shrink:0}
+.cs-local-key-green{color:#82d7a6}.cs-local-key-gold{color:#e2b765}.cs-local-key-blue{color:#60a5fa}.cs-local-key-red{color:#ff8585}
+.cs-local-route-ok{color:#82d7a6}.cs-local-route-error{color:#ff9a9a}
+.cs-local-details p{margin:.45em 0}
+.cs-local-placement{margin-top:16px;border-top:1px solid #42536a;padding-top:12px}
+.cs-local-placement summary{cursor:pointer;color:#e2b765;font-weight:600}
+.cs-local-placement .cs-local-map{max-width:590px}
+@media(max-width:900px){.cs-local-layout{grid-template-columns:minmax(0,1fr)}}

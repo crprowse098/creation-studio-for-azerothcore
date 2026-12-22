@@ -204,6 +204,9 @@ def install(cfg,log):
     install_dependencies(maps,log)
     # Validate all banner data before creating viewer files or the database.
     validate_artwork(BASE/'public')
+    for page in (BASE/'public').glob('*.php'): run(['php','-l',str(page)],stdout=subprocess.DEVNULL)
+    run(['php',str(BASE.parent/'tests/fixtures/mounted_scene_smoke.php')])
+    log('Mounted scene compiler preflight passed.')
     if maps:
         runtime=required_node()
         log('Validating MPQ archives'); prepare(client, locale, log, Path(__file__).resolve().parent/'mpq-links.json')
@@ -231,6 +234,7 @@ def install(cfg,log):
             old="csrf();$a=$_POST['action']??'';"; assert s.count(old)==1
             if not maps: s=s.replace("if(isset($_GET['placement_api']))psApi();","if(isset($_GET['placement_api'])){http_response_code(503);exit('Map tools not installed');}").replace('wbView();',"echo '<p>Map tools not installed.</p>';" ).replace('psView();',"echo '<p>Map tools not installed.</p>';" ).replace("if(isset($_GET['spawn_explorer_api']))sxApi();","if(isset($_GET['spawn_explorer_api'])){http_response_code(503);exit('Map tools not installed');}").replace('sxView($sxEmbedded);',"echo '<h1>Creature Spawn Explorer</h1><p>Map tools not installed. Use Maps or Complete profile.</p>';")
         p.write_text(s)
+        run(['php','-l',str(p)],stdout=subprocess.DEVNULL)
     for name in ('import-locations.py','import-factions.py'):
         p=DEST/name; p.write_text((BASE/'scripts'/name).read_text().replace('/root/azerothcore-wotlk/env/dist/bin/dbc',str(dbc))); run(['python3',str(p)])
     (DEST/'reference-icons.json').write_text('{}'); (DEST/'mount-spells.json').write_text('{}')

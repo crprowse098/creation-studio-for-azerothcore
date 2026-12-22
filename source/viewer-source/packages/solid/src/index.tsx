@@ -23,6 +23,7 @@ import {
 	Viewer,
 	type AssetManager,
 	type CharacterAppearance,
+	type CharacterItem,
 	type InstancePosition,
 	type ItemAppearance,
 	type PetInfo,
@@ -220,6 +221,8 @@ export interface CreatureProps extends InstanceProps {
 	displayId: number;
 	/** Set when the creature is a character's pet, which the client sizes by its family. */
 	pet?: PetInfo;
+	/** Optional held equipment from the authorized creature template lookup. */
+	equipment?: CharacterItem[];
 }
 
 /** Displays a creature by display id (model, skin variation, scale). */
@@ -227,8 +230,13 @@ export function Creature(props: CreatureProps): JSX.Element {
 	const viewer = useViewer();
 	const data = createMemo(() => props.gameData ?? new GameData(props.assets));
 	useInstance(
-		() => new CreatureBuilder(props.assets, data(), viewer.lighting).build(props.displayId, props.pet),
-		() => `${props.displayId}|${props.pet?.family}|${props.pet?.level}`,
+		() =>
+			new CreatureBuilder(props.assets, data(), viewer.lighting).build(
+				props.displayId,
+				props.pet,
+				props.equipment,
+			),
+		() => `${props.displayId}|${props.pet?.family}|${props.pet?.level}|${JSON.stringify(props.equipment ?? [])}`,
 		props,
 	);
 	return null;

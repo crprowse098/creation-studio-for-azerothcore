@@ -1,0 +1,2 @@
+/* Original Creation Studio contributions: Copyright (C) 2026 Christopher R. Prowse. GPL-3.0-only. */
+.qc-cards{list-style:none;padding:0;display:grid;gap:24px;max-width:760px}.qc-cards li{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#192637;border:1px solid #647089;border-left:4px solid #e2b765;padding:12px;border-radius:8px}.qc-cards li:not(:last-child)::after{content:'↓';position:absolute;left:24px;bottom:-25px;color:#e2b765;font-size:20px}.qc-card-title{flex:1;min-width:200px;color:#e9d6ab}

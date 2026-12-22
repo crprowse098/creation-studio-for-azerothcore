@@ -1,7 +1,8 @@
 # Original Creation Studio contributions: Copyright (C) 2026 Christopher R. Prowse. GPL-3.0-only with section 7(b) attribution; see LICENSE and NOTICE (installed: NOTICE.txt). Third-party rights retained.
 import publishing
-from release import DISCOVERY_VERSIONS
+from release import LOCAL_SCENE_MAP_VERSIONS, MOUNTED_SCENE_VERSIONS, DISCOVERY_VERSIONS, SCENE_VERSIONS, OBJECT_VERSIONS
 import creature_ability_index
+import viewer_refresh
 """Local public application refresh; journaled rollback, no game or schema writes."""
 import os, json, shutil, tempfile, datetime, socket, grp, subprocess
 from pathlib import Path
@@ -75,6 +76,9 @@ ROLLBACK_VERSIONS={*publishing.WRITE_VERSIONS,'3.0.0-rc11-r9-preview4','3.0.0-rc
 LEGAL_PUBLIC_FILES=frozenset(('about.html','LICENSE.txt','NOTICE.txt','THIRD-PARTY-NOTICES.txt'))
 
 DISCOVERY_PUBLIC_FILES=frozenset(('creature-discovery.php','creature-discovery.css'))
+OBJECT_PUBLIC_FILES=frozenset(('gameobject-studio.php','gameobject-studio.js','quest-planner.php','quest-planner.js','quest-planner.css','chain-designer.js'))
+SCENE_PUBLIC_FILES=frozenset(('quest-scene.php','quest-scene.css','quest-scene.js'))
+LOCAL_SCENE_MAP_PUBLIC_FILES=frozenset(('scene-local-map.js',))
 
 def backup_public_sources(public, version=None):
     # A complete pre-attribution backup had none of these static documents.
@@ -83,6 +87,12 @@ def backup_public_sources(public, version=None):
     index=public/'index.php'
     legacy=index.is_file() and 'href="about.html"' not in index.read_text() and not any((public/n).exists() for n in LEGAL_PUBLIC_FILES)
     for p in (s.BASE/'public').iterdir():
+        if version in ROLLBACK_VERSIONS and version not in LOCAL_SCENE_MAP_VERSIONS and p.name in LOCAL_SCENE_MAP_PUBLIC_FILES:
+            continue
+        if version in ROLLBACK_VERSIONS and version not in OBJECT_VERSIONS and p.name in OBJECT_PUBLIC_FILES:
+            continue
+        if version in ROLLBACK_VERSIONS and version not in SCENE_VERSIONS and p.name in SCENE_PUBLIC_FILES:
+            continue
         if version in ROLLBACK_VERSIONS and version not in DISCOVERY_VERSIONS and p.name in DISCOVERY_PUBLIC_FILES:
             continue
         candidate=public/p.name
@@ -99,6 +109,16 @@ def validate_backup(path, meta, binding):
     keys=(*i.KEYS,'installation_uuid','mysql_uuid','application_host','profile')
     if not old or any(old.get(k)!=meta.get(k) for k in keys): raise ValueError('Backup identity mismatch')
     if old.get('version') not in ROLLBACK_VERSIONS or meta.get('version') not in ROLLBACK_VERSIONS: raise ValueError('Unsupported rollback version')
+    if meta.get('version') in MOUNTED_SCENE_VERSIONS and old.get('version') not in MOUNTED_SCENE_VERSIONS:
+        raise ValueError('Older application cannot safely manage mounted scene scripts and turn-in roles; restore coordinated pre-upgrade application and database backups.')
+    if meta.get('version') in OBJECT_VERSIONS and old.get('version') not in OBJECT_VERSIONS:
+        raise ValueError('Older application cannot safely manage Scene Director actions or Game Object Studio; restore matching application and database backups.')
+    if meta.get('version')=='3.3.0-preview3' and old.get('version') in ('3.3.0-preview2','3.3.0-preview1'):
+        raise ValueError('Older previews cannot safely manage full published quest revisions; restore coordinated pre-upgrade snapshots instead.')
+    if meta.get('version')=='3.3.0-preview2' and old.get('version')=='3.3.0-preview1':
+        raise ValueError('Preview 1 cannot safely manage scene revisions or separate completion radii; restore coordinated pre-upgrade snapshots instead.')
+    if meta.get('version') in SCENE_VERSIONS and old.get('version') not in SCENE_VERSIONS:
+        raise ValueError('Older application cannot safely manage scene drafts or published scene scripts; restore coordinated pre-upgrade snapshots if downgrade is needed.')
     if meta.get('loot_revision')==1 and old.get('loot_revision')!=1: raise ValueError('Older application cannot manage quest-required or creature loot; use coordinated snapshot restore.')
     if meta.get('ai_revision')==2 and old.get('ai_revision')!=2: raise ValueError('Older application cannot manage expanded combat AI; downgrade requires manual migration.')
     if meta['version'] in publishing.AI_VERSIONS and old['version'] not in publishing.AI_VERSIONS: raise ValueError('Older application cannot manage SmartAI bosses; downgrade requires manual migration.')
@@ -159,6 +179,8 @@ def maintain(cfg):
     suffix=' TO `creationstudio`@`127.0.0.1`'; grants=set(rd.sql("SHOW GRANTS FOR 'creationstudio'@'127.0.0.1'").splitlines())
     publishing.verify(meta, grants)
     if profile=='complete' and not all((dest/'public'/n/'index.html').is_file() for n in ('viewer','item-viewer')): raise ValueError('Viewer repair not supported in R8')
+    if op in ('UPGRADE','REPAIR'):
+        s.run(['php',str(s.BASE.parent/'tests/fixtures/mounted_scene_smoke.php')])
     selected=None
     if op=='ROLLBACK':
         name=cfg.get('backup_id')
@@ -177,14 +199,22 @@ def maintain(cfg):
     j={'backup':str(backup),'old':meta}; atomic(JOURNAL,j)
     try:
         if selected:
-            # Keep current generated viewer bundles; restore only bundled public files.
+            # Restore the matching generated viewer bundles with the backed-up API.
             shutil.copytree(public,stage)
             for name,p in backup_public_sources(selected/'public',target_meta['version']): shutil.copy2(p,stage/name)
+            if profile=='complete': viewer_refresh.restore_bundles(selected/'public',stage)
+            if target_meta['version'] not in LOCAL_SCENE_MAP_VERSIONS:
+                for name in LOCAL_SCENE_MAP_PUBLIC_FILES: (stage/name).unlink(missing_ok=True)
+            if target_meta['version'] not in OBJECT_VERSIONS:
+                for name in OBJECT_PUBLIC_FILES: (stage/name).unlink(missing_ok=True)
+            if target_meta['version'] not in SCENE_VERSIONS:
+                for name in SCENE_PUBLIC_FILES: (stage/name).unlink(missing_ok=True)
             if target_meta['version'] not in DISCOVERY_VERSIONS:
                 for name in DISCOVERY_PUBLIC_FILES: (stage/name).unlink(missing_ok=True)
             for p in stage.rglob('*.php'): s.run(['php','-l',str(p)],stdout=subprocess.DEVNULL)
         else:
             shutil.copytree(public,stage); render_public(stage,r,profile)
+            if profile=='complete': viewer_refresh.install_bundle(s.BASE,stage)
         prepare_stage(stage)
         target=dict(meta,version=target_meta['version'] if selected else i.VERSION,ai_revision=target_meta.get('ai_revision') if selected else 2,loot_revision=target_meta.get('loot_revision') if selected else 1)
         if target['ai_revision'] is None: target.pop('ai_revision')

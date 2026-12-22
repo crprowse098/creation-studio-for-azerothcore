@@ -40,6 +40,7 @@ export { GameData } from "./character/GameData.js";
 export type {
 	ChrRace,
 	CreatureDisplayInfo,
+	CreatureDisplayInfoExtra,
 	CreatureFamily,
 	CreatureModelData,
 	CharSection,
@@ -58,6 +59,7 @@ export { TextureCompositor, blpToCanvas } from "./character/TextureCompositor.js
 export {
 	CharacterBuilder,
 	type CharacterAppearance,
+	type CharacterBuildOptions,
 	type CharacterItem,
 	type GuildEmblem,
 } from "./character/CharacterBuilder.js";

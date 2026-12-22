@@ -1,5 +1,76 @@
 # Changelog
 
+## 3.3.0 — Community Edition — December 21, 2026
+
+- Finalize the 3.3.0 development series: proximity-triggered conversations, advanced mounted scene timelines, and the surviving scene actor as native turn-in NPC.
+- Yard-scale local placement and choreography maps, route validation, paired departures, and explicit intermediate waypoint splitting.
+- Full published quest/storyline/reward editing, scene revisions and same-zone relocation.
+- Objective Planner, Game Object Studio, Visual Quest Chain Designer and improved humanoid NPC appearance/equipment previews.
+- Preserve upgrades from 3.2.0 and all supported 3.3.0 previews, including 4.3. Standard unmodified WotLK clients; no new schema or grants compared with Preview 4.3.
+- See [3.3.0 release notes](RELEASE-3.3.0.md).
+
+## 3.3.0 Preview 4.3 — Community Edition
+
+- Added yard-scale local maps for precise actor placement and advanced route choreography.
+- Live controller and movement-leg distances, activation/completion rings, and color-coded route checks; click or drag destinations.
+- Split long routes into intermediate legs on demand, with paired departure semantics and timeline limits preserved.
+- Application-only upgrade from Preview 4.2; no database schema, mounted-scene compiler or client asset changes.
+- See [Preview 4.3 release notes](RELEASE-3.3.0-PREVIEW4.3.md).
+
+## 3.3.0 Preview 4.2 — Community Edition
+
+- Advanced Scripted Scene mode: mount catalogue, initial mounted state, mount and dismount actions, terrain-checked route waypoints, paired rides and departures.
+- SmartAI movement completion barriers, shared scene lock, watchdog and replay cooldown.
+- Optional stationary actor as native turn-in NPC, preserving normal quest reward dialogue and items.
+- Published route, mount and dialogue revisions; old basic scene compilation remains supported.
+- Run the synthetic mounted scene compiler test before initial installation or upgrade. No extra database grants or client patches.
+- See [Preview 4.2 release notes](RELEASE-3.3.0-PREVIEW4.2.md).
+
+## 3.3.0 Preview 4.1 — Community Edition
+
+- Resolve humanoid NPC appearances from the existing WotLK 3.3.5a client DBCs, baked NPC skin sheets, hair and clothing geometry.
+- Read-only creature template equipment lookup by entry and display ID; show default template set on supported humanoids.
+- Verified, precompiled browser viewer replacement during Complete-profile maintenance; rollback restores matching backed-up viewer bundles.
+- Existing Preview 4 quest and object tools, release compatibility, and permissions unchanged.
+- See [Preview 4.1 release notes](RELEASE-3.3.0-PREVIEW4.1.md).
+
+## 3.3.0 Preview 4 — Community Edition
+
+- Scene Director timeline: gesture, facing, wait and bounded actor movement.
+- Objective Planner for native credit, delivery, and scene workflows.
+- Game Object Studio: outdoor create/publish and relocate four native types, per-realm grants, ownership snapshots and purge guard.
+- Visual draft-chain designer with external-link protection.
+- See [Preview 4 notes](RELEASE-3.3.0-PREVIEW4.md) for experimental limits and test plan.
+
+## 3.3.0 Preview 3 — Community Edition
+
+- Restore the complete existing tabbed Quest Studio editor for published Witness Conversation quests: rewards, levels, storyline, conditions, ordinary objectives, schedules, category, supported chain links and quest giver/turn-in NPC assignments.
+- Quest edits and pending scene dialogue/radius/relocation changes share one staged revision; publish or discard together. Preserve the native conversation objective, quest ID, phase and actor identity.
+- Fix standalone Scene & Placement navigation; keep the sidebar hidden only in embedded placement frames.
+- Clarify the uninstall purge guard when managed scene or combat scripts/dialogue still exist. Ownership safeguards remain enforced.
+- Upgrade from Preview 2, including the sidebar hotfix, without resetting the world or Studio databases.
+
+See [Preview 3 release notes](RELEASE-3.3.0-PREVIEW3.md) for details.
+
+## 3.3.0 Preview 2 — Community Edition
+
+- Published conversation quest revisions: edit storyline and NPC text, scene dialogue, speakers, delays and proximity through saved changes, then publish or discard.
+- Relocate the whole scene or individual actors within the original zone; preserve quest ID, actor entries, spawn GUIDs and phase.
+- Separate activation and completion radii with defaults of 15 and 25 yards for new scenes.
+- Provision missing server-side phase seed 110000 only during authorized encounter publishing, with matching local DBC checks and collision protection; never overwrite incompatible seed data.
+- Correct discovery helper load order, provide specific actor eligibility diagnostics, retain failed dialogue submissions and clarify pending creature-change deletion blockers.
+- Upgrade safely from Preview 1; retain Maps/Complete assets and registered realm identity, no client or Studio database schema changes.
+
+See [Preview 2 release notes](RELEASE-3.3.0-PREVIEW2.md) for the workflow, limitations and verification.
+
+## 3.3.0 Preview 1 — Community Edition
+
+- Quest Scene Builder: dedicated actors, leader, timed dialogue, radius preview and native scripted event completion.
+- Precise relative outdoor placement, saved placement markers, and non-combat scene actor protection.
+- Preview-only multi-zone scene phasing; existing combat encounter rules unchanged.
+- Transactional scene publishing; new realm-scoped conditions grant, no Studio schema changes or client changes.
+- See [preview notes](RELEASE-3.3.0-PREVIEW1.md) for setup, test plan and important limitations.
+
 ## 3.2.0 — Community Edition
 
 - Creature Discovery Explorer: unspawned creature templates, local DBC display catalog, model variants, usage indicators and on-demand 3D previews.

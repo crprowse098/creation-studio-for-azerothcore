@@ -121,6 +121,23 @@ function refCreatureAbilities(int $id): array {
     return ['creature'=>$creature,'rows'=>$rows,'notes'=>$notes,'index_status'=>$indexStatus];
 }
 
+// Read-only preview of one deterministic equipment set on the selected creature.
+// Never infer equipment from a display shared by several templates or modify any world row.
+function refCreatureEquipment(int $id,int $display): array {
+    if(!q('SELECT 1 FROM acore_world.creature_template_model WHERE CreatureID=? AND CreatureDisplayID=? LIMIT 1',[$id,$display])->fetchColumn())
+        return ['setId'=>null,'items'=>[]];
+    $set=q('SELECT ID,ItemID1,ItemID2,ItemID3 FROM acore_world.creature_equip_template WHERE CreatureID=? ORDER BY ID LIMIT 1',[$id])->fetch(PDO::FETCH_ASSOC);
+    if(!$set)return ['setId'=>null,'items'=>[]];
+    $items=[];
+    foreach([1=>15,2=>16,3=>17] as $i=>$slot){
+        $entry=(int)$set['ItemID'.$i];if($entry<=0)continue;
+        $item=q('SELECT entry,displayid,InventoryType FROM acore_world.item_template WHERE entry=?',[$entry])->fetch(PDO::FETCH_ASSOC);
+        if(!$item||(int)$item['displayid']<=0)continue;
+        $items[]=['slot'=>$slot,'itemEntry'=>(int)$item['entry'],'displayId'=>(int)$item['displayid'],'inventoryType'=>(int)$item['InventoryType']];
+    }
+    return ['setId'=>(int)$set['ID'],'items'=>$items];
+}
+
 function refApi(){
  if(!isset($_GET['ref_api']))return;
  if(empty($_SESSION['admin'])){http_response_code(403);exit;}
@@ -129,6 +146,14 @@ function refApi(){
  $kind=$_GET['kind']??'';$tables=['item'=>'item_template','creature'=>'creature_template','object'=>'gameobject_template'];
  if(!is_string($kind)||!isset($tables[$kind]))throw new Exception('Invalid type');
  $table=$tables[$kind];$mode=$_GET['ref_api'];
+ if($mode==='equipment'){
+ if($kind!=='creature'||($_SERVER['REQUEST_METHOD']??'GET')!=='GET')throw new Exception('Invalid equipment request');
+ $id=filter_var($_GET['id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>4294967295]]);
+ $display=filter_var($_GET['display']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>4294967295]]);
+ if(!$id||!$display)throw new Exception('Invalid entry or display ID');
+ echo json_encode(refCreatureEquipment($id,$display),JSON_THROW_ON_ERROR);exit;
+ }
+
  if($mode==='abilities'){
  if($kind!=='creature')throw new Exception('Invalid type');
  $id=filter_var($_GET['id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>4294967295]]);if(!$id)throw new Exception('Invalid ID');
@@ -154,10 +179,10 @@ function refApi(){
 }
 function refView(){ ?>
 <link rel="stylesheet" href="reference.css?v=235">
-<div class="cs-brand-banner cs-brand-spaced"><img src="reference-banner.webp?brand=gold-compact-v3.2.0" alt="Creation Studio for AzerothCore — Community Edition" width="2170" height="364"></div>
+<div class="cs-brand-banner cs-brand-spaced"><img src="reference-banner.webp?brand=gold-compact-v3.3.0" alt="Creation Studio for AzerothCore — Community Edition" width="2170" height="364"></div>
 <h1>Reference Browser</h1><p class="muted">Explore creatures, items and game objects.</p>
 <section class="panel" id="ref-browser"><div class="tabs" id="ref-tabs"><button type="button" data-kind="creature">Creatures</button><button type="button" data-kind="item" class="active">Items</button><button type="button" data-kind="object">Game Objects</button></div>
 <form id="ref-search" class="lookup"><input id="ref-term" placeholder="Name or ID" aria-label="Name or ID"><button class="primary">Search</button></form>
 <div id="ref-filters" class="ref-filters"><label>Quality<select id="ref-quality"><option value="">All qualities</option></select></label><label>Category<select id="ref-category"><option value="">All categories</option></select></label></div>
-<p id="ref-status" class="muted" role="status"></p><div class="ref-grid"><div id="ref-results"></div><div id="ref-detail" class="ref-detail"><p class="muted">Select a search result to view its details.</p></div></div></section><script src="reference.js?v=235" defer></script>
+<p id="ref-status" class="muted" role="status"></p><div class="ref-grid"><div id="ref-results"></div><div id="ref-detail" class="ref-detail"><p class="muted">Select a search result to view its details.</p></div></div></section><script src="reference.js?v=330p41" defer></script>
 <?php }

@@ -26,6 +26,21 @@ export interface CreatureDisplayInfo {
 	particleColorId: number;
 }
 
+/** Build 12340 NPC appearance record; equipment values are display IDs, not item entries. */
+export interface CreatureDisplayInfoExtra {
+	id: number;
+	race: number;
+	sex: number;
+	skin: number;
+	face: number;
+	hairStyle: number;
+	hairColor: number;
+	facialStyle: number;
+	itemDisplays: number[];
+	flags: number;
+	bakeName: string;
+}
+
 export interface CreatureModelData {
 	id: number;
 	modelName: string;
@@ -186,6 +201,28 @@ export class GameData {
 				})),
 			),
 		);
+	}
+
+	creatureDisplayInfoExtra(): Promise<Map<number, CreatureDisplayInfoExtra>> {
+		return this.table("CreatureDisplayInfoExtra", (d) => {
+			if (d.fieldCount !== 21 || d.recordSize !== 84)
+				throw new Error("Expected the WotLK 3.3.5a CreatureDisplayInfoExtra table (21 fields)");
+			return byId(
+				d.map((i) => ({
+					id: d.uint(i, 0),
+					race: d.uint(i, 1),
+					sex: d.uint(i, 2),
+					skin: d.uint(i, 3),
+					face: d.uint(i, 4),
+					hairStyle: d.uint(i, 5),
+					hairColor: d.uint(i, 6),
+					facialStyle: d.uint(i, 7),
+					itemDisplays: Array.from({ length: 11 }, (_, slot) => d.uint(i, 8 + slot)),
+					flags: d.uint(i, 19),
+					bakeName: d.string(i, 20),
+				})),
+			);
+		});
 	}
 
 	creatureModelData(): Promise<Map<number, CreatureModelData>> {

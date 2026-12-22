@@ -3,7 +3,7 @@ import type { BlpImage } from "../formats/blp.js";
 import { M2TextureType } from "../formats/m2.js";
 import { M2Instance } from "../render/M2Instance.js";
 import type { M2Lighting } from "../render/M2Material.js";
-import { canvasToTexture } from "../render/textures.js";
+import { blpToTexture, canvasToTexture } from "../render/textures.js";
 import {
 	AnimationId,
 	AttachmentId,
@@ -73,6 +73,12 @@ export interface CharacterAppearance {
 	 * to see it: the game never shows a ranged weapon while it is put away.
 	 */
 	drawRanged?: boolean;
+}
+
+/** Optional NPC-specific inputs; player rendering continues to use its original path. */
+export interface CharacterBuildOptions {
+	modelPath?: string;
+	bakedSkin?: BlpImage;
 }
 
 interface ResolvedItem {
@@ -172,313 +178,331 @@ export class CharacterBuilder {
 		readonly lighting: M2Lighting,
 	) {}
 
-	async build(app: CharacterAppearance): Promise<M2Instance> {
+	async build(app: CharacterAppearance, options: CharacterBuildOptions = {}): Promise<M2Instance> {
 		const { race, gender } = app;
 		const sex = gender === Gender.Female ? 1 : 0;
 		// Everything here is independent, so one round of requests instead of six.
 		const [modelPath, raceRec, items, hair, facial, helmetVis] = await Promise.all([
-			this.data.characterModelPath(race, gender),
+			options.modelPath ?? this.data.characterModelPath(race, gender),
 			this.data.races().then((r) => r.get(race)!),
 			this.resolveItems(app.items ?? []),
 			this.data.findHairGeoset(race, sex, app.hairStyle ?? 0),
 			this.data.findFacialHairStyle(race, sex, app.facialStyle ?? 0),
 			this.data.helmetGeosetVisData(),
 		]);
+		if (!raceRec) throw new Error(`Unsupported NPC race ${race}`);
 		const model = await this.assets.loadModel(modelPath);
 		const body = await M2Instance.create(model, this.assets, this.lighting);
+		try {
+			const bySlot = new Map(items.map((i) => [i.slot, i]));
+			if (app.showHelm === false) bySlot.delete(EquipmentSlot.Head);
+			if (app.showCloak === false) bySlot.delete(EquipmentSlot.Back);
+			if (app.showTabard === false) bySlot.delete(EquipmentSlot.Tabard);
+			const chest = bySlot.get(EquipmentSlot.Chest);
+			const legs = bySlot.get(EquipmentSlot.Legs);
+			const feet = bySlot.get(EquipmentSlot.Feet);
+			// A robe in the chest slot, or a dress in the legs slot, hangs one skirt over the whole lower body.
+			const chestRobeGroup = chest?.display.geosetGroups[2] ?? 0;
+			const robeGroup = chestRobeGroup || legs?.display.geosetGroups[2] || 0;
+			const hasRobe = robeGroup > 0;
 
-		const bySlot = new Map(items.map((i) => [i.slot, i]));
-		if (app.showHelm === false) bySlot.delete(EquipmentSlot.Head);
-		if (app.showCloak === false) bySlot.delete(EquipmentSlot.Back);
-		if (app.showTabard === false) bySlot.delete(EquipmentSlot.Tabard);
-		const chest = bySlot.get(EquipmentSlot.Chest);
-		const legs = bySlot.get(EquipmentSlot.Legs);
-		const feet = bySlot.get(EquipmentSlot.Feet);
-		// A robe in the chest slot, or a dress in the legs slot, hangs one skirt over the whole lower body.
-		const chestRobeGroup = chest?.display.geosetGroups[2] ?? 0;
-		const robeGroup = chestRobeGroup || legs?.display.geosetGroups[2] || 0;
-		const hasRobe = robeGroup > 0;
+			// --- geosets -----------------------------------------------------------
+			const groups = new Map<number, number>();
+			for (let g = 1; g <= 18; g++) groups.set(g, 1);
+			groups.set(GeosetGroup.Ears, 2);
 
-		// --- geosets -----------------------------------------------------------
-		const groups = new Map<number, number>();
-		for (let g = 1; g <= 18; g++) groups.set(g, 1);
-		groups.set(GeosetGroup.Ears, 2);
+			// Select the natural foot geometry available on this model.
+			// Tauren models only provide geoset 505.
+			const footGeosets = body.geosetIds.filter((id) => Math.floor(id / 100) === GeosetGroup.Boots);
 
-        // Select the natural foot geometry available on this model.
-        // Tauren models only provide geoset 505.
-        const footGeosets = body.geosetIds.filter(
-            (id) => Math.floor(id / 100) === GeosetGroup.Boots
-        );
+			const defaultFoot = footGeosets.includes(501) ? 1 : footGeosets.includes(505) ? 5 : 1;
 
-        const defaultFoot = footGeosets.includes(501)
-            ? 1
-            : footGeosets.includes(505)
-                ? 5
-                : 1;
-
-        groups.set(GeosetGroup.Boots, defaultFoot);
-		// Geoset 1 is the bald scalp cap; bald styles reference geoset 0.
-		groups.set(GeosetGroup.Hair, hair?.geoset || 1);
-		const fg = facial?.geosets ?? [0, 0, 0, 0, 0];
-		groups.set(GeosetGroup.Facial1, fg[0]);
-		groups.set(GeosetGroup.Facial3, fg[1]);
-		groups.set(GeosetGroup.Facial2, fg[2]);
-		groups.set(GeosetGroup.Facial4, fg[3]);
-		const eyeGlow = app.classId === DEATH_KNIGHT_CLASS;
-		groups.set(GeosetGroup.EyeGlow, eyeGlow ? 3 : fg[4]);
-
-		const setGroup = (group: GeosetGroup, value: number) => {
-			if (value > 0) groups.set(group, 1 + value);
-		};
-		const shirt = bySlot.get(EquipmentSlot.Shirt);
-		if (shirt) {
-			setGroup(GeosetGroup.Sleeves, shirt.display.geosetGroups[0]);
-			setGroup(GeosetGroup.Chest, shirt.display.geosetGroups[1]);
-		}
-		if (chest) {
-			setGroup(GeosetGroup.Sleeves, chest.display.geosetGroups[0]);
-			setGroup(GeosetGroup.Chest, chest.display.geosetGroups[1]);
-		}
-		const hands = bySlot.get(EquipmentSlot.Hands);
-		if (hands) setGroup(GeosetGroup.Gloves, hands.display.geosetGroups[0]);
-		// A glove carries its own cuff, so the sleeve it covers goes away instead of poking through.
-		if (hands && hands.display.geosetGroups[0] > 0) groups.set(GeosetGroup.Sleeves, 1);
-		const waist = bySlot.get(EquipmentSlot.Waist);
-		if (waist) setGroup(GeosetGroup.Belt, waist.display.geosetGroups[0]);
-		const back = bySlot.get(EquipmentSlot.Back);
-		if (back) setGroup(GeosetGroup.Cloak, back.display.geosetGroups[0]);
-		if (hasRobe) {
-			// The skirt reaches the floor, so boots and legs go away entirely rather than poking through
-			// it; only the plain legcuff stays, under the hem.
 			groups.set(GeosetGroup.Boots, defaultFoot);
-			groups.set(GeosetGroup.Pants, HIDDEN);
-			groups.set(GeosetGroup.Kneepads, 1);
-			setGroup(GeosetGroup.Trousers, robeGroup);
-		} else {
-			// Boots carry their own cuff; without them the trousers' own cuff shows.
-			if (feet?.display.geosetGroups[0]) setGroup(GeosetGroup.Boots, feet.display.geosetGroups[0]);
-			else setGroup(GeosetGroup.Kneepads, legs?.display.geosetGroups[1] ?? 0);
-			const tabardGroup = bySlot.get(EquipmentSlot.Tabard)?.display.geosetGroups[0] ?? 0;
-			if (tabardGroup) setGroup(GeosetGroup.Tabard, tabardGroup);
-			// Long trousers (group above 2) take the trouser geoset's place and show whatever else is on;
-			// the short ones give way to a tabard.
-			const pantsGroup = legs?.display.geosetGroups[0] ?? 0;
-			if (pantsGroup > 2) {
-				groups.set(GeosetGroup.Trousers, HIDDEN);
-				setGroup(GeosetGroup.Pants, pantsGroup);
-			} else if (!tabardGroup) {
-				setGroup(GeosetGroup.Pants, pantsGroup);
+			// Geoset 1 is the bald scalp cap; bald styles reference geoset 0.
+			groups.set(GeosetGroup.Hair, hair?.geoset || 1);
+			const fg = facial?.geosets ?? [0, 0, 0, 0, 0];
+			groups.set(GeosetGroup.Facial1, fg[0]);
+			groups.set(GeosetGroup.Facial3, fg[1]);
+			groups.set(GeosetGroup.Facial2, fg[2]);
+			groups.set(GeosetGroup.Facial4, fg[3]);
+			const eyeGlow = app.classId === DEATH_KNIGHT_CLASS;
+			groups.set(GeosetGroup.EyeGlow, eyeGlow ? 3 : fg[4]);
+
+			const setGroup = (group: GeosetGroup, value: number) => {
+				if (value > 0) groups.set(group, 1 + value);
+			};
+			const shirt = bySlot.get(EquipmentSlot.Shirt);
+			if (shirt) {
+				setGroup(GeosetGroup.Sleeves, shirt.display.geosetGroups[0]);
+				setGroup(GeosetGroup.Chest, shirt.display.geosetGroups[1]);
 			}
-		}
-
-		// Helmets hide hair / facial geosets per race.
-		const head = bySlot.get(EquipmentSlot.Head);
-		if (head) {
-			const vis = helmetVis.get(head.display.helmetGeosetVis[sex]);
-			if (vis) {
-				// Bit `race`, leaving bit 0 unused: the masks that spare a tauren's mane or a night elf's
-				// ears only line up with the races they are named after this way.
-				const bit = 1 << race;
-				const hides = (i: number) => (vis.hideGeoset[i] & bit) !== 0;
-				// Hiding swaps in the group's variant 1 — the capped scalp, the trimmed ears — rather
-				// than dropping the group, which would leave a hole where the helm does not reach.
-				if (hides(0)) groups.set(GeosetGroup.Hair, 1);
-				if (hides(1)) groups.set(GeosetGroup.Facial1, 1);
-				if (hides(2)) groups.set(GeosetGroup.Facial2, 1);
-				if (hides(3)) groups.set(GeosetGroup.Facial3, 1);
-				if (hides(4)) groups.set(GeosetGroup.Ears, 1);
-				if (hides(5)) groups.set(GeosetGroup.Facial4, 1);
-				// A death knight's glow survives any helm: the client forces it on at draw time.
-				if (hides(6) && !eyeGlow) groups.set(GeosetGroup.EyeGlow, 1);
+			if (chest) {
+				setGroup(GeosetGroup.Sleeves, chest.display.geosetGroups[0]);
+				setGroup(GeosetGroup.Chest, chest.display.geosetGroups[1]);
 			}
-		}
-		// Fall back to natural feet if the requested boot
-        // geometry does not exist on this character model.
-        const selectedFoot = groups.get(GeosetGroup.Boots) ?? defaultFoot;
-
-        if (!footGeosets.includes(500 + selectedFoot)) {
-            groups.set(GeosetGroup.Boots, defaultFoot);
-        }
-
-        body.setGeosetFilter((id) => id === 0 || groups.get(Math.floor(id / 100)) === id % 100);
-
-		// --- textures ----------------------------------------------------------
-		const skinColor = app.skin ?? 0;
-		const hairColor = app.hairColor ?? 0;
-		const section = (type: CharSectionType, variation: number, color: number) =>
-			this.data.findCharSection(race, sex, type, variation, color);
-		const [skinSec, faceSec, facialSec, hairSec, underwearSec] = await Promise.all([
-			section(CharSectionType.Skin, 0, skinColor),
-			section(CharSectionType.Face, app.face ?? 0, skinColor),
-			section(CharSectionType.FacialHair, app.facialStyle ?? 0, hairColor),
-			section(CharSectionType.Hair, app.hairStyle ?? 0, hairColor),
-			section(CharSectionType.Underwear, 0, skinColor),
-		]);
-		if (!skinSec) throw new Error(`No skin section for race ${race} sex ${sex} color ${skinColor}`);
-
-		const layers: { path: string; region?: CharRegion }[] = [{ path: skinSec.textures[0] }];
-		const push = (path: string | undefined, region?: CharRegion) => {
-			if (path) layers.push({ path, region });
-		};
-		push(faceSec?.textures[0], CharRegion.FaceLower);
-		push(faceSec?.textures[1], CharRegion.FaceUpper);
-		push(facialSec?.textures[0], CharRegion.FaceLower);
-		push(facialSec?.textures[1], CharRegion.FaceUpper);
-		// Unconditional, helm or not: the client ignores ShowScalp, and a troll's sheet paints hair
-		// across the forehead that no geoset reaches.
-		push(hairSec?.textures[1], CharRegion.FaceLower);
-		push(hairSec?.textures[2], CharRegion.FaceUpper);
-		push(underwearSec?.textures[0], CharRegion.PelvisUpper);
-		push(underwearSec?.textures[1], CharRegion.TorsoUpper);
-
-		const genderSuffix = sex === 1 ? "F" : "M";
-		const barefoot = (raceRec.flags & RaceFlag.BareFeet) !== 0;
-		const tabard = bySlot.get(EquipmentSlot.Tabard);
-		// The guild tabard ships a blank white texture; the crest takes its place.
-		const guildLayers =
-			app.guildEmblem && tabard && tabard.display.flags & GUILD_TABARD_FLAG
-				? guildTabardLayers(app.guildEmblem)
-				: null;
-		const itemLayers = await Promise.all(
-			(hasRobe ? SLOT_ORDER_ROBE : SLOT_ORDER).flatMap((slot) => {
-				const item = bySlot.get(slot);
-				if (!item) return [];
-				if (slot === EquipmentSlot.Tabard && guildLayers) return guildLayers.map((l) => Promise.resolve(l));
-				// ItemDisplayInfo carries textures for the whole armor set; only the slot's own regions apply.
-				let allowed = [...(SLOT_TEXTURE_REGIONS[slot] ?? [])];
-				if (slot === EquipmentSlot.Chest && chestRobeGroup) allowed.push(5, 6);
-				// Hooves and claws are never shod: the foot region keeps the skin it was born with.
-				if (barefoot) allowed = allowed.filter((i) => ITEM_TEXTURE_SLOTS[i].region !== CharRegion.Foot);
-				return ITEM_TEXTURE_SLOTS.flatMap(({ folder, region }, i) => {
-					const name = allowed.includes(i) ? item.display.textures[i] : "";
-					return name
-						? [this.resolveItemTexture(folder, name, genderSuffix).then((path) => ({ path, region }))]
-						: [];
-				});
-			}),
-		);
-		for (const l of itemLayers) if (l.path) layers.push(l as { path: string; region: CharRegion });
-
-		const images = await Promise.all(layers.map((l) => this.loadImage(l.path)));
-		const base = images[0];
-		if (!base) throw new Error(`Missing skin texture ${skinSec.textures[0]}`);
-		const compositor = new TextureCompositor(base.width, base.height);
-		layers.forEach((l, i) => {
-			if (images[i]) compositor.draw(images[i]!, l.region);
-		});
-		const skinTexture = canvasToTexture(compositor.canvas);
-		body.ownTexture(skinTexture); // built here, so this instance has to free it
-		body.setReplaceableTexture(M2TextureType.Skin, skinTexture);
-
-		const load = (path: string | undefined) => (path ? this.assets.loadTexture(path) : null);
-		// A bald style carries no sheet of its own, but facial hair samples the same slot, so fall back
-		// to the colour's sheet whenever the model has that slot to fill (tauren have none).
-		let hairPath = hairSec?.textures[0];
-		if (!hairPath && body.hasTextureType(M2TextureType.Hair)) {
-			hairPath = await this.data.findHairTexture(race, sex, hairColor);
-		}
-		const [hairTex, skinExtraTex, capeTex] = await Promise.all([
-			load(hairPath),
-			load(skinSec.textures[1]),
-			load(back?.display.leftModelTexture && objectComponentPath("Cape", back.display.leftModelTexture, "blp")),
-		]);
-		if (hairTex) body.setReplaceableTexture(M2TextureType.Hair, hairTex);
-		if (skinExtraTex) body.setReplaceableTexture(M2TextureType.SkinExtra, skinExtraTex);
-		if (capeTex) body.setReplaceableTexture(M2TextureType.ObjectSkin, capeTex);
-
-		// --- attached item models ----------------------------------------------
-		const prefix = raceRec.clientPrefix + genderSuffix;
-		const attachments: Promise<void>[] = [];
-		if (head) {
-			const d = head.display;
-			// Helms come in a variant per race and gender.
-			attachments.push(
-				this.attachItem(
-					body,
-					"Head",
-					`${stripExt(d.leftModel)}_${prefix}`,
-					d.leftModelTexture,
-					AttachmentId.Helm,
-					d.particleColorId,
-				),
-			);
-		}
-		const shoulders = bySlot.get(EquipmentSlot.Shoulders);
-		if (shoulders) {
-			const d = shoulders.display;
-			if (d.leftModel)
-				attachments.push(
-					this.attachItem(
-						body,
-						"Shoulder",
-						d.leftModel,
-						d.leftModelTexture,
-						AttachmentId.ShoulderLeft,
-						d.particleColorId,
-					),
-				);
-			if (d.rightModel)
-				attachments.push(
-					this.attachItem(
-						body,
-						"Shoulder",
-						d.rightModel,
-						d.rightModelTexture,
-						AttachmentId.ShoulderRight,
-						d.particleColorId,
-					),
-				);
-		}
-		const taken = new Set<AttachmentId>();
-		/** First candidate nothing else uses, so two weapons never share a slot. */
-		const pick = (...candidates: AttachmentId[]) =>
-			candidates.find((a) => !taken.has(a)) ?? candidates[candidates.length - 1];
-		// A ranged weapon only ever shows drawn, never sheathed, and then it is the only thing held.
-		// Sheathed melee gear still shows on the body, which with a drawn bow is the game's ranged stance.
-		const showEnchants = app.showEnchants !== false;
-		const melee = [EquipmentSlot.MainHand, EquipmentSlot.OffHand];
-		const drawRanged = !!(app.drawRanged && bySlot.get(EquipmentSlot.Ranged)?.display.leftModel);
-		const heldSlots = drawRanged ? [EquipmentSlot.Ranged, ...(app.sheathed ? melee : [])] : melee;
-		for (const slot of heldSlots) {
-			const item = bySlot.get(slot);
-			if (!item?.display.leftModel) continue;
-			const isShield = item.inventoryType === InventoryType.Shield;
-			const folder = isShield ? "Shield" : "Weapon";
-			const offHand = slot === EquipmentSlot.OffHand;
-			let attachment: AttachmentId;
-			// A drawn ranged weapon stays in hand even while the melee gear is put away.
-			if (app.sheathed && slot !== EquipmentSlot.Ranged) {
-				// Items with no sheathed pose simply vanish, as they do in the game.
-				if (item.sheatheType === SHEATH_HIDDEN || item.inventoryType === InventoryType.Holdable) continue;
-				attachment = pick(
-					sheathAttachment(item, offHand),
-					offHand ? AttachmentId.SheathOffHand : AttachmentId.SheathMainHand,
-				);
-			} else if (slot === EquipmentSlot.Ranged) {
-				attachment = AttachmentId.HandLeft; // bows, guns and crossbows are carried in the left hand
+			const hands = bySlot.get(EquipmentSlot.Hands);
+			if (hands) setGroup(GeosetGroup.Gloves, hands.display.geosetGroups[0]);
+			// A glove carries its own cuff, so the sleeve it covers goes away instead of poking through.
+			if (hands && hands.display.geosetGroups[0] > 0) groups.set(GeosetGroup.Sleeves, 1);
+			const waist = bySlot.get(EquipmentSlot.Waist);
+			if (waist) setGroup(GeosetGroup.Belt, waist.display.geosetGroups[0]);
+			const back = bySlot.get(EquipmentSlot.Back);
+			if (back) setGroup(GeosetGroup.Cloak, back.display.geosetGroups[0]);
+			if (hasRobe) {
+				// The skirt reaches the floor, so boots and legs go away entirely rather than poking through
+				// it; only the plain legcuff stays, under the hem.
+				groups.set(GeosetGroup.Boots, defaultFoot);
+				groups.set(GeosetGroup.Pants, HIDDEN);
+				groups.set(GeosetGroup.Kneepads, 1);
+				setGroup(GeosetGroup.Trousers, robeGroup);
 			} else {
-				attachment = !offHand ? AttachmentId.HandRight : isShield ? AttachmentId.Shield : AttachmentId.HandLeft;
+				// Boots carry their own cuff; without them the trousers' own cuff shows.
+				if (feet?.display.geosetGroups[0]) setGroup(GeosetGroup.Boots, feet.display.geosetGroups[0]);
+				else setGroup(GeosetGroup.Kneepads, legs?.display.geosetGroups[1] ?? 0);
+				const tabardGroup = bySlot.get(EquipmentSlot.Tabard)?.display.geosetGroups[0] ?? 0;
+				if (tabardGroup) setGroup(GeosetGroup.Tabard, tabardGroup);
+				// Long trousers (group above 2) take the trouser geoset's place and show whatever else is on;
+				// the short ones give way to a tabard.
+				const pantsGroup = legs?.display.geosetGroups[0] ?? 0;
+				if (pantsGroup > 2) {
+					groups.set(GeosetGroup.Trousers, HIDDEN);
+					setGroup(GeosetGroup.Pants, pantsGroup);
+				} else if (!tabardGroup) {
+					setGroup(GeosetGroup.Pants, pantsGroup);
+				}
 			}
-			taken.add(attachment);
-			attachments.push(
-				this.attachItem(
-					body,
-					folder,
-					item.display.leftModel,
-					item.display.leftModelTexture,
-					attachment,
-					item.display.particleColorId,
-					await this.data.heldItemVisual(showEnchants ? item.enchant : 0, item.display),
-					// INVTYPE_RANGED is the bows; all but one crossbow, and every gun and wand, are
-					// INVTYPE_RANGEDRIGHT and get none. The appearance decides, so a gun transmogged into a
-					// bow is strung and not the other way round: the string belongs to the model on show.
-					item.lookType === InventoryType.Ranged,
+
+			// Helmets hide hair / facial geosets per race.
+			const head = bySlot.get(EquipmentSlot.Head);
+			if (head) {
+				const vis = helmetVis.get(head.display.helmetGeosetVis[sex]);
+				if (vis) {
+					// Bit `race`, leaving bit 0 unused: the masks that spare a tauren's mane or a night elf's
+					// ears only line up with the races they are named after this way.
+					const bit = 1 << race;
+					const hides = (i: number) => (vis.hideGeoset[i] & bit) !== 0;
+					// Hiding swaps in the group's variant 1 — the capped scalp, the trimmed ears — rather
+					// than dropping the group, which would leave a hole where the helm does not reach.
+					if (hides(0)) groups.set(GeosetGroup.Hair, 1);
+					if (hides(1)) groups.set(GeosetGroup.Facial1, 1);
+					if (hides(2)) groups.set(GeosetGroup.Facial2, 1);
+					if (hides(3)) groups.set(GeosetGroup.Facial3, 1);
+					if (hides(4)) groups.set(GeosetGroup.Ears, 1);
+					if (hides(5)) groups.set(GeosetGroup.Facial4, 1);
+					// A death knight's glow survives any helm: the client forces it on at draw time.
+					if (hides(6) && !eyeGlow) groups.set(GeosetGroup.EyeGlow, 1);
+				}
+			}
+			// Fall back to natural feet if the requested boot
+			// geometry does not exist on this character model.
+			const selectedFoot = groups.get(GeosetGroup.Boots) ?? defaultFoot;
+
+			if (!footGeosets.includes(500 + selectedFoot)) {
+				groups.set(GeosetGroup.Boots, defaultFoot);
+			}
+
+			body.setGeosetFilter((id) => id === 0 || groups.get(Math.floor(id / 100)) === id % 100);
+
+			// --- textures ----------------------------------------------------------
+			const skinColor = app.skin ?? 0;
+			const hairColor = app.hairColor ?? 0;
+			const section = (type: CharSectionType, variation: number, color: number) =>
+				this.data.findCharSection(race, sex, type, variation, color);
+			const [skinSec, faceSec, facialSec, hairSec, underwearSec] = await Promise.all([
+				section(CharSectionType.Skin, 0, skinColor),
+				section(CharSectionType.Face, app.face ?? 0, skinColor),
+				section(CharSectionType.FacialHair, app.facialStyle ?? 0, hairColor),
+				section(CharSectionType.Hair, app.hairStyle ?? 0, hairColor),
+				section(CharSectionType.Underwear, 0, skinColor),
+			]);
+			const genderSuffix = sex === 1 ? "F" : "M";
+			if (options.bakedSkin) {
+				// Use the original client-provided NPC skin sheet directly; do not overlay clothing twice.
+				const skinTexture = blpToTexture(options.bakedSkin);
+				body.ownTexture(skinTexture);
+				body.setReplaceableTexture(M2TextureType.Skin, skinTexture);
+			} else {
+				if (!skinSec) throw new Error(`No skin section for race ${race} sex ${sex} color ${skinColor}`);
+
+				const layers: { path: string; region?: CharRegion }[] = [{ path: skinSec.textures[0] }];
+				const push = (path: string | undefined, region?: CharRegion) => {
+					if (path) layers.push({ path, region });
+				};
+				push(faceSec?.textures[0], CharRegion.FaceLower);
+				push(faceSec?.textures[1], CharRegion.FaceUpper);
+				push(facialSec?.textures[0], CharRegion.FaceLower);
+				push(facialSec?.textures[1], CharRegion.FaceUpper);
+				// Unconditional, helm or not: the client ignores ShowScalp, and a troll's sheet paints hair
+				// across the forehead that no geoset reaches.
+				push(hairSec?.textures[1], CharRegion.FaceLower);
+				push(hairSec?.textures[2], CharRegion.FaceUpper);
+				push(underwearSec?.textures[0], CharRegion.PelvisUpper);
+				push(underwearSec?.textures[1], CharRegion.TorsoUpper);
+
+				const barefoot = (raceRec.flags & RaceFlag.BareFeet) !== 0;
+				const tabard = bySlot.get(EquipmentSlot.Tabard);
+				// The guild tabard ships a blank white texture; the crest takes its place.
+				const guildLayers =
+					app.guildEmblem && tabard && tabard.display.flags & GUILD_TABARD_FLAG
+						? guildTabardLayers(app.guildEmblem)
+						: null;
+				const itemLayers = await Promise.all(
+					(hasRobe ? SLOT_ORDER_ROBE : SLOT_ORDER).flatMap((slot) => {
+						const item = bySlot.get(slot);
+						if (!item) return [];
+						if (slot === EquipmentSlot.Tabard && guildLayers)
+							return guildLayers.map((l) => Promise.resolve(l));
+						// ItemDisplayInfo carries textures for the whole armor set; only the slot's own regions apply.
+						let allowed = [...(SLOT_TEXTURE_REGIONS[slot] ?? [])];
+						if (slot === EquipmentSlot.Chest && chestRobeGroup) allowed.push(5, 6);
+						// Hooves and claws are never shod: the foot region keeps the skin it was born with.
+						if (barefoot) allowed = allowed.filter((i) => ITEM_TEXTURE_SLOTS[i].region !== CharRegion.Foot);
+						return ITEM_TEXTURE_SLOTS.flatMap(({ folder, region }, i) => {
+							const name = allowed.includes(i) ? item.display.textures[i] : "";
+							return name
+								? [
+										this.resolveItemTexture(folder, name, genderSuffix).then((path) => ({
+											path,
+											region,
+										})),
+									]
+								: [];
+						});
+					}),
+				);
+				for (const l of itemLayers) if (l.path) layers.push(l as { path: string; region: CharRegion });
+
+				const images = await Promise.all(layers.map((l) => this.loadImage(l.path)));
+				const base = images[0];
+				if (!base) throw new Error(`Missing skin texture ${skinSec.textures[0]}`);
+				const compositor = new TextureCompositor(base.width, base.height);
+				layers.forEach((l, i) => {
+					if (images[i]) compositor.draw(images[i]!, l.region);
+				});
+				const skinTexture = canvasToTexture(compositor.canvas);
+				body.ownTexture(skinTexture); // built here, so this instance has to free it
+				body.setReplaceableTexture(M2TextureType.Skin, skinTexture);
+			}
+
+			const load = (path: string | undefined) => (path ? this.assets.loadTexture(path) : null);
+			// A bald style carries no sheet of its own, but facial hair samples the same slot, so fall back
+			// to the colour's sheet whenever the model has that slot to fill (tauren have none).
+			let hairPath = hairSec?.textures[0];
+			if (!hairPath && body.hasTextureType(M2TextureType.Hair)) {
+				hairPath = await this.data.findHairTexture(race, sex, hairColor);
+			}
+			const [hairTex, skinExtraTex, capeTex] = await Promise.all([
+				load(hairPath),
+				load(skinSec?.textures[1]),
+				load(
+					back?.display.leftModelTexture && objectComponentPath("Cape", back.display.leftModelTexture, "blp"),
 				),
-			);
+			]);
+			if (hairTex) body.setReplaceableTexture(M2TextureType.Hair, hairTex);
+			if (skinExtraTex) body.setReplaceableTexture(M2TextureType.SkinExtra, skinExtraTex);
+			if (capeTex) body.setReplaceableTexture(M2TextureType.ObjectSkin, capeTex);
+
+			// --- attached item models ----------------------------------------------
+			const prefix = raceRec.clientPrefix + genderSuffix;
+			const attachments: Promise<void>[] = [];
+			if (head?.display.leftModel) {
+				const d = head.display;
+				// Helms come in a variant per race and gender.
+				attachments.push(
+					this.attachItem(
+						body,
+						"Head",
+						`${stripExt(d.leftModel)}_${prefix}`,
+						d.leftModelTexture,
+						AttachmentId.Helm,
+						d.particleColorId,
+					),
+				);
+			}
+			const shoulders = bySlot.get(EquipmentSlot.Shoulders);
+			if (shoulders) {
+				const d = shoulders.display;
+				if (d.leftModel)
+					attachments.push(
+						this.attachItem(
+							body,
+							"Shoulder",
+							d.leftModel,
+							d.leftModelTexture,
+							AttachmentId.ShoulderLeft,
+							d.particleColorId,
+						),
+					);
+				if (d.rightModel)
+					attachments.push(
+						this.attachItem(
+							body,
+							"Shoulder",
+							d.rightModel,
+							d.rightModelTexture,
+							AttachmentId.ShoulderRight,
+							d.particleColorId,
+						),
+					);
+			}
+			const taken = new Set<AttachmentId>();
+			/** First candidate nothing else uses, so two weapons never share a slot. */
+			const pick = (...candidates: AttachmentId[]) =>
+				candidates.find((a) => !taken.has(a)) ?? candidates[candidates.length - 1];
+			// A ranged weapon only ever shows drawn, never sheathed, and then it is the only thing held.
+			// Sheathed melee gear still shows on the body, which with a drawn bow is the game's ranged stance.
+			const showEnchants = app.showEnchants !== false;
+			const melee = [EquipmentSlot.MainHand, EquipmentSlot.OffHand];
+			const drawRanged = !!(app.drawRanged && bySlot.get(EquipmentSlot.Ranged)?.display.leftModel);
+			const heldSlots = drawRanged ? [EquipmentSlot.Ranged, ...(app.sheathed ? melee : [])] : melee;
+			for (const slot of heldSlots) {
+				const item = bySlot.get(slot);
+				if (!item?.display.leftModel) continue;
+				const isShield = item.inventoryType === InventoryType.Shield;
+				const folder = isShield ? "Shield" : "Weapon";
+				const offHand = slot === EquipmentSlot.OffHand;
+				let attachment: AttachmentId;
+				// A drawn ranged weapon stays in hand even while the melee gear is put away.
+				if (app.sheathed && slot !== EquipmentSlot.Ranged) {
+					// Items with no sheathed pose simply vanish, as they do in the game.
+					if (item.sheatheType === SHEATH_HIDDEN || item.inventoryType === InventoryType.Holdable) continue;
+					attachment = pick(
+						sheathAttachment(item, offHand),
+						offHand ? AttachmentId.SheathOffHand : AttachmentId.SheathMainHand,
+					);
+				} else if (slot === EquipmentSlot.Ranged) {
+					attachment = AttachmentId.HandLeft; // bows, guns and crossbows are carried in the left hand
+				} else {
+					attachment = !offHand
+						? AttachmentId.HandRight
+						: isShield
+							? AttachmentId.Shield
+							: AttachmentId.HandLeft;
+				}
+				taken.add(attachment);
+				attachments.push(
+					this.attachItem(
+						body,
+						folder,
+						item.display.leftModel,
+						item.display.leftModelTexture,
+						attachment,
+						item.display.particleColorId,
+						await this.data.heldItemVisual(showEnchants ? item.enchant : 0, item.display),
+						// INVTYPE_RANGED is the bows; all but one crossbow, and every gun and wand, are
+						// INVTYPE_RANGEDRIGHT and get none. The appearance decides, so a gun transmogged into a
+						// bow is strung and not the other way round: the string belongs to the model on show.
+						item.lookType === InventoryType.Ranged,
+					),
+				);
+			}
+			await Promise.all(attachments);
+			await this.closeHands(body, taken);
+			return body;
+		} catch (error) {
+			body.dispose();
+			throw error;
 		}
-		await Promise.all(attachments);
-		await this.closeHands(body, taken);
-		return body;
 	}
 
 	/**

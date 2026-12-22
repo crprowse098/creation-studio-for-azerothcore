@@ -68,6 +68,8 @@ export class M2Instance extends Object3D {
 	readonly ribbons: RibbonSystem[];
 	/** The string of a bow, once `showBowString()` has asked for it. */
 	bowString: BowString | null = null;
+	/** Optional quality notice for Studio previews using an appearance fallback. */
+	previewNotice = "";
 
 	private readonly skeleton: Skeleton;
 	/** Textures created for this instance alone; disposed with it. */

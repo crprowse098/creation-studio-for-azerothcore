@@ -31,9 +31,9 @@ await ctx.testShow('creature',17136);
 await new Promise(resolve=>setImmediate(resolve));
 let d=ids['ref-detail'],tags=d.children.map(n=>n.tag);
 assert.deepEqual(tags,['h2','label','iframe','dl','section']);
-assert.equal(d.children[2].src,'creature-preview.php?display=18356');
+assert.equal(d.children[2].src,'creature-preview.php?display=18356&entry=17136');
 const selector=d.children[1].children[0];selector.value=18357;selector.onchange();
-assert.equal(d.children[2].src,'creature-preview.php?display=18357');
+assert.equal(d.children[2].src,'creature-preview.php?display=18357&entry=17136');
 const facts=d.children[3];assert.equal(facts.className,'ref-creature-facts');
 assert.deepEqual(facts.children.map(n=>n.children[0].textContent),['Entry ID','Level','Rank','Faction','NPC flags','Static spawns']);
 assert.deepEqual(facts.children.map(n=>n.children[1].textContent),['17136','65 – 66','0','45','0','26']);
@@ -54,4 +54,4 @@ await ctx.testShow('object',17136);assert.deepEqual(d.children.map(n=>n.tag),['h
         self.assertIn('grid-template-columns:repeat(3,minmax(0,1fr))',css)
         self.assertIn('grid-template-columns:repeat(2,minmax(0,1fr))',css)
         self.assertIn('reference.css?v=235',php)
-        self.assertIn('reference.js?v=235',php)
+        self.assertIn('reference.js?v=330p41',php)

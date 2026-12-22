@@ -139,7 +139,7 @@ if($a==='wb_save'){
 function wbSortedZones(array $zones): array { uasort($zones, static function($a,$b){return strnatcasecmp($a['texture'],$b['texture']);}); return $zones; }
 function wbView(){ $editor=isset($_GET['new'])||isset($_GET['wbedit'])||isset($_GET['duplicate']);$rows=$editor?[]:q('SELECT * FROM world_bosses ORDER BY id')->fetchAll();$m=wbSortedZones(psManifest());$edit=isset($_GET['wbedit'])?num($_GET['wbedit'],900000,999999):0;$r=$edit?q('SELECT * FROM world_bosses WHERE id=?',[$edit])->fetch():null;$p=$r?json_decode($r['payload'],true):[];$c=$p['combat']??[];if(!empty($r['guid']))$c['scale']=wbCurrentScale($r['id'],$c); ?>
 <div style="width:100%;margin:0 auto 24px;text-align:center;">
-    <div class="cs-brand-banner"><img src="worldboss-banner.webp?brand=gold-compact-v3.2.0" alt="Creation Studio for AzerothCore — Community Edition" width="2170" height="364"></div>
+    <div class="cs-brand-banner"><img src="worldboss-banner.webp?brand=gold-compact-v3.3.0" alt="Creation Studio for AzerothCore — Community Edition" width="2170" height="364"></div>
 </div><div class="top">
     <div>
         <h1><?=$editor?($edit?'Edit World Boss':'Create World Boss'):'World Boss Manager'?></h1>
@@ -186,7 +186,7 @@ const source=$('wbbase'),display=$('wbdisplay'),frame=$('wbpreview'),empty=$('wb
 function showModel(){
  const id=display.value;
  if(!id){frame.hidden=true;frame.removeAttribute('src');open.hidden=true;open.removeAttribute('href');empty.hidden=false;return;}
- const url='/creationstudio/creature-preview.php?display='+encodeURIComponent(id);
+ const url='/creationstudio/creature-preview.php?display='+encodeURIComponent(id)+(source.value?'&entry='+encodeURIComponent(source.value):'');
  frame.src=url;frame.hidden=false;empty.hidden=true;open.href=url;open.hidden=false;
  status.textContent='Creature entry '+source.value+' · Display ID '+id;
 }
