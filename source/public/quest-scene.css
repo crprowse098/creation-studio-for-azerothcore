@@ -46,3 +46,24 @@
 .cs-local-placement summary{cursor:pointer;color:#e2b765;font-weight:600}
 .cs-local-placement .cs-local-map{max-width:590px}
 @media(max-width:900px){.cs-local-layout{grid-template-columns:minmax(0,1fr)}}
+
+/* Single action editor and compact ordered timeline. */
+.scene-step-editor {scroll-margin-top:16px;border:1px solid #817047;background:#172131;border-radius:9px;padding:16px;margin:14px 0}
+.scene-step-editor h4 {margin:0 0 12px;color:#e2b765;font-size:1.05rem}
+.scene-step-editor .scene-line {margin:0;padding:0;background:transparent;border:0}
+.scene-editor-buttons,.scene-step-controls {display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.scene-editor-buttons #scene-add {background:#e2b765;color:#131b26;border-color:#e2b765;font-weight:700}
+.scene-editor-buttons #scene-add:disabled{opacity:.55}
+.scene-step-editor [role=status] {margin:8px 0 0;min-height:1.2em}
+.scene-summary {display:grid;gap:8px;margin:12px 0}
+.scene-step-card {background:#131d2b;border:1px solid #42536a;border-radius:8px;padding:12px 14px;min-width:0}
+.scene-step-selected {border-color:#e2b765}
+.scene-step-card-head {display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
+.scene-step-card-head strong {color:#e8eef7}
+.scene-step-action {color:#e2b765;font-weight:600}
+.scene-step-time {margin-left:auto;color:#b9c5d7;font-variant-numeric:tabular-nums;font-size:.9em}
+.scene-step-detail {white-space:pre-wrap;overflow-wrap:anywhere;margin:7px 0;color:#d5ddeb}
+.scene-step-controls button {padding:5px 10px;font-size:.9em}
+.scene-step-controls button:last-child {color:#f0a4a4}
+.scene-step-card p.cs-local-route-error {margin:6px 0;font-size:.9em}
+@media(max-width:680px){.scene-step-time{margin-left:0}.scene-step-editor{padding:12px}}

@@ -38,6 +38,40 @@ const row=(kind,speaker,delay,coords=[],partner=5)=>`<div class="scene-line"><di
  // Map target selection must not replace the paired rider's other destination.
  const original=await page.locator('#scene-lines .scene-line').last().locator('[name="route_y[]"]').inputValue();
  await select.selectOption({index:3});rect=await map.boundingBox();xy=world(160,260);await page.mouse.click(xy.x,xy.y);assert.equal(await page.locator('#scene-lines .scene-line').last().locator('[name="route_y[]"]').inputValue(),original);
+ // The compact editor must not add duplicate POST fields or change existing step order.
+ const editor=page.locator('#scene-step-editor');
+ const field=name=>editor.locator('[data-scene-field="'+name+'"]');
+ const cards=page.locator('#scene-summary .scene-step-card');
+ const posted=()=>page.locator('#scene-form').evaluate(f=>{
+   const data=new FormData(f);return Object.fromEntries(['speaker','delay','kind','dialogue','route_x','route_y','partner','route_x2','route_y2'].map(k=>[k,data.getAll(k+'[]')]));
+ });
+ const base=await posted();
+ assert.equal(await cards.count(),4);assert.equal(base.kind.length,4);
+ assert.equal(await page.locator('#scene-lines').isVisible(),false);
+ await field('speaker').selectOption('5');await field('dialogue').fill('New test dialogue.');
+ await editor.locator('#scene-add').click();assert.equal(await cards.count(),5);
+ assert.equal((await posted()).dialogue[4],'New test dialogue.');
+ await cards.last().getByRole('button',{name:'Edit',exact:true}).click();
+ await field('dialogue').fill('Edited test dialogue.');
+ assert.equal((await posted()).dialogue[4],'New test dialogue.');
+ await editor.locator('#scene-add').click();
+ assert.equal((await posted()).dialogue[4],'Edited test dialogue.');
+ await cards.last().getByRole('button',{name:'Move up'}).click();
+ assert.equal((await posted()).dialogue[3],'Edited test dialogue.');
+ await cards.nth(3).getByRole('button',{name:'Move down'}).click();
+ await cards.last().getByRole('button',{name:'Edit',exact:true}).click();
+ await field('dialogue').fill('Discard me.');
+ await editor.getByRole('button',{name:'Cancel',exact:true}).click();
+ assert.equal((await posted()).dialogue[4],'Edited test dialogue.');
+ await cards.last().getByRole('button',{name:'Remove',exact:true}).click();
+ assert.deepEqual(await posted(),base);
+ // Editing an existing movement action projects the editor's coordinates only.
+ await cards.last().getByRole('button',{name:'Edit',exact:true}).click();
+ await field('route_y2').fill('213.4');
+ assert.deepEqual(await posted(),base);
+ await editor.locator('#scene-add').click();
+ assert.equal((await posted()).route_y2[3],'213.4');
+ assert.equal((await posted()).route_y[3],base.route_y[3]);
  assert.deepEqual(errors,[]);
  if(process.env.SCREENSHOT)await page.screenshot({path:process.env.SCREENSHOT,fullPage:false});
  console.log('Scene local map browser checks passed.');

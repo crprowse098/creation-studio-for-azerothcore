@@ -1,14 +1,14 @@
 # Creation Studio for AzerothCore
 
-![Creation Studio logo banner](installer/header.webp?v=3.3.0)
+![Creation Studio logo banner](installer/header.webp?v=3.3.1)
 
-**Community Edition · v3.3.0**
+**Community Edition · v3.3.1**
 
 
 [![Build Status](https://github.com/crprowse098/creation-studio-for-azerothcore/actions/workflows/creation-studio-ci.yml/badge.svg?branch=main)](https://github.com/crprowse098/creation-studio-for-azerothcore/actions)
 [![License: GPLv3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/Platform-Debian%2013-red)
-[![Release](https://img.shields.io/badge/Release-v3.3.0-gold)](https://github.com/crprowse098/creation-studio-for-azerothcore/releases/latest)
+[![Release](https://img.shields.io/badge/Release-v3.3.1-gold)](https://github.com/crprowse098/creation-studio-for-azerothcore/releases/latest)
 
 [![Download Latest Release](https://img.shields.io/badge/Download-Latest%20Release-success?style=for-the-badge&logo=github)](https://github.com/crprowse098/creation-studio-for-azerothcore/releases/latest)
 
@@ -24,6 +24,12 @@ A web-based toolkit for creating and managing custom content on an existing Azer
 - **Creature Spawn Explorer** — discover creatures by zone, examine spawn density, possible loot and entry IDs, and plan quest encounters.
 - **3D previews and terrain** — use the Complete profile with your own unmodified client archives.
 - **Realm-aware publishing and maintenance** — select a verified realm, preserve installation identity, and use the existing backup, recovery and publishing safeguards.
+
+### Compact scene timeline (3.3.1)
+
+The Scene Director now has one action editor and a compact ordered timeline. Choose an actor, action and delay, fill in the action details, and add the step. Edit, move up/down, or remove any step. The local map can plot an action while it is being edited; choose Update step to commit the editor changes to the timeline, then save the conversation. Published scenes continue to use the existing revision and publishing workflow.
+
+[3.3.1 release notes and test plan](RELEASE-3.3.1.md).
 
 ### Local Scene Maps
 
@@ -49,7 +55,7 @@ See [Preview 4 release notes and testing guide](RELEASE-3.3.0-PREVIEW4.md) for l
 
 ### Future development
 
-True escort quests, rescue/defense survival tracking, scripted ambushes and branching stories are planned for a later release. They are not presented as implemented in 3.3.0.
+True escort quests, rescue/defense survival tracking, scripted ambushes and branching stories are planned for a later release. They are not presented as implemented in 3.3.1.
 
 ## Application Overview
 
@@ -220,10 +226,10 @@ Created and maintained by Christopher R. Prowse. Original copyrightable project 
 Download the installer archive and its .sha256 companion (or SHA256SUMS.txt) from the [latest release](https://github.com/crprowse098/creation-studio-for-azerothcore/releases/latest). On Debian or Linux, place both in the same directory and run:
 
 ```sh
-sha256sum -c creation-studio-for-azerothcore-3.3.0-community-edition.tar.gz.sha256
+sha256sum -c creation-studio-for-azerothcore-3.3.1-community-edition.tar.gz.sha256
 ```
 
-On macOS use `shasum -a 256 -c creation-studio-for-azerothcore-3.3.0-community-edition.tar.gz.sha256`. On Windows PowerShell use `Get-FileHash -Algorithm SHA256 creation-studio-for-azerothcore-3.3.0-community-edition.tar.gz` and compare with the published checksum. Do not install if the checksum differs.
+On macOS use `shasum -a 256 -c creation-studio-for-azerothcore-3.3.1-community-edition.tar.gz.sha256`. On Windows PowerShell use `Get-FileHash -Algorithm SHA256 creation-studio-for-azerothcore-3.3.1-community-edition.tar.gz` and compare with the published checksum. Do not install if the checksum differs.
 
 On a compatible Debian 13 x86-64 AzerothCore host, extract the archive into its own directory and run as root:
 
@@ -246,7 +252,7 @@ Storage checked on /opt: 2 GiB for Standard, 60 GiB for fresh or partial asset e
 
 Back up the Studio installation and database before upgrading. Extract this release separately; do not overwrite the installed application manually. Run `./install.sh`, then select **Upgrade installation** for the verified registered realm in Maintenance Center. Alternatively, run `/usr/bin/python3 apply-patch.py` as root from the extracted installer directory, and confirm the displayed Studio database. The existing journaled maintenance routine preserves realm identity and grants, retains generated assets and viewer bundles, creates a protected backup, and checks Apache/application health. Once upgraded, Maintenance Center offers **Repair installation** instead.
 
-The explicit supported-version rules include all 3.3.0 previews through Preview 4.3, 3.2.0, 3.2.0-preview1, 3.1.0, 3.0.0, RC12 Preview 6.9.1 and the earlier supported releases. Unknown or conflicting identities remain blocked. Never manually change database grants or identity metadata just to bypass these checks.
+The explicit supported-version rules include 3.3.0 and all 3.3.0 previews through Preview 4.3, 3.2.0, 3.2.0-preview1, 3.1.0, 3.0.0, RC12 Preview 6.9.1 and the earlier supported releases. Unknown or conflicting identities remain blocked. Never manually change database grants or identity metadata just to bypass these checks.
 
 ## Recovery and operation
 

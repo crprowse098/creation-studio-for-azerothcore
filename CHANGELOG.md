@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.3.1 — Community Edition — December 21, 2026
+
+- Replace expanded scene step forms with a single action editor and compact ordered timeline.
+- Add edit, update, move up/down, remove and cancel controls; preserve unsaved action changes until explicitly added or updated.
+- Plot pending movement actions on the local scene map; retain waypoint geometry, timing and server-side validation.
+- Upgrade directly from 3.3.0 with unchanged scene payloads, schemas, grants, and game-client requirements.
+- See [3.3.1 release notes](RELEASE-3.3.1.md).
+
 ## 3.3.0 — Community Edition — December 21, 2026
 
 - Finalize the 3.3.0 development series: proximity-triggered conversations, advanced mounted scene timelines, and the surviving scene actor as native turn-in NPC.

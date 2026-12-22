@@ -882,7 +882,7 @@ function csSceneView($qid,$rows,$scene,$published=false,$zones=[]){
               </div>
             </div>
           </section>
-          <div id="scene-lines">
+          <div id="scene-lines" data-initial-empty="<?=isset($scene['lines'])?'0':'1'?>">
           <?php foreach($scene['lines']??[['speaker'=>$leader,'delay'=>0,'channel'=>'say','text'=>'']] as $line):?>
             <div class="scene-line">
               <div class="scene-line-head"><strong data-line-label></strong><span data-line-time></span><div class="scene-line-actions"><button type="button" data-move="-1" title="Move up">↑</button><button type="button" data-move="1" title="Move down">↓</button><button type="button" data-remove>Remove</button></div></div>
@@ -914,8 +914,8 @@ function csSceneView($qid,$rows,$scene,$published=false,$zones=[]){
         <?php if($saved&&!$published):?><form method="post" class="scene-clear"><?php token();?><input type="hidden" name="context_quest" value="<?=h($qid)?>"><button name="action" value="scene_clear">Remove conversation (keep placements)</button></form><?php endif;?>
       <?php endif;?>
     </section>
-    <link rel="stylesheet" href="quest-scene.css?v=3300">
+    <link rel="stylesheet" href="quest-scene.css?v=3310">
     <script src="scene-local-map.js?v=3300" defer></script>
-    <script src="quest-scene.js?v=3300" defer></script>
+    <script src="quest-scene.js?v=3310" defer></script>
     <?php
 }

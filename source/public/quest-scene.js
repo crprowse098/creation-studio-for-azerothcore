@@ -6,15 +6,136 @@
  const routeKinds=['walk','run','ride','ride_pair','depart','depart_pair'], pairKinds=['ride_pair','depart_pair'],advancedKinds=['mount','dismount',...routeKinds];
  let mapPoint=null;
  const format=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
- const get=(line,name)=>line.querySelector('[name="'+name+'[]"]');
+ const get=(line,name)=>line.querySelector('[name="'+name+'[]"],[data-scene-field="'+name+'"]');
  const coords=(line,suffix='')=>{const x=get(line,'route_x'+suffix).value,y=get(line,'route_y'+suffix).value;return x!==''&&y!==''&&Number.isFinite(Number(x))&&Number.isFinite(Number(y))?{x:Number(x),y:Number(y)}:null;};
  const local=window.CSLocalMap,planner=document.getElementById('scene-local-planner'),target=document.getElementById('scene-local-target'),splitBtn=document.getElementById('scene-local-split'),checks=document.getElementById('scene-local-checks');
  const homes=planner?Object.entries(JSON.parse(planner.dataset.actors)).map(([id,p])=>({...p,id:Number(id),x:Number(p.x),y:Number(p.y)})):[];
  const zones=planner?JSON.parse(planner.dataset.zones):{},lineIds=new WeakMap();let serial=0,activeKey='',routeRecords=[],splitPlan=null;
  const idFor=line=>{if(!lineIds.has(line))lineIds.set(line,String(++serial));return lineIds.get(line);};
- const keyFor=(line,suffix)=>idFor(line)+':'+suffix;
+ const keyFor=(line,suffix)=>idFor(line===editor&&editing?editing:line)+':'+suffix;
  const getHome=id=>homes.find(p=>p.id===Number(id));
  const labelFor=id=>getHome(id)?.name||'Unknown actor';
+ // Keep real ordered, named fields as the POST contract; the single scratch
+ // editor has no names, so an unfinished step can never be submitted by accident.
+ const fields=['speaker','delay','kind','channel','gesture','destination','dialogue','route_x','route_y','partner','route_x2','route_y2'];
+ const copyValues=(from,to)=>fields.forEach(name=>get(to,name).value=get(from,name).value);
+ const values=line=>JSON.stringify(fields.map(name=>get(line,name).value));
+ const make=(tag,cls='',value='')=>{const el=document.createElement(tag);if(cls)el.className=cls;if(value)el.textContent=value;return el;};
+ const button=(label,fn)=>{const b=make('button','',label);b.type='button';b.addEventListener('click',fn);return b;};
+ const editor=template.cloneNode(true);
+ const editorPanel=make('section','scene-step-editor'),editorHeading=make('h4','','Add a scene step');
+ editorPanel.id='scene-step-editor';editorPanel.append(editorHeading,make('p','muted','Add or update each action below, then save the conversation to keep the complete timeline.'),editor);
+ editor.querySelector('.scene-line-head').remove();
+ for(const name of fields){const f=get(editor,name);f.removeAttribute('name');f.dataset.sceneField=name;f.removeAttribute('required');}
+ const editorButtons=make('div','scene-editor-buttons'),cancel=button('Cancel',()=>{resetEditor();update();});
+ const editorStatus=make('p','muted');editorStatus.setAttribute('role','status');
+ editorButtons.append(add,cancel);editorPanel.append(editorButtons,editorStatus);
+ const summary=make('div','scene-summary');summary.id='scene-summary';summary.setAttribute('aria-label','Ordered scene timeline');
+ lines.before(editorPanel);lines.after(summary);lines.hidden=true;
+ let editing=null,baseline='',lastMode=mode.value;
+ function prepStored(line){for(const name of fields){const f=get(line,name);f.removeAttribute('required');f.removeAttribute('min');f.removeAttribute('max');}}
+ if(lines.dataset.initialEmpty==='1')lines.replaceChildren();
+ for(const row of lines.children)prepStored(row);
+ function normalizeActions(line){
+   const select=get(line,'kind'),advanced=mode.value==='advanced';
+   for(const o of select.options){const allowed=advanced?o.value!=='move':!advancedKinds.includes(o.value);o.hidden=!allowed;o.disabled=!allowed;}
+   if(select.selectedOptions[0]?.disabled)select.value='talk';
+   const kind=select.value;
+   for(const part of line.querySelectorAll('[data-kind]'))part.hidden=!part.dataset.kind.split(' ').includes(kind);
+ }
+ function resetEditor(){
+   editing=null;copyValues(template,editor);get(editor,'kind').value='talk';get(editor,'speaker').value=leader.value;
+   get(editor,'delay').value=lines.children.length?'4':'0';get(editor,'dialogue').value='';get(editor,'channel').value='say';
+   for(const name of ['route_x','route_y','route_x2','route_y2'])get(editor,name).value='';
+   normalizeActions(editor);for(const note of editor.querySelectorAll('[data-route-point]')){note.textContent='';note.classList.remove('cs-local-route-error','cs-local-route-ok');}baseline=values(editor);editorStatus.textContent='';
+ }
+ const dirty=()=>values(editor)!==baseline;
+ function projectedRows(){
+   const saved=[...lines.children];
+   if(editing)return saved.map(row=>row===editing?editor:row);
+   return dirty()&&routeKinds.includes(get(editor,'kind').value)&&saved.length<24?[...saved,editor]:saved;
+ }
+ function beginEdit(row){
+   if(row===editing){editorPanel.scrollIntoView({block:'center'});return;}
+   if(dirty()&&!window.confirm('Discard the unsaved action editor changes?'))return;
+   editing=row;copyValues(row,editor);normalizeActions(editor);baseline=values(editor);
+   if(routeKinds.includes(get(editor,'kind').value))activeKey=keyFor(editor,'');
+   editorStatus.textContent='';update();editorPanel.scrollIntoView({block:'center',behavior:'smooth'});get(editor,'speaker').focus({preventScroll:true});
+ }
+ function validateStep(line,index,previous,requireRoute){
+   const d=get(line,'delay').value,kind=get(line,'kind').value,min=mode.value==='basic'&&previous==='move'?6:index===0&&kind!=='wait'?0:1;
+   if(d===''||!Number.isInteger(Number(d))||Number(d)<min||Number(d)>30)return 'Delay must be '+min+'–30 seconds.';
+   if(kind==='talk'&&!get(line,'dialogue').value.trim())return 'Enter the dialogue for this step.';
+   if(requireRoute&&routeKinds.includes(kind)&&(!coords(line)||(pairKinds.includes(kind)&&!coords(line,'2'))))return 'Choose all route destinations on the local map.';
+   return '';
+ }
+ function storeEditor(){
+   if(!editing&&lines.children.length>=24)return;
+   const list=[...lines.children],index=editing?list.indexOf(editing):list.length;
+   const error=validateStep(editor,index,index?get(list[index-1],'kind').value:'',false);
+   if(error){editorStatus.textContent=error;return;}
+   const row=editing||template.cloneNode(true),oldKey=keyFor(editor,''),selectedSuffix=activeKey===keyFor(editor,'2')?'2':'';
+   copyValues(editor,row);prepStored(row);if(!editing)lines.append(row);
+   if(routeKinds.includes(get(row,'kind').value))activeKey=keyFor(row,pairKinds.includes(get(row,'kind').value)?selectedSuffix:'');
+   else if(activeKey===oldKey)activeKey='';
+   const message=editing?'Step updated.':'Step added.';
+   resetEditor();update();editorStatus.textContent=message+' Save the conversation to keep timeline changes.';
+ }
+ function reorder(row,offset){
+   const other=offset<0?row.previousElementSibling:row.nextElementSibling;if(!other)return;
+   if(offset<0)lines.insertBefore(row,other);else lines.insertBefore(other,row);
+   if(!editing&&!dirty())resetEditor();update();
+   summary.querySelector('[data-step-id="'+idFor(row)+'"] button[data-order="'+offset+'"]')?.focus();
+ }
+ function renderSummary(){
+   summary.replaceChildren();
+   if(!lines.children.length){summary.append(make('p','muted','No steps yet. Add the first action above.'));return;}
+   [...lines.children].forEach((row,i)=>{
+     const kind=get(row,'kind').value,card=make('article','scene-step-card');card.dataset.stepId=idFor(row);
+     card.classList.toggle('scene-step-selected',row===editing);
+     const header=make('div','scene-step-card-head'),actor=get(row,'speaker').selectedOptions[0]?.textContent||'Actor';
+     const action=get(row,'kind').selectedOptions[0]?.textContent||kind;
+     header.append(make('strong','','Step '+(i+1)+' · '+actor),make('span','scene-step-action',action),make('span','scene-step-time',get(row,'delay').value+'s · '+row.querySelector('[data-line-time]').textContent));
+     card.append(header);
+     let detail='';
+     if(kind==='talk')detail=(get(row,'channel').selectedOptions[0]?.textContent||'Say')+': “'+get(row,'dialogue').value+'”';
+     else if(kind==='gesture')detail=get(row,'gesture').selectedOptions[0]?.textContent||'';
+     else if(kind==='move'||kind==='face')detail='Target: '+(get(row,'destination').selectedOptions[0]?.textContent||'');
+     else if(routeKinds.includes(kind)){
+       const fmt=p=>p?'X '+p.x.toFixed(3)+' · Y '+p.y.toFixed(3):'Waypoint not set';
+       detail=fmt(coords(row));
+       if(pairKinds.includes(kind))detail+=' | '+(get(row,'partner').selectedOptions[0]?.textContent||'Second rider')+': '+fmt(coords(row,'2'));
+     }
+     if(detail)card.append(make('p','scene-step-detail',detail));
+     const issue=validateStep(row,i,i?get(lines.children[i-1],'kind').value:'',true);
+     if(issue)card.append(make('p','cs-local-route-error',issue));
+     const actions=make('div','scene-step-controls');
+     const up=button('↑ Move up',()=>reorder(row,-1)),down=button('↓ Move down',()=>reorder(row,1));
+     up.dataset.order='-1';down.dataset.order='1';up.disabled=i===0;down.disabled=i===lines.children.length-1;
+     actions.append(button(row===editing?'Editing…':'Edit',()=>beginEdit(row)),up,down,button('Remove',()=>{
+       if(row===editing&&dirty()&&!window.confirm('Remove this step and discard its unsaved edits?'))return;
+       const reset=row===editing||(!editing&&!dirty());row.remove();if(reset)resetEditor();update();
+     }));
+     card.append(actions);summary.append(card);
+   });
+ }
+ function renderEditor(validMapPoint){
+   normalizeActions(editor);
+   const index=editing?[...lines.children].indexOf(editing):lines.children.length;
+   const previous=index>0?get(lines.children[index-1],'kind').value:'';
+   const kind=get(editor,'kind').value,delay=get(editor,'delay');
+   // The scratch editor is not part of native form validation; the timeline
+   // is explicitly validated before submission.
+   delay.removeAttribute('min');delay.removeAttribute('max');delay.title='0–30 seconds; first step may start immediately.';
+   editorHeading.textContent=editing?'Edit step '+(index+1):'Add a scene step';
+   add.textContent=editing?'Update step':'+ Add scene step';add.disabled=!editing&&lines.children.length>=24;
+   cancel.hidden=!editing&&!dirty();
+   for(const b of editor.querySelectorAll('[data-route-map]'))b.disabled=!validMapPoint;
+   for(const b of editor.querySelectorAll('[data-route-local]'))b.disabled=!mapWidget||mode.value!=='advanced'||(!editing&&lines.children.length>=24);
+   if(previous==='move'&&mode.value==='basic')delay.title='6–30 seconds after movement.';
+   renderSummary();
+ }
+ resetEditor();
  const setCoords=(line,suffix,p)=>{get(line,'route_x'+suffix).value=p.x.toFixed(4);get(line,'route_y'+suffix).value=p.y.toFixed(4);};
  const mapWidget=local&&planner?local.create(document.getElementById('scene-local-map'),{
    select(key){activeKey=key;updateLocal();},
@@ -25,14 +146,14 @@
    const anchor=getHome(leader.value),zone=zones[anchor?.zone],positions=new Map(homes.map(p=>[p.id,p])),departed=new Set();
    routeRecords=[];splitPlan=null;
    if(!anchor){target.disabled=true;splitBtn.disabled=true;mapWidget.set(null);return;}
-   [...lines.children].forEach((line,i)=>{
+   projectedRows().forEach((line,i)=>{
      const kind=get(line,'kind').value;
      if(!routeKinds.includes(kind))return;
      const group=[{suffix:'',actor:Number(get(line,'speaker').value)}];if(pairKinds.includes(kind))group.push({suffix:'2',actor:Number(get(line,'partner').value)});
      const records=group.map(({suffix,actor})=>{
        const home=getHome(actor),from=positions.get(actor)||null,to=coords(line,suffix);
        let issue=!home||!local.sameZone(home,anchor)?'Actor is not in the controller’s zone.':actor===anchor.id?'The controller must remain stationary.':departed.has(actor)?'Actor has already departed.':local.inspect(from,to,anchor,zone);
-       return {key:keyFor(line,suffix),line,suffix,actor,from,to,issue,step:i+1,depart:kind.startsWith('depart'),label:'Step '+(i+1)+' · '+labelFor(actor)};
+       return {key:keyFor(line,suffix),line,suffix,actor,from,to,issue,step:i+1,depart:kind.startsWith('depart'),label:'Step '+(i+1)+(line===editor?' (editor)':'')+' · '+labelFor(actor)};
      });
      if(records.length===2){
        if(records[0].actor===records[1].actor)records.forEach(r=>r.issue='Choose two different riders.');
@@ -67,7 +188,7 @@
      const members=routeRecords.filter(r=>r.line===active.line),kind=get(active.line,'kind').value;
      // Only split valid actor sequences with an overlong leg. Never silently
      // change authored endpoints, mount state, dialogue, or paired rider identity.
-     if(members.every(r=>!r.issue||r.issue==='Movement leg exceeds 40 yards.')){
+     if(!editing&&!dirty()&&members.every(r=>r.line!==editor&&(!r.issue||r.issue==='Movement leg exceeds 40 yards.'))){
        const segments=local.split(members,anchor,zone);
        if(segments){
          const extra=segments.length-1;
@@ -83,47 +204,44 @@
    mapWidget.set({anchor,zone,zoneId:anchor.zone,actors:homes,routes:routeRecords,active,activation:Number(radius.value),completion:Number(form.querySelector('[name="completion_radius"]').value),canChoose:!!active,message:active?'Click to set '+active.label+' or drag its waypoint.':'Add a movement step, then choose its destination.'});
  }
  if(mapWidget){
+   const back=button('Return to step editor',()=>editorPanel.scrollIntoView({block:'center',behavior:'smooth'}));planner.querySelector('.cs-local-controls').append(back);
    target.addEventListener('change',()=>{activeKey=target.value;updateLocal();});
    splitBtn.addEventListener('click',()=>{
      if(!splitPlan)return;
      const {line,members,segments,kind}=splitPlan,delay=get(line,'delay').value;
      for(let i=0;i<segments.length-1;i++){
-       const clone=line.cloneNode(true);
+       const clone=line.cloneNode(true);copyValues(line,clone);prepStored(clone);
        get(clone,'kind').value=kind==='depart'?'ride':kind==='depart_pair'?'ride_pair':kind;
        get(clone,'delay').value=i?1:delay;
        get(clone,'dialogue').value='';
        members.forEach((r,j)=>setCoords(clone,r.suffix,segments[i][j]));
        lines.insertBefore(clone,line);
      }
-     get(line,'delay').value=1;
+     get(line,'delay').value=1;resetEditor();
      // The final endpoints are the original entered values, not rounded substitutes.
      update();
    });
  }
  function update(){
+   if(lastMode!==mode.value){const wasDirty=dirty();lastMode=mode.value;normalizeActions(editor);if(!wasDirty){if(editing)baseline=values(editor);else resetEditor();}}
    const advanced=mode.value==='advanced';const zone=form.querySelector('[data-scene-actor="'+leader.value+'"]')?.dataset.zone;const validMapPoint=mapPoint&&Number(mapPoint.zone)===Number(zone);let total=0,legs=0;const moving=new Set(),routes=[];let lastKind='talk';const children=[...lines.children];
    for(const el of form.querySelectorAll('[data-mode]'))el.hidden=el.dataset.mode!==mode.value;
    children.forEach((line,i)=>{
-     const select=get(line,'kind');
-     for(const o of select.options){const allowed=advanced?o.value!=='move':!advancedKinds.includes(o.value);o.hidden=!allowed;o.disabled=!allowed;}
-     if(select.selectedOptions[0]?.disabled)select.value='talk';
-     const kind=select.value,isRoute=routeKinds.includes(kind),isPair=pairKinds.includes(kind);
-     for(const label of line.querySelectorAll('[data-kind]'))label.hidden=!label.dataset.kind.split(' ').includes(kind);
-     get(line,'dialogue').required=kind==='talk';
-     for(const key of ['route_x','route_y','route_x2','route_y2'])get(line,key).required=key.endsWith('2')?isPair:isRoute;
+     normalizeActions(line);
+     const kind=get(line,'kind').value,isRoute=routeKinds.includes(kind),isPair=pairKinds.includes(kind);
      if(kind==='move')moving.add(get(line,'speaker').value);
      if(isRoute){
        legs++;let p=coords(line);if(p)routes.push({...p,actor:Number(get(line,'speaker').value),step:i+1});
        if(isPair&&(p=coords(line,'2')))routes.push({...p,actor:Number(get(line,'partner').value),step:i+1});
      }
-     const delay=get(line,'delay');delay.min=!advanced&&lastKind==='move'?6:(i===0&&kind!=='wait'?0:1);lastKind=kind;
+     const delay=get(line,'delay');lastKind=kind;
      total+=Math.max(0,Number(delay.value)||0);
      line.querySelector('[data-line-label]').textContent='Step '+(i+1);
      line.querySelector('[data-line-time]').textContent=advanced?(isRoute?'Arrival barrier':legs?'After arrival + '+delay.value+'s':format(total)):format(total);
      for(const button of line.querySelectorAll('[data-route-map]'))button.disabled=!validMapPoint;
      line.querySelector('[data-move="-1"]').disabled=i===0;line.querySelector('[data-move="1"]').disabled=i===children.length-1;line.querySelector('[data-remove]').disabled=children.length===1;
    });
-   add.disabled=children.length>=24;
+
    if(advanced)timeline.textContent=children.length+' steps · '+legs+' arrival barriers · '+format(total)+' scripted delay plus travel · 04:00 timeout'+(total+20*legs+15>240?' · Shorten the route or timeline.':'');
    else {total+=6*moving.size+(lastKind==='move'?6:0);timeline.textContent='Quest event at '+format(total+3)+' · Replay available after '+format(total+8)+(total+3>180?' · Shorten dialogue to 180 seconds.':'');}
    if(Number(radius.value)>20)timeline.textContent+=' · Large activation radius: speech bubbles may not be visible yet.';
@@ -134,22 +252,29 @@
      if(actor.hidden&&advanced){select.value='0';actor.querySelector('[type="checkbox"]').checked=false;}
      link.hidden=!Number(select.value);link.href='?view=discovery&catalog=displays&display='+encodeURIComponent(select.value);
    }
-   updateLocal();
+   renderEditor(validMapPoint);updateLocal();
    window.dispatchEvent(new CustomEvent('cs-scene-preview',{detail:{leader:Number(leader.value),radius:Number(radius.value),advanced,routes:advanced?routes:[]}}));
  }
- add.onclick=()=>{if(lines.children.length>=24)return;const clone=template.cloneNode(true);get(clone,'kind').value='talk';get(clone,'speaker').value=leader.value;get(clone,'delay').value=4;get(clone,'dialogue').value='';for(const key of ['route_x','route_y','route_x2','route_y2'])get(clone,key).value='';lines.append(clone);update();get(clone,'dialogue').focus()};
- lines.addEventListener('click',e=>{const button=e.target.closest('button');if(!button)return;const line=button.closest('.scene-line');if(!line)return;
-   if(button.hasAttribute('data-route-local')){
-     activeKey=keyFor(line,button.dataset.routeLocal==='2'?'2':'');updateLocal();planner.scrollIntoView({block:'start',behavior:'smooth'});target.focus({preventScroll:true});return;
-   }else if(button.hasAttribute('data-route-map')){
-     if(!mapPoint)return;const suffix=button.dataset.routeMap==='2'?'2':'';
-     get(line,'route_x'+suffix).value=mapPoint.x.toFixed(4);get(line,'route_y'+suffix).value=mapPoint.y.toFixed(4);
-     line.querySelector('[data-route-point="'+button.dataset.routeMap+'"]').textContent='Selected map point copied. Terrain will be rechecked when saved.';
-   }else if(button.hasAttribute('data-remove')&&lines.children.length>1)line.remove();
-   else if(button.dataset.move==='-1'&&line.previousElementSibling)lines.insertBefore(line,line.previousElementSibling);
-   else if(button.dataset.move==='1'&&line.nextElementSibling)lines.insertBefore(line.nextElementSibling,line);
-   update();
+ add.onclick=storeEditor;
+ editor.addEventListener('click',e=>{
+   const b=e.target.closest('button');if(!b)return;
+   if(b.hasAttribute('data-route-local')){
+     activeKey=keyFor(editor,b.dataset.routeLocal==='2'?'2':'');updateLocal();
+     planner.scrollIntoView({block:'start',behavior:'smooth'});target.focus({preventScroll:true});
+   }else if(b.hasAttribute('data-route-map')&&mapPoint){
+     setCoords(editor,b.dataset.routeMap==='2'?'2':'',mapPoint);update();
+   }
+ });
+ form.addEventListener('submit',e=>{
+   if(dirty()){e.preventDefault();editorStatus.textContent='Add or update this step, or cancel its changes, before saving the conversation.';editorPanel.scrollIntoView({block:'center'});return;}
+   if(!lines.children.length){e.preventDefault();editorStatus.textContent='Add at least one scene step before saving.';editorPanel.scrollIntoView({block:'center'});return;}
+   const rows=[...lines.children];
+   for(let i=0;i<rows.length;i++){
+     const error=validateStep(rows[i],i,i?get(rows[i-1],'kind').value:'',true);
+     if(error){e.preventDefault();beginEdit(rows[i]);editorStatus.textContent=error;return;}
+   }
  });
  window.addEventListener('cs-scene-map-point',e=>{mapPoint=e.detail;update();});
- form.addEventListener('input',update);form.addEventListener('change',update);update();
+ const onFormChange=e=>{if(e.target===leader&&!editing&&!dirty())resetEditor();update();};
+ form.addEventListener('input',onFormChange);form.addEventListener('change',onFormChange);update();
 })();
