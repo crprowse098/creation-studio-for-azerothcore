@@ -83,8 +83,8 @@ function wbAiLive($id){return q('SELECT * FROM acore_world.smart_scripts WHERE e
 function wbAiTextLive($id){return q('SELECT * FROM acore_world.creature_text WHERE CreatureID=? ORDER BY GroupID,ID FOR UPDATE',[$id])->fetchAll(PDO::FETCH_ASSOC);}
 function wbAiHash($rows){foreach($rows as &$r){ksort($r);$r=array_map(fn($v)=>$v===null?null:(string)$v,$r);}unset($r);return hash('sha256',json_encode($rows,JSON_THROW_ON_ERROR));}
 function wbAiFingerprint($rows,$texts){return $texts?hash('sha256',wbAiHash($rows).wbAiHash($texts)):wbAiHash($rows);}
-function wbAiGuard($id,$guid,$old){
- $t=q('SELECT AIName,ScriptName FROM acore_world.creature_template WHERE entry=? FOR UPDATE',[$id])->fetch(PDO::FETCH_ASSOC);
+function wbAiGuard($id,$guid,$old,$lock=true){
+ $t=q('SELECT AIName,ScriptName FROM acore_world.creature_template WHERE entry=?'.($lock?' FOR UPDATE':''),[$id])->fetch(PDO::FETCH_ASSOC);
  $rows=wbAiLive($id);$texts=wbAiTextLive($id);$expected=!empty($old['abilities']);
  if(!$t||$t['ScriptName']!==''||$t['AIName']!==($expected?'SmartAI':''))throw new Exception('External creature AI detected; existing configuration preserved.');
  if(($expected&&(!isset($old['ai_hash'])||!hash_equals($old['ai_hash'],wbAiFingerprint($rows,$texts))))||(!$expected&&($rows||$texts)))throw new Exception('Combat AI or dialogue changed or not owned by Studio.');

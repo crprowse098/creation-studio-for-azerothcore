@@ -1,13 +1,15 @@
 # Creation Studio for AzerothCore
-## Debian 13 installation guide — 3.3.2 Community Edition
+## Debian 13 installation guide — 3.5.0 Community Edition
 
-For the complete 3.3.0 feature list, local maps, mounted scenes, and safe upgrade instructions, see [3.3.0 release notes](RELEASE-3.3.0.md). See [3.3.1 release notes](RELEASE-3.3.1.md) for the compact timeline editor. See [3.3.2 release notes](RELEASE-3.3.2.md) for dashboard and item workspace refinements, creature assignments and safe scene removal. In Maintenance Center, choose Upgrade installation from an older version or Repair installation if already running 3.3.2; do not uninstall or reset the realm. The installer runs database-free PHP mounted-scene, scene-deletion, dashboard and item-creator checks and lints staged PHP before deployment. Existing Complete installations receive the verified precompiled viewer; no client re-extraction is needed. Game Object Studio and scene placement require a Maps or Complete profile.
+See [3.5.0 Quest Package Manager release notes](RELEASE-3.5.0.md).
+
+For the complete 3.3.0 feature list, local maps, mounted scenes, and safe upgrade instructions, see [3.3.0 release notes](RELEASE-3.3.0.md). See [3.3.1 release notes](RELEASE-3.3.1.md) for the compact timeline editor. See [3.4.0 release notes](RELEASE-3.4.0.md) for the four-tab Scene & Placement workspace, visual actor placement, the 48-step timeline and the Studio audit capacity fix. In Maintenance Center, choose Upgrade installation from an older version or Repair installation if already running 3.5.0; do not uninstall or reset the realm. The installer runs database-free PHP mounted-scene, scene-deletion, dashboard and item-creator checks and lints staged PHP before deployment. The database-free 48-step compiler and scene actor reservation tests are also required. Published scenes can reserve new eligible actors using the placement dropdown and attach them to the original phase during publication. After the existing Studio database backup succeeds, upgrade or repair expands audit.message from TEXT to MEDIUMTEXT when needed. An already expanded column is retained. This is a one-way capacity increase: application rollback does not shrink the column. Older editors are not restored over longer saved timelines. Existing Complete installations receive the verified precompiled viewer; no client re-extraction is needed. Game Object Studio and scene placement require a Maps or Complete profile.
 
 Historical development walkthroughs: [mounted scenes](RELEASE-3.3.0-PREVIEW4.2.md), [local scene maps](RELEASE-3.3.0-PREVIEW4.3.md), [humanoid rendering](RELEASE-3.3.0-PREVIEW4.1.md), and [published quest revisions](RELEASE-3.3.0-PREVIEW3.md).
 
 Created and maintained by Christopher R. Prowse.
 
-This guide walks through a fresh AzerothCore installation with the optional Playerbots module, followed by Creation Studio 3.3.2. If you already have a working AzerothCore server, skip to **Part 2**, after verifying the prerequisites.
+This guide walks through a fresh AzerothCore installation with the optional Playerbots module, followed by Creation Studio 3.5.0. If you already have a working AzerothCore server, skip to **Part 2**, after verifying the prerequisites.
 
 Creation Studio is an independent community project, not an official AzerothCore release. Playerbots is optional for Creation Studio. No modifications to the game client are required.
 
@@ -452,10 +454,10 @@ Obtain the official Creation Studio project release archive from its distributio
 On the server:
 
 ```bash
-sudo mkdir -p /opt/creation-studio-3.3.2
-sudo tar -xzf ~/creation-studio-for-azerothcore-3.3.2-community-edition.tar.gz \
-  -C /opt/creation-studio-3.3.2
-cd /opt/creation-studio-3.3.2/creation-studio-installer
+sudo mkdir -p /opt/creation-studio-3.5.0
+sudo tar -xzf ~/creation-studio-for-azerothcore-3.5.0-community-edition.tar.gz \
+  -C /opt/creation-studio-3.5.0
+cd /opt/creation-studio-3.5.0/creation-studio-installer
 sudo ./install.sh
 ```
 
@@ -514,7 +516,7 @@ Log in using the separate Studio administrator password set during installation.
 
 ## 17. Post-installation checks
 
-- Confirm the application opens and reports **3.3.2 Community Edition**.
+- Confirm the application opens and reports **3.5.0 Community Edition**.
 - Confirm the registered realm, monitoring status and database connection.
 - Open the Quest, Creature/Item and World Boss studios.
 - For Complete, verify 3D model rendering; for map-enabled profiles, verify terrain maps and location selection.

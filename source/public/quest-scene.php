@@ -4,14 +4,16 @@
 if (!function_exists('q')) {http_response_code(404);exit;}
 const CS_SCENE_EVENT_FLAG=2;
 const CS_SCENE_MAX_ACTORS=8;
-const CS_SCENE_MAX_LINES=24;
+const CS_SCENE_MAX_LINES=48;
 const CS_SCENE_MAX_SECONDS=180;
 const CS_SCENE_TAIL=3;
 const CS_SCENE_COOLDOWN=5;
 
 // Advanced mode: the leader is a stationary controller, and native point-arrival
 // events gate each segment. No new tables, client patches or arbitrary SQL.
-const CS_SCENE_ADVANCED_RANGE=50;
+const CS_SCENE_ADVANCED_RANGE=100;
+const CS_SCENE_VISIBILITY_FEATURE=1;
+const CS_SCENE_ADDITION_FEATURE=1;
 const CS_SCENE_ADVANCED_LEG=40;
 const CS_SCENE_ADVANCED_TIMEOUT=240;
 const CS_SCENE_ADVANCED_COOLDOWN=25;
@@ -25,7 +27,7 @@ function csSceneAdvancedPoint($p,$anchor){
         if(!isset($p[$k])||!is_numeric($p[$k])||!is_finite((float)$p[$k]))throw new Exception('Invalid waypoint coordinates.');
         $out[$k]=(float)$p[$k];
     }
-    if(csSceneDistance($out,$anchor)>CS_SCENE_ADVANCED_RANGE)throw new Exception('Keep every waypoint within 50 yards of the stationary scene controller.');
+    if(csSceneDistance($out,$anchor)>CS_SCENE_ADVANCED_RANGE)throw new Exception('Keep every waypoint within 100 yards of the stationary scene controller.');
     return $out;
 }
 function csSceneAdvancedMovement($kind){return in_array($kind,['walk','run','ride','depart','ride_pair','depart_pair'],true);}
@@ -40,7 +42,15 @@ function csSceneAdvancedNormalize($raw,$actors){
     if($finish<$radius)throw new Exception('Completion radius must be at least activation radius.');
     $turnin=num($raw['turnin']??0,0,4294967295);
     if($turnin!==0&&$turnin!==$leader)throw new Exception('The scene turn-in actor must be the stationary controller.');
-    $mounts=[];$mounted=[];$positions=[];$departed=[];
+    $mounts=[];$mounted=[];$positions=[];$departed=[];$hidden=[];$visible=[];$expanded=false;
+    if(!is_array($raw['initial_hidden']??[]))throw new Exception('Invalid initial visibility selections.');
+    foreach($raw['initial_hidden']??[] as $pid=>$v){
+        if(!isset($actors[$pid]))throw new Exception('Unknown visibility actor.');
+        $value=num($v,0,1);
+        if($value&&$pid===$leader)throw new Exception('The scene controller must remain visible.');
+        if($value)$hidden[(int)$pid]=1;
+    }
+    if($hidden)$expanded=true;
     if(!is_array($raw['mounts']??[]))throw new Exception('Invalid mount selections.');
     foreach($raw['mounts']??[] as $pid=>$m){
         if(!isset($actors[$pid])||!is_array($m))throw new Exception('Unknown mount actor.');
@@ -51,11 +61,12 @@ function csSceneAdvancedNormalize($raw,$actors){
     }
     foreach($actors as $pid=>$a){
         if($a['map']!==$anchor['map']||$a['zone']!==$anchor['zone']||!is_finite((float)($a['o']??0))||csSceneDistance($a,$anchor)>CS_SCENE_ADVANCED_RANGE)
-            throw new Exception('All advanced actors must be in the same zone and within 50 yards of the controller.');
-        $mounted[$pid]=!empty($mounts[$pid]['initial']);$positions[$pid]=$a;
+            throw new Exception('All advanced actors must be in the same zone and within 100 yards of the controller.');
+        $mounted[$pid]=!empty($mounts[$pid]['initial']);$positions[$pid]=$a;$visible[$pid]=empty($hidden[$pid]);
+        if(csSceneDistance($a,$anchor)>50)$expanded=true;
     }
     $source=$raw['lines']??null;
-    if(!is_array($source)||count($source)<1||count($source)>CS_SCENE_MAX_LINES)throw new Exception('Add 1–24 scene steps.');
+    if(!is_array($source)||count($source)<1||count($source)>CS_SCENE_MAX_LINES)throw new Exception('Add 1–'.CS_SCENE_MAX_LINES.' scene steps.');
     $lines=[];$duration=0;$moves=0;$talks=0;
     foreach($source as $l){
         if(!is_array($l))throw new Exception('Invalid advanced step.');
@@ -64,7 +75,13 @@ function csSceneAdvancedNormalize($raw,$actors){
         $delay=num($l['delay']??0,0,30);
         if($lines&&$delay<1)throw new Exception('Use at least one second between timeline steps.');
         $kind=$l['kind']??'talk';$s=['speaker'=>$speaker,'delay'=>$delay,'kind'=>$kind];$duration+=$delay;
-        if($kind==='talk'){
+        if(in_array($kind,['reveal','hide'],true)){
+            if($speaker===$leader)throw new Exception('The scene controller must remain visible.');
+            if($visible[$speaker]===($kind==='reveal'))throw new Exception('Actor visibility is already '.($visible[$speaker]?'visible':'hidden').'. Check the initial visibility or previous steps.');
+            $visible[$speaker]=$kind==='reveal';$expanded=true;
+        }elseif(!$visible[$speaker]&&!in_array($kind,['mount','dismount','wait'],true)){
+            throw new Exception('Reveal the hidden actor before dialogue, gestures or movement.');
+        }elseif($kind==='talk'){
             if(!in_array($l['channel']??null,['say','yell','emote'],true))throw new Exception('Invalid dialogue channel.');
             $s['channel']=$l['channel'];$s['text']=csSceneText($l['text']??'',240,'dialogue');$talks++;
         }elseif($kind==='gesture'){
@@ -74,7 +91,7 @@ function csSceneAdvancedNormalize($raw,$actors){
             if($delay<1)throw new Exception('A wait needs a positive delay.');
         }elseif($kind==='face'){
             $dest=num($l['destination']??0,1,4294967295);
-            if($speaker!==$leader||$speaker===$dest||!isset($actors[$dest])||isset($departed[$dest]))throw new Exception('The stationary controller may face another present actor.');
+            if($speaker!==$leader||$speaker===$dest||!isset($actors[$dest])||isset($departed[$dest])||!$visible[$dest])throw new Exception('The stationary controller may face another present and visible actor.');
             $s['destination']=$dest;
         }elseif($kind==='mount'||$kind==='dismount'){
             if($speaker===$leader||!isset($mounts[$speaker])||$mounted[$speaker]===($kind==='mount'))throw new Exception('Check the actor’s selected mount and current mounted state.');
@@ -90,6 +107,8 @@ function csSceneAdvancedNormalize($raw,$actors){
             $s['point']=$group[$speaker];$moves++;
             foreach($group as $pid=>$p){
                 if($pid===$leader)throw new Exception('The scene controller cannot move or depart.');
+                if(!$visible[$pid])throw new Exception('Reveal every hidden rider before movement.');
+                if(csSceneDistance($p,$anchor)>50)$expanded=true;
                 if(in_array($kind,['walk','run'],true)?$mounted[$pid]:!$mounted[$pid])throw new Exception('Dismount before walking/running, or mount before riding/departing.');
                 $leg=csSceneDistance($positions[$pid],$p);
                 if($leg<2||$leg>CS_SCENE_ADVANCED_LEG)throw new Exception('Each movement leg must be 2–40 yards. Add intermediate timeline waypoints if needed.');
@@ -103,7 +122,11 @@ function csSceneAdvancedNormalize($raw,$actors){
     }
     if(!$talks||!$moves)throw new Exception('Advanced scenes need dialogue and at least one route step. Use Witness Conversation for dialogue-only scenes.');
     if($duration+CS_SCENE_TAIL+12>CS_SCENE_ADVANCED_TIMEOUT)throw new Exception('Too many route legs or delays for the 240-second scene watchdog. Shorten the timeline.');
-    return ['version'=>3,'mode'=>'advanced','name'=>csSceneText($raw['name']??'',100,'a scene name'),'objective'=>csSceneText($raw['objective']??'',200,'an objective line'),'leader'=>$leader,'radius'=>$radius,'completion_radius'=>$finish,'turnin'=>$turnin,'turnin_entry'=>$turnin?$anchor['entry']:0,'mounts'=>$mounts,'lines'=>$lines];
+    $result=['version'=>3,'mode'=>'advanced','name'=>csSceneText($raw['name']??'',100,'a scene name'),'objective'=>csSceneText($raw['objective']??'',200,'an objective line'),'leader'=>$leader,'radius'=>$radius,'completion_radius'=>$finish,'turnin'=>$turnin,'turnin_entry'=>$turnin?$anchor['entry']:0,'mounts'=>$mounts,'lines'=>$lines];
+    // Leave legacy scene payloads and compiled scripts byte-for-byte compatible.
+    if($hidden)$result['initial_hidden']=$hidden;
+    if($expanded)$result['expanded_scene']=1;
+    return $result;
 }
 // Local server DBC, plus world model metadata: never bundle or create game assets.
 // Populate from existing mount spells, not arbitrary actor displays.
@@ -138,7 +161,7 @@ function csSceneAdvancedVerify($s,$actors){
 }
 function csSceneAdvancedPostedPoint($x,$y,$anchor){
     if(!is_numeric($x)||!is_numeric($y)||!is_finite((float)$x)||!is_finite((float)$y))throw new Exception('Enter valid world X and Y coordinates for every route point.');
-    if(hypot((float)$x-$anchor['x'],(float)$y-$anchor['y'])>CS_SCENE_ADVANCED_RANGE)throw new Exception('Route point is outside the 50-yard scene area.');
+    if(hypot((float)$x-$anchor['x'],(float)$y-$anchor['y'])>CS_SCENE_ADVANCED_RANGE)throw new Exception('Route point is outside the 100-yard scene area.');
     return csSceneTerrainPoint($anchor['zone'],$anchor['map'],(float)$x,(float)$y);
 }
 function csSceneAdvancedCompile($qid,$s,$actors){
@@ -169,6 +192,10 @@ function csSceneAdvancedCompile($qid,$s,$actors){
         }
         else{
             $mount=$s['mounts'][$pid]??['display'=>0,'initial'=>0];
+            if(!empty($s['initial_hidden'][$pid])){
+                $hide=$emit($owner,61,47,[0],1,[],[],'initial hide actor');
+                $link($spawn,$hide);$spawn=$hide;
+            }
             $link($spawn,$emit($owner,61,43,[0,$mount['initial']?$mount['display']:0],1,[],[],'initial mount'));
         }
     }
@@ -183,7 +210,7 @@ function csSceneAdvancedCompile($qid,$s,$actors){
             $add(62,[$a['map']],$t,$tp,0,'reset actor home',$a);
             $m=$s['mounts'][$pid]??['display'=>0,'initial'=>0];
             $add(43,[0,$m['initial']?$m['display']:0],$t,$tp,0,'reset mount');
-            $add(47,[1],$t,$tp,0,'reset reveal actor');
+            if(empty($s['initial_hidden'][$pid]))$add(47,[1],$t,$tp,0,'reset reveal actor');
         }
         $add(66,[],1,[],0,'reset controller facing');
     };
@@ -199,6 +226,7 @@ function csSceneAdvancedCompile($qid,$s,$actors){
         elseif($kind==='face'){
             $dest=$actors[$l['destination']];$add(66,[],10,[$dest['guid'],$dest['entry'],0],$delay,'face actor');
         }elseif($kind==='mount'||$kind==='dismount')$add(43,[0,$kind==='mount'?$s['mounts'][$pid]['display']:0],$t,$tp,$delay,$kind);
+        elseif($kind==='reveal'||$kind==='hide')$add(47,[$kind==='reveal'?1:0],$t,$tp,$delay,$kind.' actor');
         elseif(csSceneAdvancedMovement($kind)){
             $group=[$pid=>$l['point']];if(csSceneAdvancedPair($kind))$group[$l['partner']]=$l['point2'];
             $counter=100+$step;
@@ -227,6 +255,7 @@ function csSceneAdvancedCompile($qid,$s,$actors){
     $add(74,[900],1,[],0,'cancel watchdog');
     $add(15,[$qid],17,[0,$s['completion_radius'],0],0,'award quest event to nearby players');
     $add(66,[],1,[],0,'restore controller facing');
+    foreach($s['initial_hidden']??[] as $pid=>$unused){[$t,$tp]=$target($pid);$add(47,[0],$t,$tp,0,'hide staged actor after completion');}
     $add(22,[1],1,[],CS_SCENE_ADVANCED_COOLDOWN,'ready for next eligible player');
     $list=$base+99;$li=0;
     $timeout=$emit($entry,59,22,[3],1,[],[900],'timeout without credit',2);
@@ -282,7 +311,7 @@ function csSceneNormalize($raw,$actors){
     $name=csSceneText($raw['name']??'',100,'a scene name');
     $objective=csSceneText($raw['objective']??'',200,'an objective line');
     $source=$raw['lines']??null;
-    if(!is_array($source)||count($source)<1||count($source)>CS_SCENE_MAX_LINES)throw new Exception('Add 1–24 dialogue lines.');
+    if(!is_array($source)||count($source)<1||count($source)>CS_SCENE_MAX_LINES)throw new Exception('Add 1–'.CS_SCENE_MAX_LINES.' dialogue lines.');
     $lines=[];$duration=0;$version=1;
     foreach($source as $line){
         if(!is_array($line))throw new Exception('Invalid scene step.');
@@ -341,10 +370,10 @@ function csSceneCheckQuestReferences($d,$qid=0){
     }
 }
 // Prevent rewriting scene participants that already belong to live gameplay.
-function csSceneCheckActors($qid,$actors,$d){
+function csSceneCheckActors($qid,$actors,$d,$lock=true){
     $entries=array_column($actors,'entry');sort($entries);
     foreach($entries as $entry){
-        $template=q('SELECT * FROM acore_world.creature_template WHERE entry=? FOR UPDATE',[$entry])->fetch(PDO::FETCH_ASSOC);
+        $template=q('SELECT * FROM acore_world.creature_template WHERE entry=?'.($lock?' FOR UPDATE':''),[$entry])->fetch(PDO::FETCH_ASSOC);
         if(!$template||!managedCreature($entry)||wbOwned($entry))throw new Exception("Actor $entry must be a dedicated Studio creature (not a managed world boss).");
         $problems=[];if((int)$template['rank']===3)$problems[]='world boss classification';
         foreach(['npcflag'=>'NPC services','ScriptName'=>'core script','AIName'=>'AI script','lootid'=>'loot ID','pickpocketloot'=>'pickpocket loot','skinloot'=>'skinning loot','mingold'=>'minimum loot copper','maxgold'=>'maximum loot copper'] as $k=>$label)
@@ -357,7 +386,7 @@ function csSceneCheckActors($qid,$actors,$d){
            q('SELECT 1 FROM acore_world.smart_scripts WHERE (entryorguid=? AND source_type=0) OR (entryorguid BETWEEN ? AND ? AND source_type=9) LIMIT 1',[$entry,$entry*100,$entry*100+99])->fetchColumn()||
            q('SELECT 1 FROM acore_world.creature_text WHERE CreatureID=? LIMIT 1',[$entry])->fetchColumn())
             throw new Exception("Actor $entry already has spawns, scripts or dialogue. Use a fresh dedicated copy.");
-        wbAiGuard($entry,0,[]);
+        if($lock)wbAiGuard($entry,0,[]);else wbAiGuard($entry,0,[],false);
         $refs=creatureQuestRefs($entry);
         $ownTurnin=csSceneTurnin($d)===$entry&&(int)$d['ender']===$entry;
         if($ownTurnin)$refs=array_diff($refs,['Studio quest '.$qid]);
@@ -423,10 +452,22 @@ function csSceneAction($action){
     $row=q("SELECT payload,status FROM drafts WHERE id=? FOR UPDATE",[$qid])->fetch(PDO::FETCH_ASSOC);
     if(!$row)throw new Exception('Save a quest first.');
     $live=json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR);
+    if(!in_array($row['status'],['draft','published'],true))throw new Exception('Invalid quest status.');
     $published=$row['status']==='published';
     if($published&&!csSceneMeta($live))throw new Exception('Only published conversation quests can be revised here.');
     if($published&&$action==='scene_story_save'){csSceneStorySave($qid,$live);$db->commit();return;}
-    if($published&&$action==='scene_move'){csSceneMoveDraft($qid,$live);$db->commit();$_SESSION['scene_notice']='Relocation saved as unpublished changes. Publish Changes from the Quest Dashboard.';return;}
+    if($action==='scene_move'){
+        if(!csSceneMeta($live))throw new Exception('Save a conversation first.');
+        $target=$_POST['move_target']??'';
+        if(is_string($target)&&preg_match('/^new:([0-9]{6})$/D',$target,$match)){
+            csSceneAddActorDraft($qid,$live,$published,num($match[1],900000,999999));
+            $_SESSION['scene_notice']=$published?'New actor saved as unpublished changes. Set up its storyline in Scene Director, then Publish Changes.':'New actor saved. Open Visual Actor Placement or Scene Director.';
+        }else{
+            csSceneMoveDraft($qid,$live,$published);
+            $_SESSION['scene_notice']=$published?'Relocation saved as unpublished changes. Publish Changes from the Quest Dashboard.':'Actor relocation saved.';
+        }
+        $db->commit();return;
+    }
     if(!$published&&!in_array($action,['scene_save','scene_clear'],true))throw new Exception('Publish the scene before using this action.');
     $d=$published?csScenePublishedDraft($live):$live;
     if($action==='scene_clear'){
@@ -434,14 +475,14 @@ function csSceneAction($action){
         if(csSceneTurnin($d)&&(int)$d['ender']===csSceneTurnin($d)){$d['ender']=$d['starter'];$d['enable_ender']=$d['enable_starter']??0;}
         unset($d['_scene']);
     }elseif($action==='scene_save'){
-        $rows=csEncounters($qid);if($published)$rows=csScenePendingRows($rows,$d);$actors=csSceneActors($rows);
+        $rows=csEncounters($qid);if($published){csSceneRevisionRows($rows,$d);$rows=csScenePendingRows($rows,$d);}$actors=csSceneActors($rows);
         $speakers=$_POST['speaker']??[];$delays=$_POST['delay']??[];$channels=$_POST['channel']??[];$texts=$_POST['dialogue']??[];
         foreach([$speakers,$delays,$channels,$texts] as $v)if(!is_array($v)||array_keys($v)!==range(0,count($v)-1))throw new Exception('Invalid dialogue fields.');
         if(count($speakers)!==count($delays)||count($speakers)!==count($channels)||count($speakers)!==count($texts)||count($speakers)>CS_SCENE_MAX_LINES)throw new Exception('Invalid dialogue fields.');
         $lines=[];$advanced=($_POST['scene_mode']??'basic')==='advanced';
         $leader=num($_POST['leader']??0,1,4294967295);
         if(!isset($actors[$leader]))throw new Exception('Choose a placed scene controller.');
-        $anchor=$actors[$leader];$mounts=[];
+        $anchor=$actors[$leader];$mounts=[];$initialHidden=$advanced?($_POST['initial_hidden']??[]):[];
         if($advanced)foreach($actors as $pid=>$a)$mounts[$pid]=['display'=>$_POST['mount_display'][$pid]??0,'initial'=>$_POST['mount_initial'][$pid]??0];
         foreach($speakers as $i=>$speaker){
             $kind=$_POST['kind'][$i]??'talk';
@@ -454,7 +495,7 @@ function csSceneAction($action){
         }
         $oldTurnin=csSceneTurnin($d);
         $d['_scene_requested']=true;
-        $d['_scene']=csSceneNormalize(['mode'=>$advanced?'advanced':'basic','name'=>$_POST['scene_name']??'','objective'=>$_POST['scene_objective']??'','leader'=>$leader,'radius'=>$_POST['radius']??15,'completion_radius'=>$_POST['completion_radius']??25,'turnin'=>$advanced&&($_POST['scene_turnin']??'')==='1'?$leader:0,'mounts'=>$mounts,'lines'=>$lines],$actors);
+        $d['_scene']=csSceneNormalize(['mode'=>$advanced?'advanced':'basic','name'=>$_POST['scene_name']??'','objective'=>$_POST['scene_objective']??'','leader'=>$leader,'radius'=>$_POST['radius']??15,'completion_radius'=>$_POST['completion_radius']??25,'turnin'=>$advanced&&($_POST['scene_turnin']??'')==='1'?$leader:0,'mounts'=>$mounts,'initial_hidden'=>$initialHidden,'lines'=>$lines],$actors);
         if($published&&(csSceneAdvanced(csSceneMeta($live))!==$advanced||csSceneTurnin($live)!==csSceneTurnin($d)))throw new Exception('Published scenes retain their mode and turn-in actor. Create a new quest to change these roles.');
         if($oldTurnin&&!csSceneTurnin($d)&&(int)$d['ender']===$oldTurnin){$d['ender']=$d['starter'];$d['enable_ender']=$d['enable_starter']??0;}
         if($turnin=csSceneTurnin($d)){$d['ender']=$turnin;$d['enable_ender']=$turnin;$d['ender_loc_map']=$anchor['map'];$d['ender_loc_zone']=$anchor['zone'];$d['ender_loc_area']=-1;}
@@ -577,7 +618,7 @@ function csSceneStageQuestRevision($qid,$live,$values){
 }
 function csSceneValidateRevisionQuest($qid,$old,$pending,$actors){
     $base=$old;$next=$pending;
-    foreach(array_merge(csSceneEditableQuestFields(),['_scene','_scene_moves']) as $field){unset($base[$field],$next[$field]);}
+    foreach(array_merge(csSceneEditableQuestFields(),['_scene','_scene_moves','_scene_added']) as $field){unset($base[$field],$next[$field]);}
     if($base!=$next||!csSceneMeta($pending))throw new Exception('Protected quest scene metadata cannot be changed by the quest editor.');
     // Validate stored editor values too: a scene revision is not a way around
     // the normal form's numeric ranges or scalar text contract.
@@ -604,6 +645,84 @@ function csSceneValidateRevisionQuest($qid,$old,$pending,$actors){
         if(in_array($entry,$entries,true))throw new Exception('Scene actors cannot be kill objectives. Witness Conversation supplies its own event.');
         // New custom combat placements have a different publishing contract.
         if($entry>=900000&&$entry<=999999)throw new Exception('A custom creature kill objective requires a separate managed combat encounter. Use ordinary existing creature or item objectives here.');
+    }
+}
+// Pending actors reserve an ordinary placement identity, but have no world GUID,
+// phase or spell until the revision transaction publishes them. Refuse orphan rows.
+function csSceneRevisionRows($rows,$pending){
+    $ids=$pending['_scene_added']??[];
+    if(!is_array($ids)||!array_is_list($ids)||count($ids)>CS_SCENE_MAX_ACTORS)throw new Exception('Invalid new actor reservation list.');
+    $remaining=[];foreach($ids as $id){
+        $pid=num($id,1,4294967295);
+        if(isset($remaining[$pid]))throw new Exception('Duplicate new actor reservation.');
+        $remaining[$pid]=true;
+    }
+    $live=[];$added=[];foreach($rows as $r){
+        $pid=(int)$r['id'];$p=json_decode($r['payload'],true,512,JSON_THROW_ON_ERROR);
+        if(isset($remaining[$pid])){
+            if($r['guid']!==null||isset($p['phase'])||isset($p['spell']))throw new Exception('New actor reservation already has a world assignment.');
+            unset($remaining[$pid]);$added[]=$r;
+        }else{
+            if(empty($r['guid']))throw new Exception('Unexpected unpublished placement. Restore or review the scene reservation before continuing.');
+            $live[]=$r;
+        }
+    }
+    if($remaining||!$live||count($rows)>CS_SCENE_MAX_ACTORS)throw new Exception('Scene actor reservation or capacity mismatch.');
+    return [$live,$added];
+}
+function csSceneAvailableActors($qid,$d,$library,$rows){
+    if(count($rows)>=CS_SCENE_MAX_ACTORS)return [];
+    $used=array_fill_keys(array_map('intval',q("SELECT DISTINCT CAST(JSON_UNQUOTE(JSON_EXTRACT(payload,'$.entry')) AS UNSIGNED) FROM placement_drafts")->fetchAll(PDO::FETCH_COLUMN)),true);
+    $available=[];
+    foreach($library as $c){
+        $entry=(int)$c['entry'];
+        if(isset($used[$entry])||(int)$c['rank']===3||!managedCreature($entry))continue;
+        try{csSceneCheckActors($qid,[['entry'=>$entry]],$d,false);}
+        catch(PDOException $e){throw $e;}
+        catch(Exception $e){continue;}
+        $available[]=$c;
+    }
+    return $available;
+}
+function csSceneAddActorDraft($qid,$live,$published,$entry){
+    global $db;
+    $pending=$published?csScenePublishedDraft($live):$live;
+    $scene=csSceneMeta($pending);
+    $rows=csEncounters($qid);
+    if($published)csSceneRevisionRows($rows,$pending);
+    else foreach($rows as $r)if($r['guid']!==null)throw new Exception('Draft scene contains a published placement.');
+    if(count($rows)>=CS_SCENE_MAX_ACTORS)throw new Exception('This scene already has eight actors.');
+    $actors=csSceneActors(csScenePendingRows($rows,$pending));
+    $scene=csSceneNormalize($scene,$actors);
+    // Lock the template before checking reservations; concurrent placers and
+    // the creature editor use the same template lock.
+    csSceneCheckActors($qid,[['entry'=>$entry]],$pending);
+    if(q("SELECT 1 FROM placement_drafts WHERE CAST(JSON_UNQUOTE(JSON_EXTRACT(payload,'$.entry')) AS UNSIGNED)=? LIMIT 1 FOR UPDATE",[$entry])->fetchColumn())throw new Exception('Creature is already assigned to a placement.');
+    $anchor=$actors[$scene['leader']];$zone=num($_POST['zone']??0,1,65535);
+    if($zone!==$anchor['zone'])throw new Exception('Place the new actor in the original scene zone.');
+    $point=psPoint($zone,$_POST['u']??null,$_POST['v']??null);
+    $pos=csSceneTerrainPoint($zone,$anchor['map'],(float)$point['x'],(float)$point['y']);
+    $facing=$_POST['scene_orientation']??'';
+    $pos['orientation']=$facing===''?0.0:num($facing,0,359)*M_PI/180;
+    $p=['entry'=>$entry,'quest'=>$qid,'map'=>$anchor['map'],'zone'=>$zone,'respawn'=>60]+$pos;
+    q('INSERT INTO placement_drafts(payload) VALUES (?)',[json_encode($p,JSON_THROW_ON_ERROR)]);
+    $pid=num($db->lastInsertId(),1,4294967295);
+    if($published)$pending['_scene_added'][]=$pid;
+    $rows=csEncounters($qid);
+    if($published)csSceneRevisionRows($rows,$pending);
+    $next=csSceneActors(csScenePendingRows($rows,$pending));
+    $pending['_scene']=csSceneNormalize($scene,$next);
+    csSceneAdvancedVerify($pending['_scene'],$next);
+    if($published)csSceneStoreRevision($qid,$live,$pending);
+    else q('UPDATE drafts SET payload=? WHERE id=?',[json_encode($pending,JSON_THROW_ON_ERROR),$qid]);
+}
+function csSceneDiscardAdded($qid,$pending){
+    if(!is_array($pending)||!isset($pending['_scene_added']))return;
+    [, $added]=csSceneRevisionRows(csEncounters($qid),$pending);
+    foreach($added as $r){
+        $p=json_decode($r['payload'],true,512,JSON_THROW_ON_ERROR);
+        if((int)$p['quest']!==$qid)throw new Exception('Actor reservation belongs to another quest.');
+        q('DELETE FROM placement_drafts WHERE id=? AND guid IS NULL',[(int)$r['id']]);
     }
 }
 function csScenePendingRows($rows,$pending){
@@ -646,9 +765,11 @@ function csSceneTerrainPoint($zone,$map,$x,$y){
     $height=psHeight($map,$x,$y);csSceneAssertTerrainZone($height['terrain_area']??0,$zone);
     return ['x'=>$x,'y'=>$y,'z'=>(float)$height['height'],'area'=>(int)$height['terrain_area']];
 }
-function csSceneMoveDraft($qid,$live){
-    $pending=csScenePublishedDraft($live);$scene=csSceneMeta($pending);
-    $rows=csEncounters($qid);$actors=csSceneActors(csScenePendingRows($rows,$pending));
+function csSceneMoveDraft($qid,$live,$published=true){
+    $pending=$published?csScenePublishedDraft($live):$live;$scene=csSceneMeta($pending);
+    $rows=csEncounters($qid);if($published)csSceneRevisionRows($rows,$pending);
+    else foreach($rows as $r)if($r['guid']!==null)throw new Exception('Draft scene contains a published placement.');
+    $actors=csSceneActors(csScenePendingRows($rows,$pending));
     $scene=csSceneNormalize($scene,$actors);
     $anchor=$actors[$scene['leader']];$zone=num($_POST['zone']??0,1,65535);
     if($zone!==$anchor['zone'])throw new Exception('Published scenes must stay in their original zone.');
@@ -670,7 +791,13 @@ function csSceneMoveDraft($qid,$live){
     $pa=csSceneActors(csScenePendingRows($rows,$pending));
     $pending['_scene']=csSceneNormalize($scene,$pa);
     csSceneAdvancedVerify($pending['_scene'],$pa);
-    csSceneStoreRevision($qid,$live,$pending);
+    if($published)csSceneStoreRevision($qid,$live,$pending);
+    else{
+        foreach(csScenePendingRows($rows,$pending) as $r)if(isset($pending['_scene_moves'][$r['id']]))
+            q('UPDATE placement_drafts SET payload=? WHERE id=? AND guid IS NULL',[$r['payload'],(int)$r['id']]);
+        unset($pending['_scene_moves']);
+        q('UPDATE drafts SET payload=? WHERE id=?',[json_encode($pending,JSON_THROW_ON_ERROR),$qid]);
+    }
 }
 // Ownership checks compare the compiled original rows against the full relevant
 // live scopes. A foreign row is a blocker, never something to delete.
@@ -738,19 +865,45 @@ function csSceneValidateLive($qid,$old,$rows){
 }
 function csScenePublishRevision($qid,$old,$pending){
     if(($_POST['offline']??'')!=='1'||($_POST['progress_ack']??'')!=='1')throw new Exception('Stop the managed worldserver, back up both databases and acknowledge active quest progress.');
-    $rows=csEncounters($qid);
+    $allRows=csEncounters($qid);
+    [$rows,$added]=csSceneRevisionRows($allRows,$pending);
     [$actors,$previous,$snapshot]=csSceneValidateLive($qid,$old,$rows);
-    csSceneValidateRevisionQuest($qid,$old,$pending,$actors);
-    $newRows=csScenePendingRows($rows,$pending);
+    $newRows=csScenePendingRows($allRows,$pending);$baseActors=csSceneActors($allRows);
+    $newActors=csSceneActors($newRows);
+    csSceneValidateRevisionQuest($qid,$old,$pending,$newActors);
     foreach($pending['_scene_moves']??[] as $pid=>$p){
-        $a=$actors[$pid];$verified=csSceneTerrainPoint($a['zone'],$a['map'],(float)$p['x'],(float)$p['y']);
+        $a=$baseActors[$pid];
+        // Facing-only revisions retain the original verified/scouted elevation.
+        $oldPlacement=null;foreach($rows as $r)if((int)$r['id']===(int)$pid){$oldPlacement=json_decode($r['payload'],true,512,JSON_THROW_ON_ERROR);break;}
+        if($oldPlacement&&abs($a['x']-(float)$p['x'])<0.000001&&abs($a['y']-(float)$p['y'])<0.000001&&abs($a['z']-(float)$p['z'])<0.000001&&(int)($oldPlacement['area']??0)===(int)$p['area'])continue;
+        $verified=csSceneTerrainPoint($a['zone'],$a['map'],(float)$p['x'],(float)$p['y']);
         if(abs($verified['z']-(float)$p['z'])>0.05||$verified['area']!==(int)$p['area'])throw new Exception('Terrain has changed. Resave the placement draft.');
     }
-    $newActors=csSceneActors($newRows);$newScene=csSceneNormalize(csSceneMeta($pending),$newActors);
+    $newScene=csSceneNormalize(csSceneMeta($pending),$newActors);
     csSceneAdvancedQuestContract($pending,$newScene);
     csSceneAdvancedVerify($newScene,$newActors);
     if(csSceneAdvanced($newScene))csSceneAdvancedWorldContract();
-    $compiled=csSceneCompile($qid,$newScene,$newActors);
+    $addedActors=[];$addedTemplates=[];
+    foreach($added as $r){
+        $pid=(int)$r['id'];$a=$newActors[$pid];
+        $p=json_decode($r['payload'],true,512,JSON_THROW_ON_ERROR);
+        if((int)$p['quest']!==$qid)throw new Exception('New actor reservation belongs to another quest.');
+        $pos=csSceneTerrainPoint($a['zone'],$a['map'],$a['x'],$a['y']);
+        $newPayload=null;foreach($newRows as $nr)if((int)$nr['id']===$pid){$newPayload=json_decode($nr['payload'],true,512,JSON_THROW_ON_ERROR);break;}
+        if(!$newPayload||abs($pos['z']-$a['z'])>0.05||$pos['area']!==(int)$newPayload['area'])throw new Exception('New actor terrain has changed. Resave its placement.');
+        $addedActors[$pid]=$a;
+    }
+    if($addedActors){
+        csSceneCheckActors($qid,$addedActors,$pending);
+        foreach($addedActors as $pid=>$a){
+            $owned=q("SELECT id FROM placement_drafts WHERE CAST(JSON_UNQUOTE(JSON_EXTRACT(payload,'$.entry')) AS UNSIGNED)=? FOR UPDATE",[$a['entry']])->fetchAll(PDO::FETCH_COLUMN);
+            if(array_map('intval',$owned)!==[$pid])throw new Exception('New actor has another managed placement.');
+            $t=q('SELECT * FROM acore_world.creature_template WHERE entry=? FOR UPDATE',[$a['entry']])->fetch(PDO::FETCH_ASSOC);
+            if(!$t)throw new Exception('New actor template missing.');
+            $addedTemplates[$a['entry']]=$t;
+        }
+    }
+    $compiled=$added?null:csSceneCompile($qid,$newScene,$newActors);
     // Lock and compare the complete original Studio-managed world quest before
     // touching it. A revision never silently adopts externally edited rows.
     $before=rows($qid,$old);$pending['_scene']=$newScene;$after=rows($qid,$pending);$questSnapshot=[];
@@ -769,6 +922,29 @@ function csScenePublishRevision($qid,$old,$pending){
         q('UPDATE acore_world.creature_template SET npcflag=npcflag | 2 WHERE entry=?',[$npc]);
         q('INSERT INTO audit(message) VALUES (?)',["NPC $npc quest giver flag enabled; original npcflag=$flag"]);
     }
+    if($added){
+        global $db;
+        $phaseSource=json_decode($rows[0]['payload'],true,512,JSON_THROW_ON_ERROR);
+        $addedIds=[];$publishedActors=[];
+        foreach($newRows as &$r){
+            $pid=(int)$r['id'];if(!isset($addedActors[$pid]))continue;
+            $p=json_decode($r['payload'],true,512,JSON_THROW_ON_ERROR);
+            $p['phase']=(int)$phaseSource['phase'];$p['spell']=(int)$phaseSource['spell'];
+            // Reuse the validated quest phase; allocate only a new spawn GUID.
+            q('INSERT INTO acore_world.creature (id,map,zoneId,areaId,spawnMask,phaseMask,position_x,position_y,position_z,orientation,spawntimesecs,Comment) VALUES (?,?,?,?,1,?,?,?,?,?,?,?)',
+              [$p['entry'],$p['map'],$p['zone'],$p['area'],$p['phase'],$p['x'],$p['y'],$p['z'],$p['orientation'],$p['respawn'],'Content Studio placement '.$pid]);
+            $guid=num($db->lastInsertId(),1,4294967295);
+            $r['guid']=$guid;$r['payload']=json_encode($p,JSON_THROW_ON_ERROR);
+            q('UPDATE placement_drafts SET guid=?,payload=? WHERE id=? AND guid IS NULL',[$guid,$r['payload'],$pid]);
+            q("UPDATE acore_world.creature_template SET AIName='SmartAI', faction=35, unit_flags=unit_flags | 770, MovementType=0 WHERE entry=?",[$p['entry']]);
+            $addedIds[]=$pid;$publishedActors[$pid]=array_replace($addedActors[$pid],['guid'=>$guid]);
+        }unset($r);
+        $newActors=csSceneActors($newRows);
+        $compiled=csSceneCompile($qid,$newScene,$newActors);
+        // Keep original publication immutable; append the precise new ownership snapshot.
+        q('INSERT INTO audit(message) VALUES (?)',['Added quest scene actors '.$qid.': '.json_encode(['actors'=>$publishedActors,'previous_templates'=>$addedTemplates],JSON_THROW_ON_ERROR)]);
+        $pending['_scene_added_published']=array_merge($old['_scene_added_published']??[],$addedIds);
+    }
     if($compiled!=$previous){
         // These scopes were locked and compared above. Preserve unassociated table rows.
         foreach(['conditions'=>'conditions','smart_scripts'=>'scripts','creature_text'=>'texts'] as $table=>$key){
@@ -778,7 +954,7 @@ function csScenePublishRevision($qid,$old,$pending){
             foreach($compiled[$key] as $r)q(insertSql($table,$r),array_values($r));
     }
     foreach($newRows as $r){
-        $pid=(int)$r['id'];if(!isset($pending['_scene_moves'][$pid]))continue;
+        $pid=(int)$r['id'];if(isset($addedActors[$pid])||!isset($pending['_scene_moves'][$pid]))continue;
         $a=$newActors[$pid];$p=json_decode($r['payload'],true,512,JSON_THROW_ON_ERROR);
         q('UPDATE acore_world.creature SET position_x=?,position_y=?,position_z=?,zoneId=?,areaId=?,orientation=? WHERE guid=? AND id=?',[$a['x'],$a['y'],$a['z'],$a['zone'],$p['area'],$p['orientation'],$a['guid'],$a['entry']]);
         q('UPDATE placement_drafts SET payload=? WHERE id=? AND guid=?',[$r['payload'],$pid,$a['guid']]);
@@ -799,7 +975,7 @@ function csScenePublishRevision($qid,$old,$pending){
             q("UPDATE acore_world.`$table` SET $set WHERE ID=?",array_merge(array_values($changed),[$qid]));
         }
     }
-    unset($pending['_scene_moves'],$pending['_pending_revision']);$pending['_scene']=$newScene;
+    unset($pending['_scene_moves'],$pending['_scene_added'],$pending['_pending_revision']);$pending['_scene']=$newScene;
     q('UPDATE drafts SET payload=? WHERE id=?',[json_encode($pending,JSON_THROW_ON_ERROR),$qid]);
 }
 
@@ -828,6 +1004,25 @@ function csSceneRetiredPhase($qid,$spell,$phase,$row){
     // retain old aura records, and Studio has no character database access.
     return $row;
 }
+function csSceneMergeActorSnapshots($original,$expected,$snapshots){
+    if(!is_array($expected)||!array_is_list($expected)||count($expected)>CS_SCENE_MAX_ACTORS)throw new Exception('Invalid published actor addition history.');
+    $remaining=[];foreach($expected as $pid){
+        $pid=num($pid,1,4294967295);
+        if(isset($remaining[$pid]))throw new Exception('Duplicate published actor history.');
+        $remaining[$pid]=true;
+    }
+    foreach($snapshots as $snapshot){
+        $templates=$snapshot['previous_templates']??[];$actors=$snapshot['actors']??[];
+        if(!is_array($templates)||!is_array($actors)||count($templates)!==count($actors)||!$actors)throw new Exception('Invalid added actor audit snapshot.');
+        foreach($actors as $pid=>$a){
+            $entry=num($a['entry']??0,900000,999999);
+            if(!isset($remaining[$pid])||isset($original['actors'][$pid])||isset($original['previous_templates'][$entry])||!isset($templates[$entry]))throw new Exception('Added actor audit does not match the published scene.');
+            unset($remaining[$pid]);$original['actors'][$pid]=$a;$original['previous_templates'][$entry]=$templates[$entry];
+        }
+    }
+    if($remaining)throw new Exception('Missing added actor audit snapshot.');
+    return $original;
+}
 function csSceneDeletionPlan($qid,$status,$old,$rows){
     if(!csSceneMeta($old)||!$rows)throw new Exception('Scene placements or metadata are missing. Review quest ownership.');
     $actors=csSceneActors($rows);
@@ -850,6 +1045,12 @@ function csSceneDeletionPlan($qid,$status,$old,$rows){
     $orig=q('SELECT message FROM audit WHERE message LIKE ? ORDER BY id DESC LIMIT 2',[$prefix.'%'])->fetchAll(PDO::FETCH_COLUMN);
     if(count($orig)!==1)throw new Exception('A unique original scene publication snapshot is required; no scene rows changed.');
     $original=json_decode(substr($orig[0],strlen($prefix)),true,512,JSON_THROW_ON_ERROR);
+    if(!empty($old['_scene_added_published'])){
+        $prefix='Added quest scene actors '.$qid.': ';
+        $snapshots=[];foreach(q('SELECT message FROM audit WHERE message LIKE ? ORDER BY id',[$prefix.'%'])->fetchAll(PDO::FETCH_COLUMN) as $message)
+            $snapshots[]=json_decode(substr($message,strlen($prefix)),true,512,JSON_THROW_ON_ERROR);
+        $original=csSceneMergeActorSnapshots($original,$old['_scene_added_published'],$snapshots);
+    }
     if(count($original['actors']??[])!==count($actors)||count($original['previous_templates']??[])!==count($actors))
         throw new Exception('Original scene actor list differs; manual review required.');
     $plan['generated']=$snapshot;$plan['original_publication']=$original;$plan['templates']=[];$plan['restore']=[];$plan['spawns']=[];
@@ -917,8 +1118,9 @@ function csSceneView($qid,$rows,$scene,$published=false,$zones=[]){
         $attempt=[];foreach(['scene_name'=>'name','scene_objective'=>'objective','leader'=>'leader','radius'=>'radius','completion_radius'=>'completion_radius'] as $key=>$field)if(is_scalar($_POST[$key]??null))$attempt[$field]=substr((string)$_POST[$key],0,240);
         $attempt['version']=($_POST['scene_mode']??'basic')==='advanced'?3:1;$attempt['mode']=$attempt['version']===3?'advanced':'basic';
         $attempt['turnin']=($_POST['scene_turnin']??'')==='1'?(int)($attempt['leader']??0):0;
+        $attempt['initial_hidden']=[];foreach($actors as $pid=>$a)if(($_POST['initial_hidden'][$pid]??'')==='1')$attempt['initial_hidden'][$pid]=1;
         $attempt['mounts']=[];foreach($actors as $pid=>$a)$attempt['mounts'][$pid]=['display'=>(int)($_POST['mount_display'][$pid]??0),'initial'=>(int)($_POST['mount_initial'][$pid]??0)];
-        $lines=[];foreach(array_slice(is_array($_POST['dialogue']??null)?$_POST['dialogue']:[],0,24,true) as $i=>$v){
+        $lines=[];foreach(array_slice(is_array($_POST['dialogue']??null)?$_POST['dialogue']:[],0,CS_SCENE_MAX_LINES,true) as $i=>$v){
             if(!is_string($v))continue;
             $lines[]=['speaker'=>(int)($_POST['speaker'][$i]??0),'delay'=>(int)($_POST['delay'][$i]??0),'channel'=>is_string($_POST['channel'][$i]??null)?$_POST['channel'][$i]:'say','text'=>substr($v,0,240),'kind'=>is_string($_POST['kind'][$i]??null)?$_POST['kind'][$i]:'talk','emote'=>(int)($_POST['gesture'][$i]??0),'destination'=>(int)($_POST['destination'][$i]??0),'partner'=>(int)($_POST['partner'][$i]??0),'point'=>['x'=>is_scalar($_POST['route_x'][$i]??null)?$_POST['route_x'][$i]:'','y'=>is_scalar($_POST['route_y'][$i]??null)?$_POST['route_y'][$i]:''],'point2'=>['x'=>is_scalar($_POST['route_x2'][$i]??null)?$_POST['route_x2'][$i]:'','y'=>is_scalar($_POST['route_y2'][$i]??null)?$_POST['route_y2'][$i]:'']];
         }
@@ -926,16 +1128,18 @@ function csSceneView($qid,$rows,$scene,$published=false,$zones=[]){
         $scene=array_replace($scene??[],$attempt);
     }
     $leader=(int)($scene['leader']??array_key_first($actors));$advanced=csSceneAdvanced($scene); ?>
-    <section class="panel scene-builder" id="scene-builder">
-      <div class="top"><div><h2>Quest Scene Director</h2><p class="muted">Conversation, mounted actors, route choreography and quest completion</p></div><?= $saved?'<span class="pill">Scene saved</span>':'' ?></div>
+    <section class="panel scene-builder" id="scene-builder" data-placement-shared="scene">
+      <div class="top"><div><h2 id="placement-scene-heading">Quest Scene Director</h2><p class="muted" id="placement-scene-subheading">Conversation, mounted actors, route choreography and quest completion</p></div><?= $saved?'<span class="pill">Scene saved</span>':'' ?></div>
       <?php if(!empty($error)&&($_POST['action']??'')==='scene_save'&&(int)($_POST['context_quest']??0)===$qid):?><p role="alert" class="error"><?=h($error)?> · Your entered timeline is retained below. Correct the problem and save again.</p><?php endif;?>
-      <?php if(isset($_SESSION['scene_notice'])):?><p role="status" class="guide"><?=h($_SESSION['scene_notice'])?></p><?php unset($_SESSION['scene_notice']);endif;?>
       <?php $seed=q('SELECT 1 FROM acore_world.spell_dbc WHERE ID=110000 AND EffectAura_1=261 AND EffectMiscValue_1=65537')->fetchColumn();if(!$seed):?><p class="guide" role="status"><strong>Publishing prerequisite missing:</strong> this realm does not have the validated phase spell 110000. Publishing will safely provision the tested seed if absent after checking the installed DBC and realm. An incompatible existing row is never replaced.</p><?php endif;?>
-      <p>Place dedicated actors on the map above, then select a stationary scene controller and design the timeline. No combat or fake kill objective is needed.</p>
-      <?php if(!$actors):?><p class="guide">Add one or more dedicated custom creature placements, then return here.</p>
+      <?php if(!$actors):?>
+        <div id="placement-pane-director" data-placement-pane="director" role="tabpanel" aria-labelledby="placement-tab-director"><p class="guide">Add one or more dedicated custom creature placements in Location &amp; Actors, then return here.</p><button type="button" data-placement-open="location">Go to Location &amp; Actors</button></div>
+        <div id="placement-pane-routes" data-placement-pane="routes" role="tabpanel" aria-labelledby="placement-tab-routes"><h3>Route Planner</h3><p>Place actors and add an Advanced Scripted Scene movement step first.</p><button type="button" data-placement-open="location">Go to Location &amp; Actors</button></div>
       <?php else:?>
-        <form method="post" id="scene-form">
-          <?php token();?><input type="hidden" name="context_quest" value="<?=h($qid)?>">
+        <form method="post" id="scene-form" data-max-steps="<?=h(CS_SCENE_MAX_LINES)?>">
+          <?php token();?><input type="hidden" name="context_quest" value="<?=h($qid)?>"><input type="hidden" name="placement_tab" id="scene-placement-tab" value="director">
+          <div id="placement-pane-director" data-placement-pane="director" role="tabpanel" aria-labelledby="placement-tab-director">
+          <p>Place dedicated actors in Location &amp; Actors, then select a stationary scene controller and design the timeline. No combat or fake kill objective is needed.</p>
           <div class="grid">
             <label>Scene mode<select id="scene-mode" name="scene_mode" <?=$published?'disabled':''?>><option value="basic" <?=$advanced?'':'selected'?>>Witness Conversation</option><option value="advanced" <?=$advanced?'selected':''?>>Advanced Scripted Scene — mounted actors &amp; routes</option></select></label>
             <?php if($published):?><input type="hidden" name="scene_mode" value="<?=$advanced?'advanced':'basic'?>"><?php endif;?>
@@ -946,10 +1150,10 @@ function csSceneView($qid,$rows,$scene,$published=false,$zones=[]){
           </div>
           <p class="muted">Recommended: start at 15 yards and finish at 25. Speech bubble visibility varies by client and chat range; distant players may miss bubbles.</p><div class="guide"><strong>Participants</strong><ul class="scene-actors"><?php foreach($actors as $pid=>$a):?><li data-scene-actor="<?=h($pid)?>" data-zone="<?=h($a['zone'])?>"><?=h($a['name'])?> <span class="muted">#<?=h($a['entry'])?></span> <span data-actor-role></span></li><?php endforeach;?></ul>
           <p class="muted" data-mode="basic">Actors must be unique, within 12 yards of the controller, in the same zone.</p>
-          <p class="muted" data-mode="advanced">Actors may start up to 50 yards from the controller, in the same zone. Place the mounted messenger away from the meeting. All actors become friendly, non-combat participants at publish time.</p></div>
+          <p class="muted" data-mode="advanced">Actors may start up to 100 yards from the controller, in the same zone. Place the mounted messenger away from the meeting. All actors become friendly, non-combat participants at publish time.</p></div>
           <div class="guide" data-mode="advanced">
-            <h3>Mounted actors &amp; quest turn-in</h3>
-            <p>Set a mount per rider. The stationary controller can remain after the others leave and serve as the quest turn-in NPC. The quest marker follows each player's quest progress; it may appear gray before the scene ends.</p>
+            <h3>Actor setup &amp; quest turn-in</h3>
+            <p>Set mounts and initial visibility per participant. The stationary controller can remain after the others leave and serve as the quest turn-in NPC. The quest marker follows each player's quest progress; it may appear gray before the scene ends.</p>
             <label><input type="checkbox" name="scene_turnin" value="1" <?=!empty($scene['turnin'])?'checked':''?> <?=$published?'disabled':''?>> Use the controller as this quest’s turn-in NPC</label>
             <?php if($published&&!empty($scene['turnin'])):?><input type="hidden" name="scene_turnin" value="1"><?php endif;?>
             <p class="muted">Selecting this option updates the quest’s Turn-in NPC. Set the double-agent reveal in Quest Studio → Storyline → Reward dialogue, and the sealed note in Rewards.</p>
@@ -961,31 +1165,16 @@ function csSceneView($qid,$rows,$scene,$published=false,$zones=[]){
                 <p class="muted">Home X <?=h(round((float)$a['x'],3))?> · Y <?=h(round((float)$a['y'],3))?></p>
                 <label>Mount appearance<select name="mount_display[<?=h($pid)?>]" data-mount-select><option value="0">None / on foot</option><?php foreach($mountCatalog as $id=>$m):?><option value="<?=h($id)?>" <?=$id===$selected?'selected':''?>><?=h($m['name'].' — Display '.$id)?></option><?php endforeach;if($selected&&!isset($mountCatalog[$selected])):?><option value="<?=h($selected)?>" selected>Unavailable display <?=h($selected)?></option><?php endif;?></select></label>
                 <label><input type="checkbox" name="mount_initial[<?=h($pid)?>]" value="1" <?=!empty($scene['mounts'][$pid]['initial'])?'checked':''?>> Starts mounted</label>
+                <label><input type="checkbox" name="initial_hidden[<?=h($pid)?>]" value="1" data-initial-hidden="<?=h($pid)?>" <?=!empty($scene['initial_hidden'][$pid])?'checked':''?>> Starts hidden until revealed</label>
                 <a data-mount-preview href="#" target="_blank" rel="noopener" hidden>Inspect mount appearance in discovery browser ↗</a>
               </div>
             <?php endforeach;?>
             </div>
+            <p class="muted">A hidden actor stays invisible at home until a Reveal actor step. Reveal before movement or dialogue; Hide actor can remove a visible participant later. The controller always remains visible. Initially hidden actors are hidden again after completion or timeout.</p>
           </div>
           <h3>Scene timeline</h3>
           <p class="muted" data-mode="basic">Delay is measured from the previous step. Movement uses an actor’s saved home; allow at least six seconds after each move. Actors return home before credit. This is timed movement, not an arrival check.</p>
-          <p class="muted" data-mode="advanced">Use world X/Y from .gps or the selected point on the map above. Z is calculated from the installed terrain. Each route leg is 2–40 yards; add intermediate route steps on dry, open terrain. The next step waits for the core's point-arrival event. Paired riders must both arrive. Depart actions hide the riders at the end of their route.</p>
-          <section class="guide cs-local-planner" id="scene-local-planner" data-mode="advanced" data-actors="<?=h(json_encode($actors,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE))?>" data-zones="<?=h(json_encode($zones,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE))?>">
-            <h3>Local scene map</h3>
-            <p class="muted">Centered on the stationary controller. Each square is 10 yards. Select a route step, then click a destination or drag its existing waypoint. Coordinates are filled below; nothing changes live until published.</p>
-            <div class="cs-local-controls">
-              <label>Route destination<select id="scene-local-target"></select></label>
-              <button type="button" id="scene-local-split" disabled>Split long leg</button>
-            </div>
-            <div class="cs-local-layout">
-              <div id="scene-local-map" class="cs-local-map"></div>
-              <div class="cs-local-details">
-                <h4>Route checks</h4>
-                <div id="scene-local-checks" role="status"></div>
-                <ul class="cs-local-key"><li><span class="cs-local-key-green"></span> Activation / completion circles</li><li><span class="cs-local-key-gold"></span> 50-yard controller boundary</li><li><span class="cs-local-key-blue"></span> Selected rider’s 40-yard reach</li><li><span class="cs-local-key-red"></span> Invalid horizontal leg</li></ul>
-                <p class="muted">Horizontal distances are estimates; the server checks actual terrain elevation, zone, and 3-D route limits when saving. Map imagery is low-resolution orientation only, not water, collision or pathfinding validation.</p>
-              </div>
-            </div>
-          </section>
+          <p class="muted" data-mode="advanced">Use world X/Y from .gps, a selected point in Location &amp; Actors, or the Route Planner. Z is calculated from the installed terrain. Each route leg is 2–40 yards; add intermediate route steps on dry, open terrain. The next step waits for the core's point-arrival event. Paired riders must both arrive. Depart actions hide the riders at the end of their route.</p>
           <div id="scene-lines" data-initial-empty="<?=isset($scene['lines'])?'0':'1'?>">
           <?php foreach($scene['lines']??[['speaker'=>$leader,'delay'=>0,'channel'=>'say','text'=>'']] as $line):?>
             <div class="scene-line">
@@ -993,7 +1182,7 @@ function csSceneView($qid,$rows,$scene,$published=false,$zones=[]){
               <div class="grid">
                 <label>Actor<select name="speaker[]" required><?php foreach($actors as $pid=>$a):?><option value="<?=h($pid)?>" <?=$pid===$line['speaker']?'selected':''?>><?=h($a['name'].' — '.$a['entry'])?></option><?php endforeach;?></select></label>
                 <label>Delay (seconds)<input name="delay[]" type="number" min="0" max="30" value="<?=h($line['delay'])?>" required></label>
-                <label>Action<select name="kind[]"><?php foreach(['talk'=>'Speak','gesture'=>'Gesture / animation','wait'=>'Wait','move'=>'Move to actor home','face'=>'Controller faces actor','mount'=>'Mount','dismount'=>'Dismount','walk'=>'Walk to waypoint','run'=>'Run to waypoint','ride'=>'Ride to waypoint','ride_pair'=>'Ride together to waypoints','depart'=>'Ride away and disappear','depart_pair'=>'Ride away together and disappear'] as $k=>$v):?><option value="<?=h($k)?>" <?=($line['kind']??'talk')===$k?'selected':''?>><?=h($v)?></option><?php endforeach;?></select></label><label data-kind="talk">Channel<select name="channel[]"><?php foreach(['say'=>'Say','yell'=>'Yell','emote'=>'Emote text'] as $val=>$label):?><option value="<?=$val?>" <?=($line['channel']??'say')===$val?'selected':''?>><?=$label?></option><?php endforeach;?></select></label>
+                <label>Action<select name="kind[]"><?php foreach(['talk'=>'Speak','gesture'=>'Gesture / animation','wait'=>'Wait','move'=>'Move to actor home','face'=>'Controller faces actor','mount'=>'Mount','dismount'=>'Dismount','reveal'=>'Reveal actor','hide'=>'Hide actor','walk'=>'Walk to waypoint','run'=>'Run to waypoint','ride'=>'Ride to waypoint','ride_pair'=>'Ride together to waypoints','depart'=>'Ride away and disappear','depart_pair'=>'Ride away together and disappear'] as $k=>$v):?><option value="<?=h($k)?>" <?=($line['kind']??'talk')===$k?'selected':''?>><?=h($v)?></option><?php endforeach;?></select></label><label data-kind="talk">Channel<select name="channel[]"><?php foreach(['say'=>'Say','yell'=>'Yell','emote'=>'Emote text'] as $val=>$label):?><option value="<?=$val?>" <?=($line['channel']??'say')===$val?'selected':''?>><?=$label?></option><?php endforeach;?></select></label>
               <label data-kind="gesture">Gesture<select name="gesture[]"><?php foreach(csSceneEmotes() as $k=>$v):?><option value="<?=h($k)?>" <?=($line['emote']??0)===$k?'selected':''?>><?=h($v)?></option><?php endforeach;?></select></label><label data-kind="move face">Destination actor<select name="destination[]"><?php foreach($actors as $pid=>$a):?><option value="<?=h($pid)?>" <?=($line['destination']??0)===$pid?'selected':''?>><?=h($a['name'])?></option><?php endforeach;?></select></label></div><label data-kind="talk">Dialogue<input name="dialogue[]" maxlength="240" value="<?=h($line['text']??'')?>"></label>
               <div class="guide" data-kind="walk run ride ride_pair depart depart_pair">
                 <div class="grid"><label>Destination world X<input name="route_x[]" type="number" step="any" value="<?=h($line['point']['x']??'')?>"></label><label>Destination world Y<input name="route_y[]" type="number" step="any" value="<?=h($line['point']['y']??'')?>"></label></div>
@@ -1010,16 +1199,38 @@ function csSceneView($qid,$rows,$scene,$published=false,$zones=[]){
           <button type="button" id="scene-add">+ Add scene step</button>
           <p role="status" class="guide" id="scene-timeline"></p>
           <div class="guide"><strong>Preview behavior</strong>
-          <ul><li>Starts when an eligible player approaches the leader within the radius and line of sight.</li><li>All actors share the quest phase; no overlapping playback. Players with the quest within range at the final event receive individual quest event credit.</li><li data-mode="basic">Five-second replay cooldown. Continuous attendance is not verified; players arriving late may receive credit.</li><li data-mode="advanced">25-second cooldown. An unfinished route times out after four minutes of active server updates, restores actors and awards no credit. A departed actor reappears at home for the next eligible playback. The turn-in actor stays at the meeting.</li><li>Shared by players in this quest phase, not a private per-player instance. Continuous attendance is not verified, and outdoor zones outside Elwynn are experimental.</li></ul>
+          <ul><li>Starts when an eligible player approaches the leader within the radius and line of sight.</li><li>All actors share the quest phase; no overlapping playback. Players with the quest within range at the final event receive individual quest event credit.</li><li data-mode="basic">Five-second replay cooldown. Continuous attendance is not verified; players arriving late may receive credit.</li><li data-mode="advanced">25-second cooldown. An unfinished route times out after four minutes of active server updates, restores actors and awards no credit. A departed actor returns home for the next eligible playback, respecting initial visibility. The turn-in actor stays at the meeting.</li><li>Shared by players in this quest phase, not a private per-player instance. Continuous attendance is not verified, and outdoor zones outside Elwynn are experimental.</li></ul>
           <p>Published scenes support timeline, route, mount, text, radius, reward and placement revisions. Publish with worldserver stopped and backups taken. Scene mode, turn-in role, actor additions/removals and scene deletion cannot change after publication.</p></div>
+          </div>
+          <div id="placement-pane-routes" data-placement-pane="routes" role="tabpanel" aria-labelledby="placement-tab-routes">
+            <p class="muted">Routes use saved actor positions. Save actor layout changes first so that route checks use the correct starting positions.</p>
+            <div class="guide" data-mode="basic"><h3>Route Planner</h3><p>Witness Conversation uses timed movement to actor homes. Advanced Scripted Scene supports waypoint routes and mounted travel.</p><button type="button" data-placement-open="director">Return to Scene Director</button></div>
+          <section class="guide cs-local-planner" id="scene-local-planner" data-mode="advanced" data-actors="<?=h(json_encode($actors,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE))?>" data-zones="<?=h(json_encode($zones,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE))?>">
+            <h3>Local scene map</h3>
+            <p class="muted">Centered on the stationary controller. Each square is 10 yards. Select a route step, then click a destination or drag its existing waypoint. Waypoints update the same timeline in Scene Director; nothing changes live until published.</p>
+            <div class="cs-local-controls">
+              <label>Route destination<select id="scene-local-target"></select></label>
+              <button type="button" id="scene-local-split" disabled>Split long leg</button>
+            </div>
+            <div class="cs-local-layout">
+              <div id="scene-local-map" class="cs-local-map"></div>
+              <div class="cs-local-details">
+                <h4>Route checks</h4>
+                <div id="scene-local-checks" role="status"></div>
+                <ul class="cs-local-key"><li><span class="cs-local-key-green"></span> Activation / completion circles</li><li><span class="cs-local-key-gold"></span> 100-yard controller boundary</li><li><span class="cs-local-key-blue"></span> Selected rider’s 40-yard reach</li><li><span class="cs-local-key-red"></span> Invalid horizontal leg</li></ul>
+                <p class="muted">Horizontal distances are estimates; the server checks actual terrain elevation, zone, and 3-D route limits when saving. Map imagery is low-resolution orientation only, not water, collision or pathfinding validation.</p>
+              </div>
+            </div>
+          </section>
+          </div>
           <label><input type="checkbox" name="actor_ack" value="1" required> <?=$published?'I confirm these edits apply to the existing conversation actors.':'I confirm these are dedicated actors and may be converted to non-combat scene participants.'?></label>
           <button name="action" value="scene_save" class="primary"><?=$published?'Save conversation changes':'Save conversation scene'?></button>
         </form>
-        <?php if($saved&&!$published):?><form method="post" class="scene-clear"><?php token();?><input type="hidden" name="context_quest" value="<?=h($qid)?>"><button name="action" value="scene_clear">Remove conversation (keep placements)</button></form><?php endif;?>
+        <?php if($saved&&!$published):?><form method="post" class="scene-clear" data-placement-director-only><?php token();?><input type="hidden" name="context_quest" value="<?=h($qid)?>"><button name="action" value="scene_clear">Remove conversation (keep placements)</button></form><?php endif;?>
       <?php endif;?>
     </section>
-    <link rel="stylesheet" href="quest-scene.css?v=3310">
-    <script src="scene-local-map.js?v=3300" defer></script>
-    <script src="quest-scene.js?v=3310" defer></script>
+    <link rel="stylesheet" href="quest-scene.css?v=3400-tabs">
+    <script src="scene-local-map.js?v=3400-visibility" defer></script>
+    <script src="quest-scene.js?v=3400-tabs-visibility" defer></script>
     <?php
 }

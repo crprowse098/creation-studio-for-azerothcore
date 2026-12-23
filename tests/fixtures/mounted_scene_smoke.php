@@ -69,4 +69,50 @@ $bad=$actors;$bad[1]['map']=1;reject(fn()=>csSceneNormalize($scene,$bad));
 $bad=$actors;$bad[1]['guid']=0;reject(fn()=>csSceneCompile($qid,$s,$bad));
 $r=['quest_template'=>['RewardMoney'=>10],'quest_template_addon'=>['SpecialFlags'=>0]];
 $r=csSceneQuestRows($r,$d);check($r['quest_template_addon']['SpecialFlags']===2&&$r['quest_template']['RewardMoney']===10,'native event, ordinary rewards retained');
-echo "Mounted scene compiler smoke test passed.\n";
+// A 90-yard mounted arrival requires three legs and a reveal cue. The old
+// scene's normalized data and compiled default visibility must stay unchanged.
+check(!isset($s['initial_hidden'])&&!isset($s['expanded_scene']),'legacy payload unaffected');
+check(!selectRows($rows,fn($r)=>str_contains($r['comment'],'initial hide actor')),'legacy actors remain visible');
+$farActors=$actors;$farActors[2]['x']=-90.0;
+$staged=$scene;$staged['initial_hidden']=[2=>1];
+array_splice($staged['lines'],2,1,[
+    ['speaker'=>2,'delay'=>1,'kind'=>'reveal'],
+    ['speaker'=>2,'delay'=>1,'kind'=>'ride','point'=>point(-60,0)],
+    ['speaker'=>2,'delay'=>1,'kind'=>'ride','point'=>point(-30,0)],
+    ['speaker'=>2,'delay'=>1,'kind'=>'ride','point'=>point(0,3)]
+]);
+array_splice($staged['lines'],8,0,[['speaker'=>2,'delay'=>1,'kind'=>'hide'],['speaker'=>2,'delay'=>1,'kind'=>'reveal']]);
+$stage=csSceneNormalize($staged,$farActors);
+check($stage['initial_hidden']===[2=>1]&&$stage['expanded_scene']===1,'hidden and wider scenes marked for safe rollback');
+check(csSceneNormalize($stage,$farActors)===$stage,'staged scene roundtrip');
+$stageCompiled=csSceneCompile($qid,$stage,$farActors);
+$sr=$stageCompiled['scripts'];
+$find=fn($label)=>selectRows($sr,fn($r)=>$r['comment']==="Creation Studio scene quest $qid ".$label);
+$spawnHide=$find('initial hide actor');
+check(count($spawnHide)===1&&$spawnHide[0]['entryorguid']===900002&&$spawnHide[0]['action_type']===47&&$spawnHide[0]['action_param1']===0,'staged rider hidden on spawn');
+$reveal=$find('reveal actor');check(count($reveal)===2,'explicit reveal cues compiled');
+foreach($reveal as $r)check($r['action_type']===47&&$r['action_param1']===1&&$r['target_type']===10&&$r['target_param1']===5002,'only designated actor revealed');
+$hide=$find('hide actor');check(count($hide)===1&&$hide[0]['target_param1']===5002&&$hide[0]['action_param1']===0,'explicit hide cue compiled');
+check(count($find('hide staged actor after completion'))===1,'staged actor hidden after credit');
+check(!selectRows($find('reset reveal actor'),fn($r)=>$r['target_param1']===5002),'reset and timeout do not reveal staged rider');
+check(count(selectRows($sr,fn($r)=>$r['action_type']===15))===1,'one credit event only');
+check(count(selectRows($sr,fn($r)=>$r['event_type']===77))===4,'arrival barriers preserved across all route groups');
+$bad=$staged;$bad['initial_hidden'][3]=1;reject(fn()=>csSceneNormalize($bad,$farActors));
+$bad=$staged;array_splice($bad['lines'],2,1);reject(fn()=>csSceneNormalize($bad,$farActors));
+$bad=$staged;$bad['lines'][2]['speaker']=3;reject(fn()=>csSceneNormalize($bad,$farActors));
+$bad=$staged;$bad['lines'][3]['point']=point(-101,0);reject(fn()=>csSceneNormalize($bad,$farActors));
+$bad=$staged;$bad['lines'][3]['point']=point(-49,0);reject(fn()=>csSceneNormalize($bad,$farActors));
+$bad=$farActors;$bad[2]['x']=-101.0;reject(fn()=>csSceneNormalize($staged,$bad));
+$bad=$scene;$bad['initial_hidden'][1]=1;reject(fn()=>csSceneNormalize($bad,$actors));
+$bad=$scene;$bad['initial_hidden'][2]=1;reject(fn()=>csSceneNormalize($bad,$actors));
+$wideOnly=$scene;$wideActors=$actors;$wideActors[2]['x']=-90;
+array_splice($wideOnly['lines'],2,1,[
+    ['speaker'=>2,'delay'=>1,'kind'=>'ride','point'=>point(-60,0)],
+    ['speaker'=>2,'delay'=>1,'kind'=>'ride','point'=>point(-30,0)],
+    ['speaker'=>2,'delay'=>1,'kind'=>'ride','point'=>point(0,3)]
+]);
+$wide=csSceneNormalize($wideOnly,$wideActors);
+check($wide['expanded_scene']===1&&!isset($wide['initial_hidden']),'wider geometry marked independently');
+check(csSceneAdvancedPoint(point(100,0),$farActors[3])['x']===100.0,'100-yard boundary accepted');
+reject(fn()=>csSceneAdvancedPoint(point(101,0),$farActors[3]));
+echo "Mounted scene compiler smoke test passed (including visibility and extended range).\n";

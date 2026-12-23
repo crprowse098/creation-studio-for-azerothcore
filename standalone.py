@@ -206,9 +206,13 @@ def install(cfg,log):
     validate_artwork(BASE/'public')
     for page in (BASE/'public').glob('*.php'): run(['php','-l',str(page)],stdout=subprocess.DEVNULL)
     run(['php',str(BASE.parent/'tests/fixtures/mounted_scene_smoke.php')])
+    run(['php',str(BASE.parent/'tests/fixtures/timeline_48.php')])
     run(['php',str(BASE.parent/'tests/fixtures/scene_deletion_smoke.php')])
+    run(['php',str(BASE.parent/'tests/fixtures/scene_actor_addition_smoke.php')])
+    run(['php',str(BASE.parent/'tests/fixtures/quest_packages_smoke.php')])
     run(['php',str(BASE.parent/'tests/fixtures/dashboard_tabs.php')])
     run(['php',str(BASE.parent/'tests/fixtures/item_creator_layout.php')])
+    run(['php',str(BASE.parent/'tests/fixtures/actor_placement_smoke.php')])
     log('Mounted scene compiler and interface preflight passed.')
     if maps:
         runtime=required_node()

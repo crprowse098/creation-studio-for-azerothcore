@@ -49,7 +49,7 @@ class El{
 }
 const el=(tag,attrs={},value='')=>new El(tag,attrs,value);
 const selection=(name,selected,opts)=>{const n=el('select',{name},selected);for(const o of opts){const opt=el('option',{},o);opt.textContent=o;n.append(opt);}return n};
-const kinds=['talk','gesture','wait','move','face','mount','dismount','walk','run','ride','ride_pair','depart','depart_pair'];
+const kinds=['talk','gesture','wait','move','face','mount','dismount','reveal','hide','walk','run','ride','ride_pair','depart','depart_pair'];
 const fieldNames=['speaker','delay','kind','channel','gesture','destination','dialogue','route_x','route_y','partner','route_x2','route_y2'];
 function row(kind,speaker,delay,dialogue=''){
  const r=el('div',{class:'scene-line'}),head=el('div',{class:'scene-line-head'});
@@ -66,7 +66,7 @@ function row(kind,speaker,delay,dialogue=''){
  return r;
 }
 function fixture(initialEmpty=false,withMap=false){
- const root=el('form',{id:'scene-form'}),lines=el('div',{id:'scene-lines','data-initial-empty':initialEmpty?'1':'0'}),add=el('button',{id:'scene-add'});
+ const root=el('form',{id:'scene-form','data-max-steps':'48'}),lines=el('div',{id:'scene-lines','data-initial-empty':initialEmpty?'1':'0'}),add=el('button',{id:'scene-add'});
  lines.append(row('talk','5','0',initialEmpty?'':'First'));if(!initialEmpty)lines.append(row('talk','6','4','Second'));
  const leader=selection('leader','6',['5','6','7']);leader.id='scene-leader';
  const mode=selection('scene_mode','advanced',['basic','advanced']);mode.id='scene-mode';
@@ -84,7 +84,7 @@ function fixture(initialEmpty=false,withMap=false){
  const code=fs.readFileSync(path.join(__dirname,'../../source/public/quest-scene.js'),'utf8');
  vm.runInNewContext(code,{document,window,CustomEvent:class{},Option:class extends El{constructor(label,value){super('option',{},value);this.textContent=label}}});
  const editor=document.getElementById('scene-step-editor'),summary=document.getElementById('scene-summary');
- return {lines,editor,summary,add,root,mapState:()=>mapState,choose:p=>mapCallbacks.choose(p),select:key=>mapCallbacks.select(key),field:name=>editor.querySelector('[data-scene-field="'+name+'"]'),posted:name=>lines.children.map(r=>r.querySelector('[name="'+name+'[]"]').value),click:(r,name)=>r.querySelectorAll('button').find(b=>b.textContent===name).click()};
+ return {lines,editor,summary,add,root,mode,mapState:()=>mapState,choose:p=>mapCallbacks.choose(p),select:key=>mapCallbacks.select(key),field:name=>editor.querySelector('[data-scene-field="'+name+'"]'),posted:name=>lines.children.map(r=>r.querySelector('[name="'+name+'[]"]').value),click:(r,name)=>r.querySelectorAll('button').find(b=>b.textContent===name).click()};
 }
 const f=fixture();
 assert.equal(f.lines.hidden,true);assert.equal(f.summary.children.length,2);
@@ -113,3 +113,41 @@ route.click(route.summary.children[2],'Edit');route.select(route.mapState().rout
 assert.equal(route.posted('route_y2')[2],'10.0000');route.add.click();
 assert.equal(route.posted('route_y2')[2],'12.0000');assert.equal(route.posted('route_y')[2],'5.0000');
 console.log('Compact timeline state, paired waypoint editing and POST contract passed.');
+
+const capacity=fixture(true);
+for(let i=0;i<48;i++){
+  assert.equal(capacity.add.disabled,false,'append step '+(i+1));
+  capacity.field('dialogue').value='Step '+(i+1);
+  capacity.add.click();
+}
+assert.equal(capacity.lines.children.length,48);
+assert.equal(capacity.add.disabled,true,'prevent step 49');
+capacity.click(capacity.summary.children[47],'Edit');
+assert.equal(capacity.add.disabled,false,'edit at capacity');
+capacity.field('dialogue').value='Updated final step';
+capacity.add.click();
+assert.equal(capacity.posted('dialogue')[47],'Updated final step');
+assert.equal(capacity.add.disabled,true);
+capacity.click(capacity.summary.children[47],'Remove');
+assert.equal(capacity.add.disabled,false,'allow additions after removing a step');
+capacity.field('dialogue').value='Restored final step';
+capacity.add.click();
+assert.equal(capacity.lines.children.length,48);
+assert.equal(capacity.root.dispatch('submit').prevented,false);
+console.log('48-step capacity, editing, removing and saving passed.');
+
+const vis=fixture();
+const checkbox=el('input',{'data-initial-hidden':'5',name:'initial_hidden[5]'},'1');
+checkbox.checked=true;vis.root.append(checkbox);vis.root.dispatch('change',checkbox);
+assert.equal(vis.root.dispatch('submit').prevented,true,'hidden actor cannot speak before reveal');
+vis.field('kind').value='reveal';vis.field('speaker').value='5';vis.field('delay').value='1';
+vis.root.dispatch('input');vis.add.click(); // the invalid-submit editor is still editing the first step
+assert.equal(vis.posted('kind')[0],'reveal');
+vis.field('speaker').value='5';vis.field('dialogue').value='I have arrived';vis.root.dispatch('input');vis.add.click();
+assert.equal(vis.posted('dialogue').at(-1),'I have arrived');
+assert.equal(vis.root.dispatch('submit').prevented,false);
+vis.field('kind').value='hide';vis.field('speaker').value='5';vis.root.dispatch('input');vis.add.click();
+assert.equal(vis.posted('kind').at(-1),'hide');
+vis.field('speaker').value='5';vis.field('dialogue').value='Invisible dialogue';vis.root.dispatch('input');vis.add.click();
+assert.equal(vis.root.dispatch('submit').prevented,true);
+console.log('Advanced visibility state and hidden dialogue guard passed.');

@@ -15,7 +15,7 @@ DROP TABLE IF EXISTS `audit`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `audit` (
   `id` bigint NOT NULL AUTO_INCREMENT,
-  `message` text NOT NULL,
+  `message` mediumtext NOT NULL,
   `created` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=39 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

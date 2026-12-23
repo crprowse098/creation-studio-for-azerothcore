@@ -67,3 +67,16 @@
 .scene-step-controls button:last-child {color:#f0a4a4}
 .scene-step-card p.cs-local-route-error {margin:6px 0;font-size:.9em}
 @media(max-width:680px){.scene-step-time{margin-left:0}.scene-step-editor{padding:12px}}
+
+/* One workspace, four client-side tabs; never remove or disable form fields. */
+#placement-workspace{min-width:0}
+#placement-workspace [data-placement-pane][hidden],
+#placement-workspace [data-placement-shared][hidden],
+#placement-workspace [data-placement-director-only][hidden],
+#placement-tabs[hidden]{display:none!important}
+.placement-nav{display:flex;flex-wrap:wrap;gap:8px;padding:12px;margin:0 0 12px}
+.placement-nav button{flex:1 1 180px;min-height:44px;background:#121d2b;border:1px solid #42536a;border-radius:7px;color:#dce5ef;font-weight:600}
+.placement-nav button.active,.placement-nav button[aria-selected=true]{border-color:#e2b765;color:#e2b765;background:#2d3947}
+.placement-nav button:focus-visible{outline:2px solid #e2b765;outline-offset:2px}
+.placement-save-note{margin:0 0 16px}
+#placement-pane-routes .cs-local-planner{margin-top:12px}

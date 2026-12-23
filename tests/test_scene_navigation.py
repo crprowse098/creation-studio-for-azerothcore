@@ -12,7 +12,7 @@ class SceneNavigation(unittest.TestCase):
     def test_quest_placement_opens_quest_studio(self):
         s = SOURCE.read_text()
         self.assertIn("$questPlacement = $view==='placement' && !empty($_GET['quest']);", s)
-        self.assertIn("in_array($view,['dashboard','editor','chains','delete']) || $questPlacement", s)
+        self.assertIn("in_array($view,['dashboard','editor','chains','delete','packages']) || $questPlacement", s)
         self.assertIn("['Quest Dashboard','?view=dashboard',$view==='dashboard' || $questPlacement]", s)
         self.assertIn("in_array($view,['creatures','bosses','placement','items']) && !$questPlacement", s)
         route = s.split("<?php elseif($view==='placement'):", 1)[1].split("psView();", 1)[0]

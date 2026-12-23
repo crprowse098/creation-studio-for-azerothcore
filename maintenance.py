@@ -3,7 +3,8 @@ import publishing
 from release import LOCAL_SCENE_MAP_VERSIONS, MOUNTED_SCENE_VERSIONS, DISCOVERY_VERSIONS, SCENE_VERSIONS, OBJECT_VERSIONS
 import creature_ability_index
 import viewer_refresh
-"""Local public application refresh; journaled rollback, no game or schema writes."""
+import studio_schema
+"""Local public application refresh; journaled rollback and additive Studio audit capacity migration. No game-schema writes."""
 import os, json, shutil, tempfile, datetime, socket, grp, subprocess
 from pathlib import Path
 import installation_identity as i
@@ -66,7 +67,7 @@ def rollback(j):
     health(j['old']['profile'])
     if stage.exists(): shutil.rmtree(stage)
     JOURNAL.unlink()
-    return {'message':'Previous application restored. Backup: '+str(backup)}
+    return {'message':'Previous application restored. Any completed audit column expansion is retained. Backup: '+str(backup)}
 
 # Legacy backups have no signed manifest. Restrict rollback to the known
 # schema-preserving RC11 lineage and compare all bundled application files.
@@ -78,6 +79,7 @@ LEGAL_PUBLIC_FILES=frozenset(('about.html','LICENSE.txt','NOTICE.txt','THIRD-PAR
 DISCOVERY_PUBLIC_FILES=frozenset(('creature-discovery.php','creature-discovery.css'))
 OBJECT_PUBLIC_FILES=frozenset(('gameobject-studio.php','gameobject-studio.js','quest-planner.php','quest-planner.js','quest-planner.css','chain-designer.js'))
 SCENE_PUBLIC_FILES=frozenset(('quest-scene.php','quest-scene.css','quest-scene.js'))
+ACTOR_LAYOUT_PUBLIC_FILES=frozenset(('actor-placement.php','actor-placement.js','actor-placement.css'))
 LOCAL_SCENE_MAP_PUBLIC_FILES=frozenset(('scene-local-map.js',))
 
 def backup_public_sources(public, version=None):
@@ -87,6 +89,10 @@ def backup_public_sources(public, version=None):
     index=public/'index.php'
     legacy=index.is_file() and 'href="about.html"' not in index.read_text() and not any((public/n).exists() for n in LEGAL_PUBLIC_FILES)
     for p in (s.BASE/'public').iterdir():
+        if version in ROLLBACK_VERSIONS and version!=i.VERSION and p.name=='quest-packages.php':
+            continue
+        if version in ROLLBACK_VERSIONS and version not in ('3.4.0',i.VERSION) and p.name in ACTOR_LAYOUT_PUBLIC_FILES:
+            continue
         if version in ROLLBACK_VERSIONS and version not in LOCAL_SCENE_MAP_VERSIONS and p.name in LOCAL_SCENE_MAP_PUBLIC_FILES:
             continue
         if version in ROLLBACK_VERSIONS and version not in OBJECT_VERSIONS and p.name in OBJECT_PUBLIC_FILES:
@@ -181,15 +187,24 @@ def maintain(cfg):
     if profile=='complete' and not all((dest/'public'/n/'index.html').is_file() for n in ('viewer','item-viewer')): raise ValueError('Viewer repair not supported in R8')
     if op in ('UPGRADE','REPAIR'):
         s.run(['php',str(s.BASE.parent/'tests/fixtures/mounted_scene_smoke.php')])
+        s.run(['php',str(s.BASE.parent/'tests/fixtures/timeline_48.php')])
         s.run(['php',str(s.BASE.parent/'tests/fixtures/scene_deletion_smoke.php')])
+        s.run(['php',str(s.BASE.parent/'tests/fixtures/scene_actor_addition_smoke.php')])
+        s.run(['php',str(s.BASE.parent/'tests/fixtures/quest_packages_smoke.php')])
         s.run(['php',str(s.BASE.parent/'tests/fixtures/dashboard_tabs.php')])
         s.run(['php',str(s.BASE.parent/'tests/fixtures/item_creator_layout.php')])
+        s.run(['php',str(s.BASE.parent/'tests/fixtures/actor_placement_smoke.php')])
+        for page in (s.BASE/'public').glob('*.php'): s.run(['php','-l',str(page)],stdout=subprocess.DEVNULL)
     selected=None
     if op=='ROLLBACK':
         name=cfg.get('backup_id')
         if not isinstance(name,str) or Path(name).name!=name: raise ValueError('Invalid backup identifier')
         selected=BACKUP_ROOT/name
         target_meta=validate_backup(selected,meta,binding)
+        studio_schema.verify_rollback_timeline(meta,selected/'public')
+        studio_schema.verify_rollback_scene_features(meta,selected/'public')
+        studio_schema.verify_rollback_actor_additions(meta,selected/'public')
+        studio_schema.verify_rollback_packages(meta,selected/'public')
     backup=Path(tempfile.mkdtemp(prefix='creationstudio-maintenance-',dir='/root'))
     with (backup/'studio.sql').open('xb') as f:
         s.run(['mysqldump','--protocol=SOCKET','-u','root','--single-transaction','--no-tablespaces','--databases',db],stdout=f); f.flush(); os.fsync(f.fileno())
@@ -197,7 +212,7 @@ def maintain(cfg):
     if not (backup/'studio.sql').stat().st_size: raise ValueError('Empty backup')
     for name in ('config.php','realm-binding.json','installation-identity.json'): shutil.copy2(dest/name,backup/name)
     shutil.copytree(dest/'public',backup/'public')
-    if selected and schema_signature(selected/'studio.sql')!=schema_signature(backup/'studio.sql'): raise ValueError('Backup schema differs from current Studio schema; rollback refused')
+    if selected and not studio_schema.rollback_schema_compatible(schema_signature(selected/'studio.sql'),schema_signature(backup/'studio.sql')): raise ValueError('Backup schema differs from current Studio schema; rollback refused')
     stage=dest/'public.stage-r8'; old=dest/'public.previous-r8'; public=dest/'public'
     j={'backup':str(backup),'old':meta}; atomic(JOURNAL,j)
     try:
@@ -206,6 +221,7 @@ def maintain(cfg):
             shutil.copytree(public,stage)
             for name,p in backup_public_sources(selected/'public',target_meta['version']): shutil.copy2(p,stage/name)
             if profile=='complete': viewer_refresh.restore_bundles(selected/'public',stage)
+            if target_meta['version']!=i.VERSION: (stage/'quest-packages.php').unlink(missing_ok=True)
             if target_meta['version'] not in LOCAL_SCENE_MAP_VERSIONS:
                 for name in LOCAL_SCENE_MAP_PUBLIC_FILES: (stage/name).unlink(missing_ok=True)
             if target_meta['version'] not in OBJECT_VERSIONS:
@@ -222,6 +238,9 @@ def maintain(cfg):
         target=dict(meta,version=target_meta['version'] if selected else i.VERSION,ai_revision=target_meta.get('ai_revision') if selected else 2,loot_revision=target_meta.get('loot_revision') if selected else 1)
         if target['ai_revision'] is None: target.pop('ai_revision')
         if target['loot_revision'] is None: target.pop('loot_revision')
+        # The full Studio backup and journal are already durable. Widen only,
+        # never narrow the audit column even if application activation rolls back.
+        if not selected: studio_schema.ensure_audit_capacity(meta)
         publishing.apply(target)
         s.run(['apache2ctl','configtest']); public.rename(old); stage.rename(public)
         s.run(['systemctl','reload','apache2']); health(profile)
@@ -230,7 +249,7 @@ def maintain(cfg):
         try: rollback(j)
         except Exception as recovery_exc:
             raise ValueError(f'Maintenance failed: {exc}; rollback failed: {recovery_exc}; preserve journal. Backup: {backup}') from recovery_exc
-        raise ValueError(f'Maintenance failed: {exc}; previous application restored. Backup: {backup}') from exc
+        raise ValueError(f'Maintenance failed: {exc}; previous application restored. Any completed audit column expansion is retained. Backup: {backup}') from exc
     # Commit before deleting the redundant previous tree. Backup remains protected.
     JOURNAL.unlink()
     shutil.rmtree(old)

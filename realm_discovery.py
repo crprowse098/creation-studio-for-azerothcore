@@ -3,9 +3,9 @@
 import os, re, subprocess, socket
 from pathlib import Path
 
-def sql(query):
+def sql(query, *, timeout=20):
     env=dict(os.environ); env.pop('MYSQL_PWD',None)
-    return subprocess.run(['mysql','--protocol=SOCKET','-u','root','-NB'],input=query,text=True,capture_output=True,check=True,timeout=20,env=env).stdout.strip()
+    return subprocess.run(['mysql','--protocol=SOCKET','-u','root','-NB'],input=query,text=True,capture_output=True,check=True,timeout=timeout,env=env).stdout.strip()
 
 def ident(s):
     if not re.fullmatch(r'[A-Za-z0-9_]{1,48}',s): raise ValueError('Unsupported database identifier')

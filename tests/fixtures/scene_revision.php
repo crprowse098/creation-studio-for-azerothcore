@@ -6,6 +6,14 @@ function managedCreature($entry){return $entry>=900000&&$entry<=999999;}
 function wbOwned($entry){return false;}
 function creatureQuestRefs($entry){return $GLOBALS['deletion_refs']??[];}
 function revRead($kind,$entry){return null;}
+function csAiRead($entry){return [];}
+function csLootRead($entry){return [];}
+function cdColumns(){return [];}
+function cdEvidence($entry,$cols){return [];}
+function cdSpawnWhere($cols){return '1=1';}
+function wbAiGuard($entry,$guid,$old,$lock=true){}
+class SceneRevisionDB{public int $last=5300683;function lastInsertId(){return (string)$this->last;}}
+
 function csEncounters($id){global $placements;check($id===900000,'quest ID');return $placements;}
 function psManifest(){return [12=>['map_id'=>0,'x1'=>-1000,'x2'=>1000,'y1'=>-1000,'y2'=>1000]];}
 function psHeight($map,$x,$y){return ['height'=>15+$x/1000,'terrain_area'=>87,'holes_validated'=>true];}
@@ -23,12 +31,18 @@ class Result {
 }
 function q($sql,$args=[]){
     global $world,$columns,$placements,$writes,$draft,$foreign,$foreignQuest,$validNpcs,$validItems,$npcFlags;
-    if(str_starts_with($sql,'SELECT message FROM audit WHERE message LIKE'))return new Result(isset($GLOBALS['deletion_audit'])?[['message'=>$GLOBALS['deletion_audit']]]:[]);
+    if(str_starts_with($sql,'SELECT message FROM audit WHERE message LIKE')){
+        if(str_starts_with($args[0],'Added quest scene actors '))return new Result(array_map(fn($msg)=>['message'=>$msg],$GLOBALS['addition_audit']??[]));
+        return new Result(isset($GLOBALS['deletion_audit'])?[['message'=>$GLOBALS['deletion_audit']]]:[]);
+    }
+    if(str_starts_with($sql,'SELECT 1 FROM acore_world.creature_template t WHERE'))return new Result([[1]]);
+    if(str_starts_with($sql,'SELECT 1 FROM placement_drafts WHERE'))return new Result();
+
     if(str_starts_with($sql,'SELECT id FROM placement_drafts WHERE'))return new Result(array_values(array_map(fn($p)=>['id'=>$p['id']],array_filter($placements,fn($p)=>json_decode($p['payload'],true)['entry']===$args[0]))));
     if(str_starts_with($sql,'SELECT * FROM acore_world.creature WHERE guid=? AND id=?'))return new Result(array_values(array_filter($world['creature'],fn($r)=>$r['guid']===$args[0]&&$r['id']===$args[1])));
     if(str_starts_with($sql,'SELECT 1 FROM acore_world.')&&str_contains($sql,'LIMIT 1'))return new Result();
     if(str_starts_with($sql,'SELECT TABLE_NAME,COLUMN_NAME FROM information_schema.COLUMNS'))return new Result($columns);
-    if(str_contains($sql,'FROM placement_drafts p JOIN drafts d'))return new Result(in_array($args[0],[900001,900002,900003],true)?[['id'=>900000,'status'=>'published']]:[]);
+    if(str_contains($sql,'FROM placement_drafts p JOIN drafts d'))return new Result(in_array($args[0],[900001,900002,900003,900004],true)?[['id'=>900000,'status'=>'published']]:[]);
     if(preg_match('/^SELECT 1 FROM acore_world.`(\w+)` WHERE `(\w+)`=\?$/',$sql,$m)){
         $found=match($m[1]){
             'creature_template'=>isset($world['templates'][$args[0]])||in_array($args[0],$validNpcs,true),
@@ -198,4 +212,43 @@ csSceneApplyDeletion(900000,$plan);
 check(count(array_filter($writes,fn($r)=>str_starts_with($r[0],'DELETE FROM acore_world.creature WHERE guid=')))===3,'three exact spawn removals');
 check(count(array_filter($writes,fn($r)=>str_starts_with($r[0],'UPDATE acore_world.creature_template SET AIName=')))===3,'three actor releases');
 check(!array_filter($writes,fn($r)=>str_contains($r[0],'spell_dbc')||str_contains($r[0],'DELETE FROM acore_world.creature_template')),'unsafe phase or template removal');
+// Add an actor to the original published scene; the new ID must not replace
+// a live GUID or phase. No new phase rows can be provisioned by a revision.
+$db=new SceneRevisionDB();
+$newEntry=900004;$newPid=4;$newGuid=5300683;
+$newTemplate=array_replace($originalTemplates[900001],['entry'=>$newEntry]);
+$world['templates'][$newEntry]=$newTemplate;
+$pos=csSceneTerrainPoint(12,0,108.0,200.0);
+$newPlacement=['entry'=>$newEntry,'quest'=>900000,'zone'=>12,'map'=>0,'orientation'=>0,'respawn'=>60]+$pos;
+$placements[]=['id'=>$newPid,'guid'=>null,'payload'=>json_encode($newPlacement)];
+$pending=$old;$pending['_scene_added']=[$newPid];
+$pending['_scene']['lines'][]=['speaker'=>$newPid,'delay'=>2,'channel'=>'say','text'=>'The new actor has arrived.'];
+$writes=[];$_POST=['offline'=>'1','progress_ack'=>'1'];
+csScenePublishRevision(900000,$old,$pending);
+check($draft['_scene_added_published']===[$newPid]&&!isset($draft['_scene_added']),'New actor metadata persisted');
+$spawnWrites=array_values(array_filter($writes,fn($r)=>str_starts_with($r[0],'INSERT INTO acore_world.creature (')));
+check(count($spawnWrites)===1&&$spawnWrites[0][1][0]===$newEntry&&$spawnWrites[0][1][4]===131072,'New spawn reserved original phase');
+check(!array_filter($writes,fn($r)=>str_contains($r[0],'spell_dbc')||str_contains($r[0],'spell_area')||str_starts_with($r[0],'UPDATE acore_world.creature SET')),'Actor addition changed phase or existing coordinates');
+$assign=array_values(array_filter($writes,fn($r)=>str_starts_with($r[0],'UPDATE placement_drafts SET guid=')));
+check(count($assign)===1&&$assign[0][1][0]===$newGuid&&$assign[0][1][2]===$newPid,'GUID assigned only to new actor');
+$addedAudit=array_values(array_filter($writes,fn($r)=>str_starts_with($r[0],'INSERT INTO audit')&&str_starts_with($r[1][0],'Added quest scene actors 900000: ')));
+check(count($addedAudit)===1,'Append-only actor snapshot');
+$addedSnapshot=json_decode(substr($addedAudit[0][1][0],strlen('Added quest scene actors 900000: ')),true,512,JSON_THROW_ON_ERROR);
+check($addedSnapshot['previous_templates'][$newEntry]===$newTemplate&&$addedSnapshot['actors'][$newPid]['guid']===$newGuid,'Original template and newly allocated GUID retained');
+$scriptWrites=array_values(array_filter($writes,fn($r)=>str_starts_with($r[0],'INSERT INTO `acore_world`.`smart_scripts`')));
+check((bool)array_filter($scriptWrites,fn($r)=>in_array($newGuid,$r[1],true)),'New actor dialogue targets its allocated GUID');
+// Replay what was recorded by the mock, then verify deletion restores the
+// original three templates plus the newly added one.
+$placements[3]['guid']=$newGuid;$placements[3]['payload']=$assign[0][1][1];
+$liveActors=csSceneActors($placements);$publishedScene=$draft;
+$world['templates'][$newEntry]=array_replace($newTemplate,['AIName'=>'SmartAI','faction'=>35,'unit_flags'=>770,'MovementType'=>0]);
+$world['creature'][]=['guid'=>$newGuid,'id'=>$newEntry,'map'=>0,'phaseMask'=>131072,'position_x'=>$pos['x'],'position_y'=>$pos['y'],'position_z'=>$pos['z'],'orientation'=>0,'Comment'=>'Content Studio placement '.$newPid];
+$compiled=csSceneCompile(900000,$draft['_scene'],$liveActors);
+$world['smart_scripts']=$compiled['scripts'];$world['creature_text']=$compiled['texts'];$world['conditions']=$compiled['conditions'];
+$GLOBALS['addition_audit']=[$addedAudit[0][1][0]];
+$writes=[];$plan=csSceneDeletionPlan(900000,'published',$publishedScene,$placements);
+check(count($plan['restore'])===4&&!$writes,'All four actors must restore on deletion');
+check($plan['restore'][$newEntry]===['AIName'=>'','faction'=>14,'unit_flags'=>0,'MovementType'=>0,'npcflag'=>0],'Added template restored accurately');
+csSceneApplyDeletion(900000,$plan);
+check(count(array_filter($writes,fn($r)=>str_starts_with($r[0],'DELETE FROM acore_world.creature WHERE guid=')))===4,'Four exact spawn removals');
 echo "ok";

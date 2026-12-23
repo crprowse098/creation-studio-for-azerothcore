@@ -1,0 +1,8 @@
+/* Creation Studio actor layout */
+.al-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:1rem 0}
+.al-toolbar label{min-width:140px}.al-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:start}
+.al-svg{display:block;width:100%;height:auto;max-width:720px;aspect-ratio:1;border:1px solid #445465;border-radius:8px;overflow:hidden;touch-action:none}
+.al-name{font-size:12px;font-weight:600;stroke:#13202b;stroke-width:3px;paint-order:stroke;user-select:none}.al-dot{cursor:grab}.al-turn{cursor:crosshair}
+.al-actors{display:flex;flex-direction:column;gap:4px;margin:10px 0}.al-actors button{text-align:left;padding:7px}.al-actors .al-active{background:#394653;border-color:#e2b765}
+.al-details .grid{gap:8px}.al-details textarea{resize:vertical;width:100%}#al-warnings{color:#eab778;margin:8px 0}#al-status{overflow-wrap:anywhere}#al-cursor{font-variant-numeric:tabular-nums}#al-save{margin-top:12px}
+@media(max-width:1050px){.al-layout{grid-template-columns:minmax(0,1fr)}}

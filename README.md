@@ -1,14 +1,14 @@
 # Creation Studio for AzerothCore
 
-![Creation Studio logo banner](installer/header.webp?v=3.3.2)
+![Creation Studio logo banner](installer/header.webp?v=3.5.0)
 
-**Community Edition · v3.3.2**
+**Community Edition · v3.5.0**
 
 
 [![Build Status](https://github.com/crprowse098/creation-studio-for-azerothcore/actions/workflows/creation-studio-ci.yml/badge.svg?branch=main)](https://github.com/crprowse098/creation-studio-for-azerothcore/actions)
 [![License: GPLv3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/Platform-Debian%2013-red)
-[![Release](https://img.shields.io/badge/Release-v3.3.2-gold)](https://github.com/crprowse098/creation-studio-for-azerothcore/releases/latest)
+[![Release](https://img.shields.io/badge/Release-v3.5.0-gold)](https://github.com/crprowse098/creation-studio-for-azerothcore/releases/latest)
 
 [![Download Latest Release](https://img.shields.io/badge/Download-Latest%20Release-success?style=for-the-badge&logo=github)](https://github.com/crprowse098/creation-studio-for-azerothcore/releases/latest)
 
@@ -20,6 +20,7 @@ https://github.com/user-attachments/assets/79078ec3-3def-4329-b018-7df71c60a533
 ## Features
 
 - **Quest Studio** — create, edit, manage and publish quests.
+- **Quest Package Manager** — export quests and connected chains with supported custom dependencies, review ID remapping, import drafts and stage revisions, or make independent copies.
 - **Creature & Item Studio** — create and manage custom creatures and items, with custom combat AI and loot.
 - **World Boss Studio** — configure appearances, combat attributes, SmartAI abilities, original dialogue, summons, loot, placement and schedules.
 - **Reference Browser** — inspect game data, discover linked creature abilities and explore spawn locations.
@@ -28,6 +29,28 @@ https://github.com/user-attachments/assets/79078ec3-3def-4329-b018-7df71c60a533
 - **Creature Spawn Explorer** — discover creatures by zone, examine spawn density, possible loot and entry IDs, and plan quest encounters.
 - **3D previews and terrain** — use the Complete profile with your own unmodified client archives.
 - **Realm-aware publishing and maintenance** — select a verified realm, preserve installation identity, and use the existing backup, recovery and publishing safeguards.
+
+### Quest Package Manager (3.5.0)
+
+Share your own quests and connected quest chains as portable, data-only `.csquest` files. Packages include quest text, objectives, rewards, supported custom creatures, items and interaction objects, actor positions and facing, dialogue, timelines, mounts and routes.
+
+- Export a saved quest or connected chain from **Quest Studio → Quest Package Manager**.
+- Preview a package on the destination realm, review its dependencies and remapped IDs, then install reviewed dependencies and stage quest drafts/revisions.
+- Import as an independent copy to create new IDs, or retain the package identity to support compatible subsequent revisions. Re-importing an unchanged revision is a no-op.
+- Stop the managed worldserver and back up both databases before importing. Review imported drafts and publish through the existing publishing workflow; import does not publish quests automatically.
+- Existing game assets are referenced rather than redistributed. Unsupported or conflicting dependencies are blocked.
+
+[3.5.0 release notes, import workflow and compatibility limits](RELEASE-3.5.0.md).
+
+### Scene & Placement workspace
+
+Scene & Placement is organized into four tabs: Location & Actors (zone map and initial placement), Visual Actor Placement (precision positioning and facing), Scene Director (dialogue and actions), and Route Planner (movement waypoints). The Actor placement dropdown lists existing actors and eligible unassigned creatures, including on published scenes. Added actors are reserved in the revision until Publish Changes. Discarding the revision releases the reservation. Tabs keep in-memory editor state; save actor positions before planning routes. Scene Director and Route Planner share one timeline save, while separate placement saves reload the page and warn about other unsaved editors.
+
+### Visual Actor Placement
+
+Version 3.5.0 includes the tested 48-step timeline and automatically expands the Studio audit message column to MEDIUMTEXT on upgrade or repair. Advanced scenes support hidden staging and Reveal/Hide actions, with a 100-yard controller boundary; the 40-yard movement-leg limit and 240-second watchdog remain unchanged. See the release notes before installation.
+
+Drag actors, orient each participant, import .gps coordinates, and view live cursor coordinates. Saved conversation timelines are retained; published scene edits remain pending until published. [3.4.0 development notes](RELEASE-3.4.0.md).
 
 ### Dashboard and item workspace refinements (3.3.2)
 
@@ -69,7 +92,7 @@ See [Preview 4 release notes and testing guide](RELEASE-3.3.0-PREVIEW4.md) for l
 
 ### Future development
 
-True escort quests, rescue/defense survival tracking, scripted ambushes and branching stories are planned for a later release. They are not presented as implemented in 3.3.2.
+True escort quests, rescue/defense survival tracking, scripted ambushes and branching stories are planned for a later release. They are not presented as implemented in 3.5.0.
 
 ## Application Overview
 
@@ -262,10 +285,10 @@ Created and maintained by Christopher R. Prowse. Original copyrightable project 
 Download the installer archive and its .sha256 companion (or SHA256SUMS.txt) from the [latest release](https://github.com/crprowse098/creation-studio-for-azerothcore/releases/latest). On Debian or Linux, place both in the same directory and run:
 
 ```sh
-sha256sum -c creation-studio-for-azerothcore-3.3.2-community-edition.tar.gz.sha256
+sha256sum -c creation-studio-for-azerothcore-3.5.0-community-edition.tar.gz.sha256
 ```
 
-On macOS use `shasum -a 256 -c creation-studio-for-azerothcore-3.3.2-community-edition.tar.gz.sha256`. On Windows PowerShell use `Get-FileHash -Algorithm SHA256 creation-studio-for-azerothcore-3.3.2-community-edition.tar.gz` and compare with the published checksum. Do not install if the checksum differs.
+On macOS use `shasum -a 256 -c creation-studio-for-azerothcore-3.5.0-community-edition.tar.gz.sha256`. On Windows PowerShell use `Get-FileHash -Algorithm SHA256 creation-studio-for-azerothcore-3.5.0-community-edition.tar.gz` and compare with the published checksum. Do not install if the checksum differs.
 
 On a compatible Debian 13 x86-64 AzerothCore host, extract the archive into its own directory and run as root:
 
@@ -286,9 +309,9 @@ Storage checked on /opt: 2 GiB for Standard, 60 GiB for fresh or partial asset e
 
 ## Upgrading an existing installation
 
-Back up the Studio installation and database before upgrading. Extract this release separately; do not overwrite the installed application manually. Run `./install.sh`, then select **Upgrade installation** for the verified registered realm in Maintenance Center. Alternatively, run `/usr/bin/python3 apply-patch.py` as root from the extracted installer directory, and confirm the displayed Studio database. The existing journaled maintenance routine preserves realm identity and grants, retains generated assets and viewer bundles, creates a protected backup, and checks Apache/application health. Once upgraded, Maintenance Center offers **Repair installation** instead.
+Back up the Studio installation and database before upgrading. Extract this release separately; do not overwrite the installed application manually. Run `./install.sh`, then select **Repair installation** if already on 3.5.0, or **Upgrade installation** from an older supported release, for the verified registered realm in Maintenance Center. From an older version, alternatively, run `/usr/bin/python3 apply-patch.py` as root from the extracted installer directory, and confirm the displayed Studio database. The existing journaled maintenance routine preserves realm identity and grants, retains generated assets and viewer bundles, creates a protected backup, expands the Studio audit column if necessary, and checks Apache/application health. Once upgraded, Maintenance Center offers **Repair installation** instead.
 
-The explicit supported-version rules include 3.3.0 and all 3.3.0 previews through Preview 4.3, 3.2.0, 3.2.0-preview1, 3.1.0, 3.0.0, RC12 Preview 6.9.1 and the earlier supported releases. Unknown or conflicting identities remain blocked. Never manually change database grants or identity metadata just to bypass these checks.
+The explicit supported-version rules include 3.4.0, 3.3.2, 3.3.1, 3.3.0 and all 3.3.0 previews through Preview 4.3, 3.2.0, 3.2.0-preview1, 3.1.0, 3.0.0, RC12 Preview 6.9.1 and the earlier supported releases. Unknown or conflicting identities remain blocked. Never manually change database grants or identity metadata just to bypass these checks.
 
 ## Recovery and operation
 

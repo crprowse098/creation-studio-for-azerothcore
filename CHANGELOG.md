@@ -1,5 +1,27 @@
 # Changelog
 
+## 3.5.0 — Community Edition — December 23, 2026
+
+- Quest Package Manager: export a connected quest chain and supported custom dependencies as a portable JSON package.
+- Preview independent, type-specific ID allocation; keep package identity and remap actor placement and timeline references.
+- Import quest drafts, stage compatible revisions, or import an independent copy. Refuse local edits, missing dependencies and unsafe published creature updates.
+- Add a database-free package mapping preflight to the installer.
+
+## 3.4.0 (development checkpoint, included in 3.5.0)
+
+- Populate Actor placement with existing participants and eligible unused custom creatures. Add actors to saved drafts or published scene revisions without recreating quests; stage new GUID-less reservations, retain the original scene phase, and append ownership snapshots for later cleanup.
+- Discarding a published quest revision releases its unpublished actor reservations without changing world rows. Older editors are incompatible with saved actor additions.
+
+- Advanced Scene Director adds initially hidden actors and timed Reveal/Hide actions, while preserving the stationary controller, arrival barriers and automatic visibility reset.
+- Expand advanced actor and waypoint range to 100 yards; retain 2–40-yard route legs, detection/completion radii and the watchdog. Add wide and close placement grids; reject rollback of feature-bearing drafts to an older editor.
+
+- Scene & Placement organizes the zone map, visual actor layout, timeline editor and route planner into four tabs; retains in-memory changes when switching, warns before separate saves discard changes, and keeps route planning and scene editing in one form.
+
+- Visual Actor Placement editor, GPS import, world cursor readout, orientation and draft revisions.
+- 48-step Scene Director timeline for basic and advanced scenes; unchanged duration and route-leg safeguards.
+- Expand Studio audit.message to MEDIUMTEXT on new installations and after a protected backup on upgrades or repairs; preserve existing and already-expanded data.
+- Refuse rollback to an editor with insufficient timeline capacity when longer scenes exist.
+
 ## 3.3.2 — Community Edition — December 22, 2026
 
 - Creature Dashboard lists assigned quest titles and IDs, with quest links and search.

@@ -179,7 +179,7 @@ function refApi(){
 }
 function refView(){ ?>
 <link rel="stylesheet" href="reference.css?v=235">
-<div class="cs-brand-banner cs-brand-spaced"><img src="reference-banner.webp?brand=gold-compact-v3.3.2" alt="Creation Studio for AzerothCore — Community Edition" width="2170" height="364"></div>
+<div class="cs-brand-banner cs-brand-spaced"><img src="reference-banner.webp?brand=gold-compact-v3.5.0" alt="Creation Studio for AzerothCore — Community Edition" width="2170" height="364"></div>
 <h1>Reference Browser</h1><p class="muted">Explore creatures, items and game objects.</p>
 <section class="panel" id="ref-browser"><div class="tabs" id="ref-tabs"><button type="button" data-kind="creature">Creatures</button><button type="button" data-kind="item" class="active">Items</button><button type="button" data-kind="object">Game Objects</button></div>
 <form id="ref-search" class="lookup"><input id="ref-term" placeholder="Name or ID" aria-label="Name or ID"><button class="primary">Search</button></form>

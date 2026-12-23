@@ -1,7 +1,7 @@
 /* Original Creation Studio contributions: Copyright (C) 2026 Christopher R. Prowse. GPL-3.0-only; see LICENSE and NOTICE. */
 (function(root){
  'use strict';
- const range=50,span=120,size=600,scale=size/span;
+ const range=100,span=240,size=600,scale=size/span;
  const point=p=>p&&p.x!==''&&p.y!==''&&p.x!=null&&p.y!=null&&Number.isFinite(Number(p.x))&&Number.isFinite(Number(p.y))?{x:Number(p.x),y:Number(p.y)}:null;
  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
  const round=n=>Math.round(n*10000)/10000;
@@ -13,7 +13,7 @@
  const sameZone=(p,a)=>Number(p.zone)===Number(a.zone)&&Number(p.map)===Number(a.map);
  function inspect(from,to,anchor,zone){
    if(!point(to))return 'Choose a destination.';
-   if(!inside(to,anchor))return 'Outside the 50-yard scene boundary.';
+   if(!inside(to,anchor))return 'Outside the 100-yard scene boundary.';
    if(!zoneContains(to,zone))return 'Outside this zone map.';
    if(!point(from))return 'Complete the earlier route points first.';
    const d=distance(from,to);
@@ -66,13 +66,13 @@
        const p=at({x:Number(zone.x1),y:Number(zone.y1)}),q=at({x:Number(zone.x2),y:Number(zone.y2)});
        if(q.x>p.x&&q.y>p.y)add('image',{href:'?placement_api=image&zone='+encodeURIComponent(state.zoneId)+'&rev=191',x:p.x,y:p.y,width:q.x-p.x,height:q.y-p.y,preserveAspectRatio:'none',opacity:.34,'pointer-events':'none'});
      }
-     for(let n=0;n<=600;n+=50){add('line',{x1:n,y1:0,x2:n,y2:600,class:'cs-local-grid'});add('line',{x1:0,y1:n,x2:600,y2:n,class:'cs-local-grid'});}
+     for(let n=0;n<=600;n+=10*scale){add('line',{x1:n,y1:0,x2:n,y2:600,class:'cs-local-grid'});add('line',{x1:0,y1:n,x2:600,y2:n,class:'cs-local-grid'});}
      const ring=(p,r,stroke,fill,dash='')=>{if(!point(p)||!Number.isFinite(r)||r<=0)return;const c=at(p);add('circle',{cx:c.x,cy:c.y,r:r*scale,stroke,fill,'stroke-width':1.5,'stroke-dasharray':dash,'pointer-events':'none'});};
-     ring(anchor,50,'#e2b765','#e2b76508','7 5');
+     ring(anchor,range,'#e2b765','#e2b76508','7 5');
      if(completion>=5&&completion<=30)ring(anchor,completion,'#82d7a6','#82d7a610','4 4');
      if(activation>=5&&activation<=30)ring(anchor,activation,'#82d7a6','#82d7a61a');
      if(active?.from){ring(active.from,40,'#60a5fa','none','3 5');ring(active.from,2,'#60a5fa','none');}
-     add('text',{x:300,y:42,class:'cs-local-text','text-anchor':'middle',fill:'#e2b765'},'50 yd scene boundary');
+     add('text',{x:300,y:42,class:'cs-local-text','text-anchor':'middle',fill:'#e2b765'},'100 yd scene boundary');
      for(const r of routes){
        if(!r.from||!r.to)continue;
        const a=at(r.from),b=at(r.to),selected=r.key===active?.key,c=r.issue?'#ff8585':selected?'#f4d28d':color(actors.find(p=>p.id===r.actor)||{id:r.actor});
@@ -99,7 +99,7 @@
        const p=at(chosen);add('circle',{cx:p.x,cy:p.y,r:8,fill:'#f4d28d',stroke:'#111d29','stroke-width':2});
        add('text',{x:p.x+11,y:p.y-11,class:'cs-local-text',fill:'#f4d28d'},'Selected · '+distance(chosen,anchor).toFixed(1)+' yd');
      }
-     add('path',{d:'M20 570v7h50v-7',stroke:'#e2e8f0',fill:'none','stroke-width':2});add('text',{x:45,y:566,class:'cs-local-text','text-anchor':'middle',fill:'#e2e8f0'},'10 yd');
+     add('path',{d:'M20 570v7h'+(10*scale)+'v-7',stroke:'#e2e8f0',fill:'none','stroke-width':2});add('text',{x:20+5*scale,y:566,class:'cs-local-text','text-anchor':'middle',fill:'#e2e8f0'},'10 yd');
      for(const p of actors){
        const item=html('span',{class:'cs-local-actor-key'});const sw=html('span',{class:'cs-local-swatch'});sw.style.background=color(p);
        item.append(sw,document.createTextNode('A'+(actors.indexOf(p)+1)+' '+p.name+(p.id===anchor.id?' (center)':sameZone(p,anchor)?' · '+distance(p,anchor).toFixed(1)+' yd':' · different zone')));legend.append(item);
@@ -115,7 +115,7 @@
    function readout(){
      if(!state)return;
      if(hover){
-       let msg=distance(hover,state.anchor).toFixed(1)+' yd from center';
+       let msg='X '+hover.x.toFixed(4)+' · Y '+hover.y.toFixed(4)+' · '+distance(hover,state.anchor).toFixed(1)+' yd from center';
        if(state.active?.from)msg+=' · '+distance(hover,state.active.from).toFixed(1)+' yd movement leg';
        if(!valid(hover))msg+=' · outside allowed map area';
        else if(state.active?.from){const issue=inspect(state.active.from,hover,state.anchor,state.zone);if(issue)msg+=' · '+issue;}
@@ -136,7 +136,7 @@
      if(!drag||drag.id!==e.pointerId)return;
      const p=getPoint(e);drag=null;hover=null;
      if(svg.hasPointerCapture(e.pointerId))svg.releasePointerCapture(e.pointerId);
-     if(!p||!valid(p)){notice='Choose a point within 50 yards and inside the zone map.';draw();return;}
+     if(!p||!valid(p)){notice='Choose a point within 100 yards and inside the zone map.';draw();return;}
      notice='Selected point · '+distance(p,state.anchor).toFixed(1)+' yd from center.';
      chosen=p;callbacks.choose(p);draw();
    });
