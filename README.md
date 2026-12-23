@@ -16,6 +16,7 @@
 A web-based toolkit for creating and managing custom content on an existing AzerothCore WotLK 3.3.5a server. Designed for Debian 13 and build 12340, with optional client-derived 3D previews and terrain tools.
 
 https://github.com/user-attachments/assets/79078ec3-3def-4329-b018-7df71c60a533
+
 A sample quest you can download to help in your own creations.
 
 ## Features
