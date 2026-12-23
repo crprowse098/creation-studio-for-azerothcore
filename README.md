@@ -240,8 +240,6 @@ designed to simplify deployment on Debian 13.
 - Installation progress monitoring
 - Maintenance, backup and recovery tools
 
-![Creation Studio Installation Wizard](docs/screenshots/installer/welcome.webp)
-
 For complete server preparation and installation instructions,
 see the [Installation Guide](INSTALLATION.md).
 ## Get started
