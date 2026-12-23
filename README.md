@@ -12,7 +12,9 @@
 
 [![Download Latest Release](https://img.shields.io/badge/Download-Latest%20Release-success?style=for-the-badge&logo=github)](https://github.com/crprowse098/creation-studio-for-azerothcore/releases/latest)
 
+
 A web-based toolkit for creating and managing custom content on an existing AzerothCore WotLK 3.3.5a server. Designed for Debian 13 and build 12340, with optional client-derived 3D previews and terrain tools.
+
 
 https://github.com/user-attachments/assets/af7b80fa-88d3-4612-ad40-b02158fcf4ac
 
