@@ -15,3 +15,16 @@
 .ref-creature-facts .ref-fact-wide{grid-column:1/-1;border-top:1px solid #354459}
 @media(max-width:950px){.ref-detail .ref-creature-model{height:380px}}
 @media(max-width:600px){.ref-detail dl.ref-creature-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.ref-detail .ref-creature-model{height:350px}}
+
+/* Compact icon-first item details and lazy result thumbnails. */
+.ref-item-result{display:flex;align-items:center;gap:10px;min-width:0}
+.ref-item-result>span:last-child{min-width:0;overflow-wrap:anywhere}
+.ref-item-thumb,.ref-item-icon-large{position:relative;display:grid;place-items:center;flex:none;overflow:hidden;border:1px solid #46566d;border-radius:7px;background:#1b2635;color:#aebed1;text-align:center}
+.ref-item-thumb{width:38px;height:38px}
+.ref-item-icon-large{width:92px;height:92px}
+.ref-item-thumb img,.ref-item-icon-large img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.ref-icon-placeholder{font-size:12px;padding:4px}
+.ref-item-preview{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px;margin:0 0 14px;border:1px solid #354459;border-radius:8px;background:#182333}
+.ref-item-preview p{margin:4px 0 8px}
+.ref-item-preview button{margin:4px 0 0}
+.ref-item-preview [hidden],.ref-item-result [hidden],.ref-item-model-pane[hidden]{display:none!important}

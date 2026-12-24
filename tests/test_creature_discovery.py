@@ -46,7 +46,7 @@ class Discovery(unittest.TestCase):
             self.assertIn('3.2.0-preview1',versions)
             self.assertIn(release.VERSION,versions)
         meta={'world':'sargon_acore_world','database':'sargon_acore_creationstudio','version':'3.1.0','loot_revision':1,'ai_revision':2}
-        self.assertEqual(publishing.expected(dict(meta,version=release.VERSION))-publishing.expected(meta),{f'GRANT INSERT, UPDATE, DELETE ON `sargon_acore_world`.`{t}`'+publishing.SUFFIX for t in ('conditions',)+publishing.OBJECT_TABLES})
+        self.assertEqual(publishing.expected(dict(meta,version=release.VERSION))-publishing.expected(meta),{f'GRANT INSERT, UPDATE, DELETE ON `sargon_acore_world`.`{t}`'+publishing.SUFFIX for t in ('conditions',)+publishing.OBJECT_TABLES+publishing.POI_TABLES})
         with tempfile.TemporaryDirectory() as tmp:
             old=Path(tmp)
             self.assertTrue(set(maintenance.DISCOVERY_PUBLIC_FILES).isdisjoint(dict(maintenance.backup_public_sources(old,'3.1.0'))))

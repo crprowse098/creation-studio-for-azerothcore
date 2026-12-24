@@ -4,7 +4,7 @@ ROOT=pathlib.Path(__file__).resolve().parents[1]
 class PackageTests(unittest.TestCase):
     def test_version_and_upgrade(self):
         import release
-        self.assertEqual(release.VERSION,'3.5.0')
+        self.assertEqual(release.VERSION,'3.6.0')
         self.assertIn('3.4.0',release.WRITE_VERSIONS)
         for name in ['standalone.py','maintenance.py']:
             self.assertIn('quest_packages_smoke.php',(ROOT/name).read_text())

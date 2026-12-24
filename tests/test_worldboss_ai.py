@@ -10,7 +10,7 @@ class BossAI(unittest.TestCase):
    new=dict(old,version=release.VERSION)
    grants=publishing.expected(old)
    target=publishing.expected(new)
-   self.assertEqual(target-grants,{'GRANT INSERT, UPDATE, DELETE ON `'+old['world']+'`.`'+table+'`'+publishing.SUFFIX for table in ('smart_scripts','conditions')+publishing.OBJECT_TABLES})
+   self.assertEqual(target-grants,{'GRANT INSERT, UPDATE, DELETE ON `'+old['world']+'`.`'+table+'`'+publishing.SUFFIX for table in ('smart_scripts','conditions')+publishing.OBJECT_TABLES+publishing.POI_TABLES})
    def sql(query):
     if query.startswith('SHOW'):return '\n'.join(grants)
     if query.startswith('SELECT ENGINE'):return 'InnoDB'

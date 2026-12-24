@@ -69,7 +69,11 @@ function pkQuestRead($id){
  $d=json_decode($r['payload'],true,64,JSON_THROW_ON_ERROR);if(isset($d['_pending_revision']))throw new Exception("Publish or discard pending changes to quest #$id first.");
  $s=csSceneMeta($d);if(!$s&&!empty($d['_scene_requested']))throw new Exception("Save the requested scene for quest #$id first.");
  $p=[];foreach(csEncounters($id) as $row){$v=pkPlacement(json_decode($row['payload'],true,64,JSON_THROW_ON_ERROR));if($v['quest']!==$id||($r['status']==='published')!==!empty($row['guid']))throw new Exception('Placement ownership mismatch.');$p[(int)$row['id']]=$v;}
- return ['fields'=>pkQuestFields($d),'scene'=>$s,'placements'=>$p];
+ if($r['status']==='published'){csPoiVerify($id,$d);if(!empty($d['_collections']))ccVerify($id,$d);}
+ $result=['fields'=>pkQuestFields($d),'scene'=>$s,'placements'=>$p];
+ if(!empty($d['_poi']))$result['markers']=csPoiNormalize($d['_poi'],$d);
+ if(!empty($d['_collections']))$result['collections']=ccCheck($d);
+ return $result;
 }
 function pkCreatureFields($r){
  $out=['name'=>pkText($r['name']??null,100,true),'subname'=>pkText($r['subname']??'',100)];
@@ -203,7 +207,7 @@ function pkCollect($root,$rootKind="quest"){
 }
 function pkTransform($kind,$r,$map,$placementMap=null){
  if($kind==='quest'){
-  $r['fields']=pkRemapQuest($r['fields'],$map);$p=[];$pm=$placementMap??array_combine(array_keys($r['placements']),array_keys($r['placements']));
+  $r['fields']=pkRemapQuest($r['fields'],$map);if(isset($r['collections']))foreach($r['collections'] as &$c){$c['item']=pkMapGet($map,'item',$c['item']);}unset($c);$p=[];$pm=$placementMap??array_combine(array_keys($r['placements']),array_keys($r['placements']));
   foreach($r['placements'] as $id=>$v){$v=pkPlacement($v);$v['quest']=pkMapGet($map,'quest',$v['quest']);$v['entry']=pkMapGet($map,'creature',$v['entry']);$p[$pm[$id]]=$v;}
   $r['placements']=$p;$r['scene']=pkRemapScene($r['scene'],$pm,$map['creature']);
  }elseif($kind==='creature'){foreach($r['loot'] as &$l)$l['item']=pkMapGet($map,'item',$l['item']);unset($l);}
@@ -214,7 +218,7 @@ function pkTransform($kind,$r,$map,$placementMap=null){
 function pkRootKind($m){return in_array($m['format'],['creation-studio-creature/2','creation-studio-creature/3'],true)?'creature':'quest';}
 function pkManifest($m){
  pkKeys($m,['format','uuid','revision','name','author','description','root','entities','stock']);
- if(!in_array($m['format'],['creation-studio-quest/1','creation-studio-quest/2','creation-studio-creature/2','creation-studio-quest/3','creation-studio-creature/3'],true))throw new Exception('Unsupported quest package format.');
+ if(!in_array($m['format'],['creation-studio-quest/1','creation-studio-quest/2','creation-studio-creature/2','creation-studio-quest/3','creation-studio-creature/3','creation-studio-quest/4','creation-studio-quest/5','creation-studio-quest/6'],true))throw new Exception('Unsupported quest package format.');
  pkUuidCheck($m['uuid']);$m['revision']=num($m['revision'],1,1000000);$m['name']=pkText($m['name'],100,true);$m['author']=pkText($m['author'],100,true);$m['description']=pkText($m['description'],2000);
  $m['root']=num($m['root'],900000,999999);pkKeys($m['entities'],CS_PACKAGE_TYPES);pkKeys($m['stock'],CS_PACKAGE_TYPES);
  if(pkRootKind($m)==='creature'&&($m['entities']['quest']||$m['entities']['object']))throw new Exception('Standalone creature packages cannot contain quests or objects.');if($m['format']!=='creation-studio-quest/1'&&$m['entities']['item'])throw new Exception('New packages cannot contain item definitions.');if(!isset($m['entities'][pkRootKind($m)][$m['root']]))throw new Exception('Package root entity missing.');
@@ -224,7 +228,16 @@ function pkManifest($m){
   foreach($m['entities'][$kind] as $id=>&$r){
    num($id,900000,999999);
    if($kind==='quest'){
-    pkKeys($r,['fields','scene','placements']);$r['fields']=pkQuestFields($r['fields']);
+    pkKeys($r,array_merge(['fields','scene','placements'],isset($r['markers'])&&in_array($m['format'],['creation-studio-quest/4','creation-studio-quest/5','creation-studio-quest/6'],true)?['markers']:[],isset($r['collections'])&&in_array($m['format'],['creation-studio-quest/5','creation-studio-quest/6'],true)?['collections']:[]));$r['fields']=pkQuestFields($r['fields']);
+    if(isset($r['markers'])){$r['markers']=csPoiNormalize($r['markers'],$r['fields']);if(!$r['markers'])unset($r['markers']);}
+    if(isset($r['collections'])){
+     if(!is_array($r['collections']))throw new Exception('Invalid collection list.');
+     foreach($r['collections'] as $c){
+      $hasProfile=is_array($c)&&array_key_exists('source',$c)&&array_key_exists('lock',$c);
+      $hasEither=is_array($c)&&(array_key_exists('source',$c)||array_key_exists('lock',$c));
+      if(($m['format']==='creation-studio-quest/6'&&!$hasProfile)||($m['format']==='creation-studio-quest/5'&&$hasEither))throw new Exception('Collection interaction profile does not match package format.');
+     }
+     $r['collections']=ccCheck($r['fields']+['_collections'=>$r['collections'],'_poi'=>$r['markers']??[]]);if(!$r['collections'])unset($r['collections']);}
     $spell=$r['fields']['RewardSpell'];if($spell&&($spell>=900000||($spell>=110000&&$spell<=110999)||!wbSpellExists($spell)))throw new Exception('Quest reward spell is not an existing supported catalog spell.');
     if(!is_array($r['placements'])||count($r['placements'])>100)throw new Exception('Invalid placements.');
     foreach($r['placements'] as $pid=>&$p){num($pid,1,4294967295);$p=pkPlacement($p);if($p['quest']!==$id)throw new Exception('Placement quest identity mismatch.');}unset($p);
@@ -233,7 +246,7 @@ function pkManifest($m){
      $r['scene']=csSceneNormalize($r['scene'],csSceneActors($rows));
     }
    }elseif($kind==='creature'){
-    pkKeys($r,array_merge(['fields','models','loot','abilities'],isset($r['boss'])?['boss']: (isset($r['public_spawns'])?['public_spawns']:[])));if($m['format']==='creation-studio-quest/1'&&(isset($r['boss'])||isset($r['public_spawns'])))throw new Exception('Unsupported legacy creature extension.');if(!str_ends_with($m['format'],'/3')){if(isset($r['boss']['movement']['pattern']))throw new Exception('New patrol patterns require package format 3.');foreach($r['public_spawns']??[] as $sp)if(isset($sp['movement']))throw new Exception('Public patrol movement requires package format 3.');}if(isset($r['boss']))$r['boss']=pkBoss($r['boss']);if(isset($r['public_spawns'])){if(!is_array($r['public_spawns'])||!array_is_list($r['public_spawns'])||count($r['public_spawns'])>100)throw new Exception('Invalid public spawns.');$r['public_spawns']=array_map('pkPublicPoint',$r['public_spawns']);}$r['fields']=pkCreatureFields($r['fields']);$r['models']=pkModels($r['models']);if(($r['fields']['rank']===3)!==isset($r['boss']))throw new Exception('Boss classification mismatch.');
+    pkKeys($r,array_merge(['fields','models','loot','abilities'],isset($r['boss'])?['boss']: (isset($r['public_spawns'])?['public_spawns']:[])));if($m['format']==='creation-studio-quest/1'&&(isset($r['boss'])||isset($r['public_spawns'])))throw new Exception('Unsupported legacy creature extension.');if(!str_ends_with($m['format'],'/3')&&!str_ends_with($m['format'],'/4')&&!str_ends_with($m['format'],'/5')&&!str_ends_with($m['format'],'/6')){if(isset($r['boss']['movement']['pattern']))throw new Exception('New patrol patterns require package format 3.');foreach($r['public_spawns']??[] as $sp)if(isset($sp['movement']))throw new Exception('Public patrol movement requires package format 3.');}if(isset($r['boss']))$r['boss']=pkBoss($r['boss']);if(isset($r['public_spawns'])){if(!is_array($r['public_spawns'])||!array_is_list($r['public_spawns'])||count($r['public_spawns'])>100)throw new Exception('Invalid public spawns.');$r['public_spawns']=array_map('pkPublicPoint',$r['public_spawns']);}$r['fields']=pkCreatureFields($r['fields']);$r['models']=pkModels($r['models']);if(($r['fields']['rank']===3)!==isset($r['boss']))throw new Exception('Boss classification mismatch.');
     if(!is_array($r['loot'])||!array_is_list($r['loot'])||count($r['loot'])>100)throw new Exception('Invalid loot list.');
     $seen=[];foreach($r['loot'] as &$l){pkKeys($l,['item','chance','min','max','quest_required']);$l=['item'=>num($l['item'],1),'chance'=>pkNumber($l['chance'],0.0001,100),'min'=>num($l['min'],1,255),'max'=>num($l['max'],1,255),'quest_required'=>num($l['quest_required'],0,1)];if($l['min']>$l['max']||isset($seen[$l['item']]))throw new Exception('Invalid loot quantities or duplicate.');$seen[$l['item']]=true;}unset($l);
     $r['abilities']=wbAiRows($r['abilities'],fn($id)=>$id<900000&&($id<110000||$id>110999)&&wbSpellExists($id),'wbSummonExists');
@@ -250,7 +263,7 @@ function pkManifest($m){
 }
 function pkOccupied($kind,$id){
  [$table,$col]=pkSpec($kind);if(existsId($table,$col,$id))return true;
- if($kind==='quest'){if(retiredId($id)||q('SELECT 1 FROM drafts WHERE id=?',[$id])->fetchColumn())return true;foreach(['quest_template_addon'=>'ID','quest_offer_reward'=>'ID','quest_request_items'=>'ID','creature_queststarter'=>'quest','creature_questender'=>'quest'] as $t=>$c)if(existsId($t,$c,$id))return true;}
+ if($kind==='quest'){if(retiredId($id)||q('SELECT 1 FROM drafts WHERE id=?',[$id])->fetchColumn())return true;foreach(['quest_template_addon'=>'ID','quest_offer_reward'=>'ID','quest_request_items'=>'ID','creature_queststarter'=>'quest','creature_questender'=>'quest','quest_poi'=>'QuestID','quest_poi_points'=>'QuestID'] as $t=>$c)if(existsId($t,$c,$id))return true;}
  elseif($kind==='creature'){if(managedCreature($id)||wbOwned($id)||existsId('creature_template_model','CreatureID',$id)||existsId('creature_loot_template','Entry',$id)||existsId('creature_text','CreatureID',$id)||existsId('creature_template_addon','entry',$id)||existsId('smart_scripts','entryorguid',$id)||existsId('creature','id',$id)||q("SELECT 1 FROM placement_drafts WHERE CAST(JSON_UNQUOTE(JSON_EXTRACT(payload,'$.entry')) AS UNSIGNED)=? LIMIT 1",[$id])->fetchColumn())return true;}
  elseif($kind==='item'){if(icOwned($id))return true;}
  elseif(goStudioRecord($id)||existsId('gameobject','id',$id))return true;
@@ -374,12 +387,14 @@ function pkApply($m,$plan,$copy=false){
    else{$d['enable_'.$role]=((int)($old['enable_'.$role]??0)===$npc&&$actions['quest'][$src]!=='Create')?$npc:0;}
   }
   $local['fields']=$d;
+  if(isset($local['markers']))$d['_poi']=$local['markers'];
+  if(isset($local['collections'])){ccTerrainValidate($local['collections']);$d['_collections']=$local['collections'];}
   if($local['scene']!==null){$d['_scene_requested']=true;$d['_scene']=$local['scene'];}
   if($pub){
    if($actions['quest'][$src]==='Unchanged'){$batch[$id]=$old;continue;}
-   if(csEncounters($id)&&!csSceneMeta($old))throw new Exception('Published combat encounter revisions are not supported.');
+   if(csEncounters($id)&&!csSceneMeta($old))throw new Exception('Published combat encounter package revisions are not supported. Edit Map Markers directly for a marker-only update.');
    if((bool)csSceneMeta($old)!==(bool)$local['scene'])throw new Exception('Published scene mode cannot change.');
-   $d=array_replace($old,$d);$moves=[];
+   $d=array_replace($old,$d);if(!isset($local['markers']))unset($d['_poi']);if(!isset($local['collections']))unset($d['_collections']);$moves=[];
    foreach(csEncounters($id) as $pr){$before=pkPlacement(json_decode($pr['payload'],true));$after=$local['placements'][$pr['id']]??throw new Exception('Published placement missing.');
     foreach(['entry','quest','map','zone','respawn'] as $k)if($before[$k]!==$after[$k])throw new Exception('Published actor identity, zone or respawn cannot change.');
     if(pkHash($before)!==pkHash($after)){pkTerrain($after);$moves[$pr['id']]=array_intersect_key($after,array_flip(['x','y','z','area','orientation']));}
@@ -400,13 +415,16 @@ function pkApply($m,$plan,$copy=false){
  $baseline=[];foreach($map as $kind=>$ids)foreach($ids as $src=>$id)$baseline[$kind][$src]=($actions[$kind][$src]==='Unchanged'&&isset($prior['baseline'][$kind][$src]))?$prior['baseline'][$kind][$src]:pkHash($kind==='quest'&&isset($staged[$src])?$staged[$src]:($kind==='item'&&isset($stagedItems[$src])?$stagedItems[$src]:pkRead($kind,$id)));
  $uuid=$copy?pkUuid():$m['uuid'];if($copy)$m['uuid']=$uuid;
  if(str_ends_with($m['format'],'/3'))q('INSERT INTO audit(message) VALUES (?)',['CS PATROL package format 3 installed']);
+ if(str_ends_with($m['format'],'/4')||str_ends_with($m['format'],'/5')||str_ends_with($m['format'],'/6'))q('INSERT INTO audit(message) VALUES (?)',['CS POI package format 4 installed']);
+ if(str_ends_with($m['format'],'/5'))q('INSERT INTO audit(message) VALUES (?)',['CS COLLECTION package format 5 installed']);
+ if(str_ends_with($m['format'],'/6'))q('INSERT INTO audit(message) VALUES (?)',['CS COLLECTION package format 6 installed']);
  pkLog('installed',$uuid,['revision'=>$m['revision'],'hash'=>pkHash($m),'manifest'=>$m,'map'=>$map,'placements'=>$pm,'baseline'=>$baseline,'root_local'=>$map[pkRootKind($m)][$m['root']]]);
  return $uuid;
 }
 function pkExport($root,$name,$author,$description,$fork=false,$rootKind='quest'){
  $root=num($root,900000,999999);[$entities,$stock]=pkCollect($root,$rootKind);$prior=null;$uuid=null;
  if(!$fork){
-  foreach(['exported','installed'] as $kind)foreach(pkRecords($kind) as $key=>$rec)if((int)$rec['root_local']===$root&&pkRootKind($rec['manifest'])===$rootKind&&in_array($rec['manifest']['format'],['creation-studio-'.$rootKind.'/2','creation-studio-'.$rootKind.'/3'],true)&&empty($rec['manifest']['entities']['item'])){$prior=$rec;$uuid=$key;break 2;}
+  foreach(['exported','installed'] as $kind)foreach(pkRecords($kind) as $key=>$rec)if((int)$rec['root_local']===$root&&pkRootKind($rec['manifest'])===$rootKind&&in_array($rec['manifest']['format'],['creation-studio-'.$rootKind.'/2','creation-studio-'.$rootKind.'/3','creation-studio-quest/4','creation-studio-quest/5','creation-studio-quest/6'],true)&&empty($rec['manifest']['entities']['item'])){$prior=$rec;$uuid=$key;break 2;}
  }
  $uuid??=pkUuid();$map=$prior['map']??array_fill_keys(CS_PACKAGE_TYPES,[]);$reverse=[];
  foreach(CS_PACKAGE_TYPES as $kind){
@@ -420,6 +438,8 @@ function pkExport($root,$name,$author,$description,$fork=false,$rootKind='quest'
    foreach($r['placements'] as $pid=>$p)if(!isset($rp[$pid])){$n=$pid;while(isset($used[$n]))$n++;$used[$n]=true;$rp[$pid]=$n;$pm[$key][$n]=$pid;}
   }
   $portable[$kind][$key]=pkTransform($kind,$r,$reverse,$rp);
+  if($kind==='quest'&&!empty($portable[$kind][$key]['collections']))
+   $portable[$kind][$key]['collections']=array_map('ccExplicitRecipe',$portable[$kind][$key]['collections']);
  }
  // New patrol recipes require /3 so older importers cannot silently drop movement.
  $format=2;
@@ -427,10 +447,14 @@ function pkExport($root,$name,$author,$description,$fork=false,$rootKind='quest'
   if(isset($c['boss']['movement']['pattern']))$format=3;
   foreach($c['public_spawns']??[] as $sp)if(isset($sp['movement']))$format=3;
  }
+ if($rootKind==='quest'){foreach($portable['quest'] as $quest)if(!empty($quest['markers']))$format=4;if(($prior['manifest']['format']??'')==='creation-studio-quest/4')$format=4;foreach($portable['quest'] as $quest)if(!empty($quest['collections']))$format=6;if(in_array(($prior['manifest']['format']??''),['creation-studio-quest/5','creation-studio-quest/6'],true))$format=6;}
  $m=['format'=>'creation-studio-'.$rootKind.'/'.$format,'uuid'=>$uuid,'revision'=>($prior['revision']??0)+1,'name'=>pkText($name,100,true),'author'=>pkText($author,100,true),'description'=>pkText($description,2000),'root'=>$reverse[$rootKind][$root],'entities'=>$portable,'stock'=>$stock];
  $m=pkManifest($m);$same=$m;$same['revision']=$prior['revision']??0;
  if($prior&&pkHash($same)===($prior['hash']??''))$m=$same;
  if(str_ends_with($m['format'],'/3'))q('INSERT INTO audit(message) VALUES (?)',['CS PATROL package format 3 exported']);
+ if(str_ends_with($m['format'],'/4')||str_ends_with($m['format'],'/5')||str_ends_with($m['format'],'/6'))q('INSERT INTO audit(message) VALUES (?)',['CS POI package format 4 exported']);
+ if(str_ends_with($m['format'],'/5'))q('INSERT INTO audit(message) VALUES (?)',['CS COLLECTION package format 5 exported']);
+ if(str_ends_with($m['format'],'/6'))q('INSERT INTO audit(message) VALUES (?)',['CS COLLECTION package format 6 exported']);
  pkLog('exported',$uuid,['revision'=>$m['revision'],'hash'=>pkHash($m),'manifest'=>$m,'map'=>$map,'placements'=>$pm,'root_local'=>$root]);
  return $m;
 }

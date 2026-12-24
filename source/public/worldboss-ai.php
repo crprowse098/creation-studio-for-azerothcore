@@ -29,8 +29,9 @@ function wbSpellSearch(){
  try{
   $term=$_GET['wbspellsearch']??'';if(!is_string($term)||trim($term)===''||strlen($term)>100){echo '[]';exit;}
   $term=trim($term);$out=[];$numeric=ctype_digit($term);
-  foreach(q('SELECT ID,Name_Lang_enUS FROM acore_world.spell_dbc WHERE ID=? OR (?=0 AND Name_Lang_enUS LIKE ?) ORDER BY ID LIMIT 50',[$numeric?(int)$term:0,$numeric?1:0,'%'.$term.'%'])->fetchAll(PDO::FETCH_ASSOC) as $r)$out[(int)$r['ID']]=['id'=>(int)$r['ID'],'name'=>$r['Name_Lang_enUS']?:'Spell '.$r['ID']];
+  foreach(q('SELECT ID,Name_Lang_enUS FROM acore_world.spell_dbc WHERE ID=? OR (?=0 AND Name_Lang_enUS LIKE ?) ORDER BY ID LIMIT 50',[$numeric?(int)$term:0,$numeric?1:0,'%'.$term.'%'])->fetchAll(PDO::FETCH_ASSOC) as $r)$out[(int)$r['ID']]=['id'=>(int)$r['ID'],'name'=>$r['Name_Lang_enUS']?:'Spell '.$r['ID'],'override'=>true];
   foreach(wbSpellCatalog() as $id=>$name){if(count($out)>=50)break;if(($numeric&&$id===(int)$term)||(!$numeric&&stripos($name,$term)!==false))$out[$id]??=['id'=>$id,'name'=>$name];}
+  if(function_exists('csAssetSpellDetails')){$details=csAssetSpellDetails(array_keys($out));foreach($out as $id=>&$row){$row['details']=$details[$id]??null;$row['override']=$row['override']??false;}unset($row);}
   echo json_encode(array_values($out),JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR);
  }catch(Throwable $e){error_log('Boss spell search: '.$e->getMessage());http_response_code(503);echo '{"error":"Spell catalog unavailable"}';}exit;
 }
@@ -114,6 +115,7 @@ function wbAiView($p,$boss=true){
  <input type="hidden" name="abilities_present" data-role="present" value="0">
  <div class="cs-spell-search"><label>Find spell by name or ID<input data-role="query" maxlength="100" placeholder="e.g. Frostbolt"></label><button type="button" data-role="find">Find spells</button></div>
  <label>Search results<select data-role="results"><option value="">Search for spells</option></select></label>
+ <div data-role="spell-preview" aria-live="polite"></div>
  <div><button type="button" data-role="add">Add selected spell</button> <button type="button" data-role="manual">Add spell by ID</button> <button type="button" data-role="summon">Add summon</button> <button type="button" data-role="talk">Add dialogue</button></div>
  <p data-role="status" role="status" class="muted"></p>
  <div data-role="list"></div>

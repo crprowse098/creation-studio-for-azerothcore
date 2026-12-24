@@ -1,5 +1,7 @@
 # Original Creation Studio contributions: Copyright (C) 2026 Christopher R. Prowse. GPL-3.0-only with section 7(b) attribution; see LICENSE and NOTICE (installed: NOTICE.txt). Third-party rights retained.
 import publishing
+import reset_recovery
+from release import VERSION
 """Preview 2: journaled removal and restoration of registered local deployments."""
 import os, json, socket, tempfile, shutil, hashlib, re, subprocess
 from pathlib import Path
@@ -63,6 +65,16 @@ def archive_path(j,p):return Path(j['backup'])/'files'/str(p).lstrip('/')
 def check_backup(j):
     p=Path(j['backup'])/'studio.sql'
     if not p.is_file() or digest(p)!=j['sha256']:raise ValueError('Backup verification failed')
+    if 'reset_backup' in j:
+        name=j['reset_backup']
+        if not re.fullmatch(r'studio-reset-[A-Za-z0-9_]+\.sql',name):raise ValueError('Invalid reset backup name')
+        p=Path(j['backup'])/name
+        if not p.is_file() or digest(p)!=j['reset_sha256']:raise ValueError('Reset backup verification failed')
+def dump_studio(db,path):
+    with path.open('xb') as f:
+        os.fchmod(f.fileno(),0o600); m.s.run(['mysqldump','--protocol=SOCKET','-u','root','--single-transaction','--no-tablespaces','--databases',db],stdout=f); f.flush(); os.fsync(f.fileno())
+    if not path.stat().st_size:raise ValueError('Empty backup')
+    return digest(path)
 def move(src,dst):
     if os.path.lexists(src) and os.path.lexists(dst):raise ValueError('Conflicting paths: '+str(src))
     if os.path.lexists(src):
@@ -82,6 +94,19 @@ def execute(j):
             for u in d.units(meta):d.command('systemctl','disable','--now',u)
             d.command('systemctl','stop','creation-studio-monitor-sync.service')
             j['phase']='stopped'; atomic(PENDING,j)
+        if op=='PURGE' and j.get('world_reset'):
+            exists=rd.sql("SELECT COUNT(*) FROM information_schema.SCHEMATA WHERE SCHEMA_NAME='"+db+"'")
+            if exists=='1':
+                if rd.sql("SELECT COUNT(*) FROM information_schema.PROCESSLIST WHERE USER='creationstudio'")!='0':
+                    raise ValueError('Studio connections remain active. Close Studio sessions and recover the pending uninstall; Studio data is still preserved.')
+                reset_recovery.verify(meta)
+                import secrets
+                name='studio-reset-'+secrets.token_hex(8)+'.sql'
+                checksum=dump_studio(db,Path(j['backup'])/name)
+                j.update(reset_backup=name,reset_sha256=checksum)
+                atomic(PENDING,j); check_backup(j)
+            elif exists!='0' or not j.get('drop_started'):
+                raise ValueError('Unexpected Studio database state; preserve the recovery journal.')
         for p in map(Path,j['paths']):move(p,archive_path(j,p))
         d.command('systemctl','daemon-reload')
         if account(j):rd.sql("DROP USER 'creationstudio'@'127.0.0.1'")
@@ -89,7 +114,7 @@ def execute(j):
             j['drop_started']=True; atomic(PENDING,j); rd.sql('DROP DATABASE IF EXISTS '+rd.ident(db))
         if 'protected' in j and protected_snapshot()!=j['protected']: raise ValueError('Protected resource inventory changed; inspect journal before recovery')
         atomic(record(db),j); PENDING.unlink()
-        return {'message':'Uninstall complete; Studio database '+('deleted' if op=='PURGE' else 'preserved')+'. Protected resource inventory checked when recorded. Backup: '+j['backup']}
+        return {'message':'Uninstall complete; Studio database '+('deleted' if op=='PURGE' else 'preserved')+('. Confirmed clean-world reset recovery completed.' if j.get('world_reset') else '')+'. Protected resource inventory checked when recorded. Backup: '+j['backup']+('/'+j['reset_backup'] if j.get('reset_backup') else '')}
     if op=='RESTORE':
         if not j.get('account_ready'):
             secret=j['secret']
@@ -143,28 +168,41 @@ def run(cfg):
     if cfg.get('confirmation')!=op+' '+db or (op=='PURGE' and cfg.get('delete_confirmation')!='DELETE DATABASE '+db):raise ValueError('Incorrect confirmation')
     if any(os.path.lexists(i.DEST/n) for n in ('maintenance-pending.json','adoption-pending.json','install-recovery.json','public.previous-r8','public.stage-r8')):raise ValueError('Pending maintenance')
     verify_db(j); d.verify(meta,binding); account(j); m.health(meta['profile'])
-    if op=='PURGE' and meta['version'] in publishing.OBJECT_VERSIONS:
-        world=rd.ident(meta['world']); studio=rd.ident(db)
-        for table,col in (('gameobject_template','entry'),('gameobject','id'),('page_text','ID'),('gameobject_loot_template','Entry')):
-            query=f"SELECT COUNT(*) FROM {world}.{rd.ident(table)} g WHERE g.{rd.ident(col)} BETWEEN 900000 AND 999999 AND EXISTS (SELECT 1 FROM {studio}.audit a WHERE a.message LIKE CONCAT('GO STUDIO ',g.{rd.ident(col)},' %'))"
-            if rd.sql(query)!='0': raise ValueError('Published Game Object Studio content remains; preserve its ownership records or restore the clean world backup before purging.')
-    if op=='PURGE' and meta['version'] in publishing.AI_VERSIONS and rd.sql("SELECT COUNT(*) FROM "+rd.ident(db)+".world_bosses WHERE guid IS NOT NULL AND guid<>0 AND JSON_LENGTH(JSON_EXTRACT(payload,'$.abilities'))>0")!='0': raise ValueError('Remove published boss abilities before purging Studio; preserve their ownership records.')
-    if op=='PURGE' and meta.get('ai_revision')==2:
-        for table, col, where in (('smart_scripts','entryorguid','s.source_type=0 AND '),('creature_text','CreatureID','')):
-            query=f"SELECT COUNT(*) FROM {rd.ident(meta['world'])}.{rd.ident(table)} s WHERE {where} s.{rd.ident(col)} BETWEEN 900000 AND 999999 AND EXISTS (SELECT 1 FROM {rd.ident(db)}.audit a WHERE a.message LIKE CONCAT('Created custom creature ',s.{rd.ident(col)},' from appearance %'))"
-            if rd.sql(query)!='0': raise ValueError('Published Studio creature scripts or dialogue remain (combat abilities or conversation scenes). Keep the Studio database to preserve their ownership records; purge only after their managed world rows are safely removed.')
-    if op=='PURGE':
-        world=rd.ident(meta['world']); studio=rd.ident(db)
-        # A public patrol is owned per GUID, not per creature template.
-        query=f"SELECT COUNT(*) FROM {studio}.placement_drafts p JOIN {world}.creature c ON c.guid=p.guid AND c.Comment=CONCAT('Content Studio placement ',p.id) WHERE JSON_EXTRACT(p.payload,'$.movement') IS NOT NULL AND c.MovementType<>0"
-        if rd.sql(query)!='0': raise ValueError('Remove published public patrols or restore the clean world backup before purging. Keep the Studio database to preserve movement ownership.')
-        query=f"SELECT COUNT(*) FROM {studio}.world_bosses b JOIN {world}.creature c ON c.guid=b.guid AND c.Comment=CONCAT('World Boss Manager ',b.id) WHERE JSON_EXTRACT(b.payload,'$.movement.pattern') IS NOT NULL AND c.MovementType<>0"
-        if rd.sql(query)!='0': raise ValueError('Remove published boss patrols or restore the clean world backup before purging.')
-    # Do not lose ownership metadata while live custom loot remains.
-    if op=='PURGE' and meta.get('loot_revision')==1:
-        world=rd.ident(meta['world']); studio=rd.ident(db)
-        query=f"SELECT COUNT(*) FROM {world}.creature_loot_template l JOIN {world}.creature_template c ON c.lootid=l.Entry WHERE c.entry BETWEEN 900000 AND 999999 AND (EXISTS (SELECT 1 FROM {studio}.audit a WHERE a.message LIKE CONCAT('Created custom creature ',c.entry,' from appearance %')) OR EXISTS (SELECT 1 FROM {studio}.world_bosses b WHERE b.id=c.entry AND b.guid IS NOT NULL AND b.guid<>0))"
-        if rd.sql(query)!='0': raise ValueError('Remove published custom loot before purging Studio; preserve its ownership records.')
+    reset_confirmation=cfg.get('reset_confirmation')
+    if reset_confirmation is not None:
+        if op!='PURGE' or meta['version']!=VERSION or reset_confirmation!='WORLD RESET '+meta['world']:
+            raise ValueError('Incorrect world reset confirmation or unsupported version')
+        reset_recovery.verify(meta)
+        j['world_reset']=True
+    else:
+        if op=='PURGE' and meta['version'] in publishing.POI_VERSIONS:
+            if rd.sql("SELECT COUNT(*) FROM "+rd.ident(db)+".drafts WHERE status='published' AND JSON_LENGTH(JSON_EXTRACT(payload,'$._collections'))>0")!='0': raise ValueError('Remove published collection fields through Quest Studio before purging; preserve their ownership records. If you already recreated the entire world database, cancel and use Delete Studio database after world reset.')
+            world=rd.ident(meta['world']); studio=rd.ident(db)
+            for table in publishing.POI_TABLES:
+                query=f"SELECT COUNT(*) FROM {world}.{rd.ident(table)} p JOIN {studio}.drafts d ON p.QuestID=d.id WHERE JSON_LENGTH(JSON_EXTRACT(d.payload,'$._poi'))>0"
+                if rd.sql(query)!='0': raise ValueError('Remove published quest map markers or restore the clean world backup before purging. Preserve ownership records.')
+        if op=='PURGE' and meta['version'] in publishing.OBJECT_VERSIONS:
+            world=rd.ident(meta['world']); studio=rd.ident(db)
+            for table,col in (('gameobject_template','entry'),('gameobject','id'),('page_text','ID'),('gameobject_loot_template','Entry')):
+                query=f"SELECT COUNT(*) FROM {world}.{rd.ident(table)} g WHERE g.{rd.ident(col)} BETWEEN 900000 AND 999999 AND EXISTS (SELECT 1 FROM {studio}.audit a WHERE a.message LIKE CONCAT('GO STUDIO ',g.{rd.ident(col)},' %'))"
+                if rd.sql(query)!='0': raise ValueError('Published Game Object Studio content remains; preserve its ownership records or restore the clean world backup before purging.')
+        if op=='PURGE' and meta['version'] in publishing.AI_VERSIONS and rd.sql("SELECT COUNT(*) FROM "+rd.ident(db)+".world_bosses WHERE guid IS NOT NULL AND guid<>0 AND JSON_LENGTH(JSON_EXTRACT(payload,'$.abilities'))>0")!='0': raise ValueError('Remove published boss abilities before purging Studio; preserve their ownership records. After a complete world reset, use the separate reset recovery option.')
+        if op=='PURGE' and meta.get('ai_revision')==2:
+            for table, col, where in (('smart_scripts','entryorguid','s.source_type=0 AND '),('creature_text','CreatureID','')):
+                query=f"SELECT COUNT(*) FROM {rd.ident(meta['world'])}.{rd.ident(table)} s WHERE {where} s.{rd.ident(col)} BETWEEN 900000 AND 999999 AND EXISTS (SELECT 1 FROM {rd.ident(db)}.audit a WHERE a.message LIKE CONCAT('Created custom creature ',s.{rd.ident(col)},' from appearance %'))"
+                if rd.sql(query)!='0': raise ValueError('Published Studio creature scripts or dialogue remain (combat abilities or conversation scenes). Keep the Studio database to preserve their ownership records; purge only after their managed world rows are safely removed.')
+        if op=='PURGE':
+            world=rd.ident(meta['world']); studio=rd.ident(db)
+            # A public patrol is owned per GUID, not per creature template.
+            query=f"SELECT COUNT(*) FROM {studio}.placement_drafts p JOIN {world}.creature c ON c.guid=p.guid AND c.Comment=CONCAT('Content Studio placement ',p.id) WHERE JSON_EXTRACT(p.payload,'$.movement') IS NOT NULL AND c.MovementType<>0"
+            if rd.sql(query)!='0': raise ValueError('Remove published public patrols or restore the clean world backup before purging. Keep the Studio database to preserve movement ownership.')
+            query=f"SELECT COUNT(*) FROM {studio}.world_bosses b JOIN {world}.creature c ON c.guid=b.guid AND c.Comment=CONCAT('World Boss Manager ',b.id) WHERE JSON_EXTRACT(b.payload,'$.movement.pattern') IS NOT NULL AND c.MovementType<>0"
+            if rd.sql(query)!='0': raise ValueError('Remove published boss patrols or restore the clean world backup before purging.')
+        # Do not lose ownership metadata while live custom loot remains.
+        if op=='PURGE' and meta.get('loot_revision')==1:
+            world=rd.ident(meta['world']); studio=rd.ident(db)
+            query=f"SELECT COUNT(*) FROM {world}.creature_loot_template l JOIN {world}.creature_template c ON c.lootid=l.Entry WHERE c.entry BETWEEN 900000 AND 999999 AND (EXISTS (SELECT 1 FROM {studio}.audit a WHERE a.message LIKE CONCAT('Created custom creature ',c.entry,' from appearance %')) OR EXISTS (SELECT 1 FROM {studio}.world_bosses b WHERE b.id=c.entry AND b.guid IS NOT NULL AND b.guid<>0))"
+            if rd.sql(query)!='0': raise ValueError('Remove published custom loot before purging Studio; preserve its ownership records.')
     paths=[p for p in PATHS if os.path.lexists(p)]
     for p in paths:
         if p.is_symlink() or p.stat().st_uid or p.stat().st_mode&0o022:raise ValueError('Unsafe owned path: '+str(p))
@@ -173,10 +211,7 @@ def run(cfg):
     backup=Path(tempfile.mkdtemp(prefix='backup-',dir=ROOT)); j.update(backup=str(backup),paths=list(map(str,paths)),secret=secret.group(1))
     # Rename only on the same filesystem; fail before changing services otherwise.
     if any(p.stat().st_dev!=backup.stat().st_dev for p in paths):raise ValueError('Backup and application paths must share filesystem')
-    with (backup/'studio.sql').open('xb') as f:
-        os.fchmod(f.fileno(),0o600); m.s.run(['mysqldump','--protocol=SOCKET','-u','root','--single-transaction','--no-tablespaces','--databases',db],stdout=f); f.flush(); os.fsync(f.fileno())
-    if not (backup/'studio.sql').stat().st_size:raise ValueError('Empty backup')
-    j['sha256']=digest(backup/'studio.sql'); j['protected']=protected_snapshot(); atomic(PENDING,j); return execute(j)
+    j['sha256']=dump_studio(db,backup/'studio.sql'); j['protected']=protected_snapshot(); atomic(PENDING,j); return execute(j)
 
 def fresh_allowed(inv):
     if inv['local_application'] or inv['leftovers'] or inv['studio_account'] or status()['pending'] or d.state():return False

@@ -71,13 +71,22 @@ function icView(){
       .item-workspace [hidden]{display:none!important}
       .item-workspace .ic-source-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
       .item-workspace .ic-source-actions a{padding:11px 14px;border-radius:7px}
-      .item-workspace .ic-preview-fallback{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:100%;height:100%;position:relative;background:#292a2e;overflow-wrap:anywhere}
-      .item-workspace .ic-preview-header{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;gap:12px;padding:15px 18px;background:#202430;border-bottom:1px solid #39465a;color:#e6b96e;font-weight:600;font-size:13px}
-      .item-workspace .ic-icon-large{width:112px;height:112px;image-rendering:auto;border:1px solid #46566d;border-radius:10px;object-fit:contain}
-      .item-workspace .ic-icon-empty{width:112px;height:112px;border:1px dashed #46566d;border-radius:10px;display:grid;place-items:center;font-size:32px;color:#93a3ba}
+      .item-workspace .ic-preview-fallback{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;padding:18px;box-sizing:border-box;background:#1b2635;overflow-wrap:anywhere;text-align:center}
+      .item-workspace .ic-preview-header{display:flex;justify-content:space-between;gap:12px;width:100%;padding-bottom:10px;border-bottom:1px solid #39465a;color:#e6b96e;font-weight:600;font-size:13px}
+      .item-workspace .ic-icon-large{width:96px;height:96px;image-rendering:auto;border:1px solid #46566d;border-radius:10px;object-fit:contain}
+      .item-workspace .ic-icon-empty{width:96px;height:96px;border:1px dashed #46566d;border-radius:10px;display:grid;place-items:center;font-size:13px;color:#93a3ba}
       .item-workspace .ic-applied-icon{display:block;width:48px;height:48px;border-radius:7px;object-fit:contain;margin-top:8px}
       .item-workspace .ic-stat-details{margin-top:22px}.item-workspace .ic-stat-details summary{cursor:pointer;color:#e8bd75;font-weight:600}
       .item-workspace .ic-design-text{overflow-wrap:anywhere}
+      .item-workspace .ic-icon-stage{height:auto;min-height:0;align-self:start;display:block;background:#1b2635}
+      .item-workspace .ic-icon-stage iframe{height:420px;width:100%;display:block}
+      .item-workspace .ic-source-list{max-height:230px;overflow:auto;display:grid;gap:5px;margin:8px 0 14px}
+      .item-workspace .ic-source-row{display:flex;align-items:center;gap:10px;text-align:left;min-width:0;width:100%;margin:0;padding:8px}
+      .item-workspace .ic-source-row[aria-pressed=true]{border-color:#e6b96e;background:#303a49}
+      .item-workspace .ic-thumb{width:36px;height:36px;flex:0 0 36px;object-fit:contain;border:1px solid #46566d;border-radius:5px}
+      .item-workspace .ic-source-row span{overflow-wrap:anywhere}
+      .item-workspace .ic-source-row small{display:block;color:#aebed1}
+      #ic-preview-note{margin:0;font-size:13px;color:#aebed1}
     </style>
     <section class="panel boss-workspace item-workspace">
       <h2>1. Choose an appearance</h2>
@@ -91,22 +100,27 @@ function icView(){
       <div class="creature-preview-grid">
         <div>
           <label>Appearance source<select id="ic-source"><option value="">Choose an item</option><?php foreach($sources as $entry=>$source):?><option value="<?=$entry?>" <?=$entry===$selected?'selected':''?>><?=h($source['name'].' ('.$entry.')')?></option><?php endforeach;?></select></label>
+          <?php if($sources):?><div class="ic-source-list" id="ic-source-list" aria-label="Matching item appearances">
+          <?php foreach($sources as $entry=>$source):?><button class="ic-source-row" type="button" data-entry="<?=$entry?>" aria-pressed="<?=$entry===$selected?'true':'false'?>">
+            <?php if($source['display']>0):?><img class="ic-thumb" alt="" loading="lazy" width="36" height="36" src="?ic_icon=<?=$source['display']?>" onerror="this.style.visibility='hidden'"><?php endif;?>
+            <span><?=h($source['name'])?><small><?=h('#'.$entry.' · '.$source['quality'])?></small></span>
+          </button><?php endforeach;?></div><?php endif;?>
           <label>Display model<select id="ic-model" disabled><option value="">Choose an item first</option></select></label>
           <p class="muted" id="ic-source-status" role="status">Choose an item to preview.</p>
           <a id="ic-preview-open" target="_blank" rel="noopener" hidden>Open full viewer ↗</a>
           <button id="ic-preview-toggle" type="button" hidden>Show icon preview</button>
           <div class="ic-source-actions">
-            <a id="ic-clone" class="primary" <?=$selected?'href="'.h($cloneUrl($selected)).'"':'hidden'?>>Clone selected item</a>
+            <a id="ic-clone" class="primary" <?=$edit?'style="display:none"':''?> <?=$selected?'href="'.h($cloneUrl($selected)).'"':'hidden'?>>Clone selected item</a>
             <button type="button" id="ic-use-appearance" disabled>Use appearance only</button>
           </div>
-          <a href="?view=items">Create from scratch</a>
-          <p id="ic-applied-status" class="muted" role="status">Clone copies the source template. Use appearance only changes the Display ID below.</p>
+          <?php if(!$edit):?><a href="?view=items">Create from scratch</a><?php endif;?>
+          <p id="ic-applied-status" class="muted" role="status"><?=$edit?'Use appearance only changes the Display ID below.':'Clone copies the source template. Use appearance only changes the Display ID below.'?></p>
         </div>
-        <div class="creature-preview-stage">
+        <div class="creature-preview-stage ic-icon-stage">
           <div class="ic-preview-fallback" id="ic-fallback">
             <header class="ic-preview-header"><span>ITEM PREVIEW</span><span id="ic-preview-id">No selection</span></header>
             <img id="ic-source-icon" class="ic-icon-large" alt="Selected item icon" hidden>
-            <div id="ic-source-icon-empty" class="ic-icon-empty" aria-hidden="true">—</div>
+            <div id="ic-source-icon-empty" class="ic-icon-empty">No local icon</div>
             <strong id="ic-preview-name">Select an item</strong>
             <p id="ic-preview-note">Find an item to see its local appearance.</p>
           </div>
@@ -142,7 +156,7 @@ function icView(){
           <h2>3. <?=$edit?'Save changes':'Publish'?></h2>
           <p class="muted">Custom item IDs may show a red question mark in the original game client even with a valid display. Studio never modifies client files. Use an existing item ID in the Quest editor for original client icons.</p>
           <?php if(!$edit):?><label class="boss-confirm"><input type="checkbox" name="offline" value="1" required> Worldserver stopped and world database backed up</label><?php endif;?>
-          <button class="primary" name="action" value="<?=$edit?'ic_edit':'ic_create'?>"><?=$edit?'Save changes':'Publish item'?></button>
+          <button class="primary" name="action" value="<?=$edit?'ic_edit':'ic_create'?>"><?=$edit?'Save changes':'Publish item'?></button> <a href="?view=creatures&amp;kind=item">Cancel</a>
         </section>
       </form>
     </section>
@@ -161,7 +175,7 @@ function icView(){
             if(!validId(id))return;
             const requested='?ic_icon='+encodeURIComponent(id);
             img.onload=()=>{if(img.getAttribute('src')===requested){img.hidden=false;if(placeholder)placeholder.hidden=true;}};
-            img.onerror=()=>{if(img.getAttribute('src')===requested){img.hidden=true;if(placeholder)placeholder.hidden=false;}};
+            img.onerror=()=>{if(img.getAttribute('src')===requested){img.hidden=true;if(placeholder){placeholder.hidden=false;placeholder.textContent='No local icon';}}};
             img.src=requested;
         }
         function showModel(){
@@ -181,7 +195,7 @@ function icView(){
             models=next;model.replaceChildren();
             for(const m of models)model.add(new Option(m.label,m.key));
             if(!models.length)model.add(new Option(src.value?'Display '+sources[src.value].display+' — icon preview':'Choose an item first',''));
-            model.disabled=!models.length;show3d=Boolean(models.length);showModel();
+            model.disabled=!models.length;show3d=false;showModel();
         }
         function selectSource(){
             const generation=++seq,item=sources[src.value];
@@ -216,8 +230,11 @@ function icView(){
                 if(!next.length)note.textContent='No standalone 3D model is listed. The item icon is shown when available.';
               }).catch(()=>{if(generation===seq&&!models.length)note.textContent='3D preview lookup unavailable; item icon shown when available.';});
         }
-        src.addEventListener('change',selectSource);
-        model.addEventListener('change',()=>{show3d=true;showModel();});
+        const list=$('ic-source-list');
+        const syncList=()=>{if(list)for(const row of list.querySelectorAll('[data-entry]'))row.setAttribute('aria-pressed',String(row.dataset.entry===src.value));};
+        if(list)list.addEventListener('click',e=>{const button=e.target.closest('[data-entry]');if(button){src.value=button.dataset.entry;selectSource();syncList();}});
+        src.addEventListener('change',()=>{selectSource();syncList();});
+        model.addEventListener('change',showModel);
         toggle.addEventListener('click',()=>{show3d=!show3d;showModel();});
         use.addEventListener('click',()=>{
             const item=sources[src.value];if(!item||!validId(item.display)||!display)return;

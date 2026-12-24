@@ -7,7 +7,7 @@ from server_address import completion_access, completion_message
 import ipaddress
 import realm_discovery
 import installation_identity
-import os,re,json,shutil,subprocess,secrets,grp,socket,time
+import os,re,json,shutil,subprocess,secrets,grp,socket,time,tempfile
 from mpq_compat import prepare
 from artwork import validate_artwork, validate_artwork_preflight, pillow_version
 from pathlib import Path
@@ -210,11 +210,14 @@ def install(cfg,log):
     run(['php',str(BASE.parent/'tests/fixtures/scene_deletion_smoke.php')])
     run(['php',str(BASE.parent/'tests/fixtures/scene_actor_addition_smoke.php')])
     run(['php',str(BASE.parent/'tests/fixtures/quest_packages_smoke.php')])
+    run(['php',str(BASE.parent/'tests/fixtures/quest_poi_smoke.php')])
+    run(['php',str(BASE.parent/'tests/fixtures/quest_collection_smoke.php')])
     run(['php',str(BASE.parent/'tests/fixtures/public_creature_placements.php')])
     run(['php',str(BASE.parent/'tests/fixtures/creature_patrol_smoke.php')])
     run(['php',str(BASE.parent/'tests/fixtures/dashboard_tabs.php')])
     run(['php',str(BASE.parent/'tests/fixtures/item_creator_layout.php')])
     run(['php',str(BASE.parent/'tests/fixtures/actor_placement_smoke.php')])
+    run(['php',str(BASE.parent/'tests/fixtures/shared_template_smoke.php')])
     log('Mounted scene compiler and interface preflight passed.')
     if maps:
         runtime=required_node()
@@ -253,6 +256,38 @@ def install(cfg,log):
         state.chmod(0o600)
     return finish(core,dbc,terrain,client,locale,maps,viewer,log,mode,subnet)
 
+def refresh_asset_preview(locale=None,log=print):
+    """Optional read-only asset cache, including on same-version Repair."""
+    if not isinstance(locale,str) or not re.fullmatch('[A-Za-z]{4}',locale):
+        try:
+            locale=json.loads(Path(str(ASSETS)+'.mpq-checkpoint.json').read_text()).get('locale','enUS')
+        except (OSError,ValueError,AttributeError):
+            locale='enUS'
+    if not isinstance(locale,str) or not re.fullmatch('[A-Za-z]{4}',locale): locale='enUS'
+    gid=grp.getgrnam('www-data').gr_gid
+    try:
+        cache=DEST/'icon-cache'
+        if cache.is_symlink(): raise ValueError('Unsafe icon cache path')
+        cache.mkdir(mode=0o750,exist_ok=True)
+        if not cache.is_dir() or cache.stat().st_uid!=0: raise ValueError('Unsafe icon cache ownership')
+        os.chown(cache,0,gid); cache.chmod(0o770)
+        script=DEST/'asset-preview.py'
+        with tempfile.NamedTemporaryFile(dir=DEST,prefix='.preview-script-',delete=False) as f:
+            tmp=Path(f.name); f.write((BASE/'scripts/asset-preview.py').read_bytes())
+        try:
+            os.chown(tmp,0,gid); tmp.chmod(0o640); os.replace(tmp,script)
+        finally:
+            tmp.unlink(missing_ok=True)
+        # Build into a new private file; readers of an older index keep their
+        # open SQLite handle during atomic replacement.
+        with tempfile.TemporaryDirectory(prefix='.preview-index-',dir=DEST) as td:
+            index=Path(td)/'index.sqlite'
+            result=run(['/usr/bin/python3',str(script),'build',str(ASSETS),locale,str(DEST/'dbc'),str(index)],capture_output=True,text=True)
+            os.chown(index,0,gid); index.chmod(0o640); os.replace(index,DEST/'asset-preview.sqlite')
+        log('Local item/spell preview index: '+result.stdout.strip())
+    except (OSError,ValueError,subprocess.CalledProcessError) as exc:
+        log('Optional asset previews unavailable: '+str(exc))
+
 def finish(core,dbc,terrain,client,locale,maps,viewer,log,mode='local',subnet=''):
     if maps:
         runtime=required_node()
@@ -281,11 +316,13 @@ def finish(core,dbc,terrain,client,locale,maps,viewer,log,mode='local',subnet=''
         unit=(BASE/'systemd/wotlk-viewer.service').read_text().replace('/opt/wotlk-viewer',str(VIEW)).replace('/usr/bin/node',str(Path(runtime['bin'])/'node')).replace('Environment=NODE_ENV=production','Environment=NODE_ENV=production\nEnvironment=PATH='+node_runtime.environment(runtime['bin'])['PATH']); Path('/etc/systemd/system/wotlk-viewer.service').write_text(unit); secure_owned_file(Path('/etc/systemd/system/wotlk-viewer.service'),0o644)
     else:
         for n in ('creature-preview.php','item-preview.php','viewer-data.php'): (DEST/'public'/n).write_text("<?php http_response_code(503); exit('Viewer not installed');")
+    refresh_asset_preview(locale,log)
     log('Configuring services'); monitor=Path('/usr/local/sbin/creation-studio-monitor-sync'); monitor.write_text((BASE/'scripts/creation-studio-monitor-sync').read_text().replace('/root/azerothcore-wotlk',str(core)).replace('viewer=8090','viewer='+('8090' if viewer else 'None'))); secure_owned_file(monitor,0o750)
     for n in ('creation-studio-monitor-sync.service','creation-studio-monitor-sync.timer'): shutil.copyfile(BASE/'systemd'/n,Path('/etc/systemd/system')/n); secure_owned_file(Path('/etc/systemd/system')/n,0o644)
     gid=grp.getgrnam('www-data').gr_gid
     for p in [DEST,*DEST.rglob('*')]:
         os.chown(p,0,gid); p.chmod(0o750 if p.is_dir() else 0o640)
+    if (DEST/'icon-cache').is_dir() and not (DEST/'icon-cache').is_symlink(): (DEST/'icon-cache').chmod(0o770)
     if (DEST/'install-recovery.json').exists(): (DEST/'install-recovery.json').chmod(0o600)
     for p in (DEST/'public').glob('*.php'): run(['php','-l',str(p)])
     run(['systemctl','daemon-reload']); run(['systemctl','enable','--now','creation-studio-monitor-sync.timer']); run(['systemctl','start','creation-studio-monitor-sync.service'])

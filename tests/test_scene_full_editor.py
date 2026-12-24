@@ -11,7 +11,7 @@ PHP=shutil.which('php')
 
 class FullSceneEditor(unittest.TestCase):
     def test_upgrade_contract(self):
-        self.assertEqual(release.VERSION,'3.5.0')
+        self.assertEqual(release.VERSION,'3.6.0')
         self.assertIn('3.3.0-preview2',release.SUPPORTED_VERSIONS)
         self.assertIn('3.3.0-preview2',release.WRITE_VERSIONS)
         m=(ROOT/'maintenance.py').read_text()

@@ -163,3 +163,6 @@ main .cs-spell-search>button:not(.help-icon),main .cs-appearance-search>button:n
 
 #objective-planner [hidden],#go-form [hidden],.scene-builder [hidden]{display:none!important}
 
+
+/* Live version label for the retained original banner artwork. */
+.cs-brand-banner::after{content:"Community Edition v3.6.0";position:absolute;left:50%;top:85.4%;width:min(21.1cqw,276.6px,28.49vh);height:10%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;white-space:nowrap;background:linear-gradient(180deg,#092e54,#104879 50%,#061b36);font:700 min(1.53cqw,20.06px,2.0655vh)/1 Georgia,serif;color:#fff6dd;text-shadow:0 1px 2px #08121f;pointer-events:none}

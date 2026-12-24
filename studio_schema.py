@@ -128,3 +128,30 @@ def verify_rollback_public_patrols(meta, public):
     ]
     if any(rd.sql(query) != '0' for query in queries):
         raise ValueError('Backup does not support public patrol ownership or patrol packages. Restore coordinated application and database backups instead.')
+
+def verify_rollback_poi(meta, public):
+    page = public / 'quest-poi.php'
+    if page.is_file() and 'const CS_QUEST_POI_FEATURE=1;' in page.read_text():
+        return
+    db = rd.ident(studio_db(meta))
+    queries = [
+        f"SELECT COUNT(*) FROM {db}.`drafts` WHERE JSON_LENGTH(JSON_EXTRACT(payload,'$._poi'))>0 OR JSON_LENGTH(JSON_EXTRACT(payload,'$._pending_revision._poi'))>0",
+        f"SELECT COUNT(*) FROM {db}.`audit` WHERE message LIKE 'CS POI package format 4 %'",
+    ]
+    if any(rd.sql(query) != '0' for query in queries):
+        raise ValueError('Backup does not support quest map markers or marker packages; restore coordinated application and database backups instead.')
+
+def verify_rollback_collection(meta, public):
+    page = public / 'quest-collection.php'
+    source = page.read_text() if page.is_file() else ''
+    if 'const CS_COLLECTION_LOCK_FEATURE=1;' in source:
+        return
+    db = rd.ident(studio_db(meta))
+    # A Test 3 rollback would create unusable lock-zero objects even for the
+    # old recipe shape, and cannot verify the new ownership records/packages.
+    queries = [
+        f"SELECT COUNT(*) FROM {db}.`drafts` WHERE JSON_LENGTH(JSON_EXTRACT(payload,'$._collections'))>0 OR JSON_LENGTH(JSON_EXTRACT(payload,'$._pending_revision._collections'))>0",
+        f"SELECT COUNT(*) FROM {db}.`audit` WHERE message LIKE 'CS COLLECTION package format 5 %' OR message LIKE 'CS COLLECTION package format 6 %'",
+    ]
+    if any(rd.sql(query) != '0' for query in queries):
+        raise ValueError('Backup does not support the corrected collectible interaction profile or collection packages; restore coordinated application and database backups instead.')

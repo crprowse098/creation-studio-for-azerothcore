@@ -89,9 +89,20 @@ def backup_public_sources(public, version=None):
     index=public/'index.php'
     legacy=index.is_file() and 'href="about.html"' not in index.read_text() and not any((public/n).exists() for n in LEGAL_PUBLIC_FILES)
     for p in (s.BASE/'public').iterdir():
-        if version in ROLLBACK_VERSIONS and version!=i.VERSION and p.name=='quest-packages.php':
+        # Test 1 and older backups did not contain the new map editor stylesheet.
+        if version in ROLLBACK_VERSIONS and p.name in ('quest-collection.php','quest-collection.js','quest-collection.css') and not (public/p.name).exists():
+            marker=public/'index.php'
+            if marker.is_file() and "quest-collection.php" not in marker.read_text():
+                continue
+        if version in ROLLBACK_VERSIONS and p.name=='quest-poi.css' and not (public/p.name).exists():
+            poi=public/'quest-poi.php'
+            if not poi.is_file() or 'quest-poi.css' not in poi.read_text():
+                continue
+        if version in ROLLBACK_VERSIONS and version not in publishing.POI_VERSIONS and p.name in ('quest-poi.php','quest-poi.js'):
             continue
-        if version in ROLLBACK_VERSIONS and version not in ('3.4.0',i.VERSION) and p.name in ACTOR_LAYOUT_PUBLIC_FILES:
+        if version in ROLLBACK_VERSIONS and version not in ('3.5.0',i.VERSION) and p.name=='quest-packages.php':
+            continue
+        if version in ROLLBACK_VERSIONS and version not in ('3.4.0','3.5.0',i.VERSION) and p.name in ACTOR_LAYOUT_PUBLIC_FILES:
             continue
         if version in ROLLBACK_VERSIONS and version not in LOCAL_SCENE_MAP_VERSIONS and p.name in LOCAL_SCENE_MAP_PUBLIC_FILES:
             continue
@@ -100,6 +111,8 @@ def backup_public_sources(public, version=None):
         if version in ROLLBACK_VERSIONS and version not in SCENE_VERSIONS and p.name in SCENE_PUBLIC_FILES:
             continue
         if version in ROLLBACK_VERSIONS and version not in DISCOVERY_VERSIONS and p.name in DISCOVERY_PUBLIC_FILES:
+            continue
+        if p.name in ('spell-preview.js','spell-preview.css') and not (public/p.name).exists() and index.is_file() and 'spell-preview.js' not in index.read_text():
             continue
         candidate=public/p.name
         yield p.name, p if legacy and p.name in LEGAL_PUBLIC_FILES else candidate
@@ -191,11 +204,14 @@ def maintain(cfg):
         s.run(['php',str(s.BASE.parent/'tests/fixtures/scene_deletion_smoke.php')])
         s.run(['php',str(s.BASE.parent/'tests/fixtures/scene_actor_addition_smoke.php')])
         s.run(['php',str(s.BASE.parent/'tests/fixtures/quest_packages_smoke.php')])
+        s.run(['php',str(s.BASE.parent/'tests/fixtures/quest_poi_smoke.php')])
+        s.run(['php',str(s.BASE.parent/'tests/fixtures/quest_collection_smoke.php')])
         s.run(['php',str(s.BASE.parent/'tests/fixtures/public_creature_placements.php')])
         s.run(['php',str(s.BASE.parent/'tests/fixtures/creature_patrol_smoke.php')])
         s.run(['php',str(s.BASE.parent/'tests/fixtures/dashboard_tabs.php')])
         s.run(['php',str(s.BASE.parent/'tests/fixtures/item_creator_layout.php')])
         s.run(['php',str(s.BASE.parent/'tests/fixtures/actor_placement_smoke.php')])
+        s.run(['php',str(s.BASE.parent/'tests/fixtures/shared_template_smoke.php')])
         for page in (s.BASE/'public').glob('*.php'): s.run(['php','-l',str(page)],stdout=subprocess.DEVNULL)
     selected=None
     if op=='ROLLBACK':
@@ -208,6 +224,8 @@ def maintain(cfg):
         studio_schema.verify_rollback_actor_additions(meta,selected/'public')
         studio_schema.verify_rollback_packages(meta,selected/'public')
         studio_schema.verify_rollback_public_patrols(meta,selected/'public')
+        studio_schema.verify_rollback_poi(meta,selected/'public')
+        studio_schema.verify_rollback_collection(meta,selected/'public')
     backup=Path(tempfile.mkdtemp(prefix='creationstudio-maintenance-',dir='/root'))
     with (backup/'studio.sql').open('xb') as f:
         s.run(['mysqldump','--protocol=SOCKET','-u','root','--single-transaction','--no-tablespaces','--databases',db],stdout=f); f.flush(); os.fsync(f.fileno())
@@ -233,10 +251,13 @@ def maintain(cfg):
                 for name in SCENE_PUBLIC_FILES: (stage/name).unlink(missing_ok=True)
             if target_meta['version'] not in DISCOVERY_VERSIONS:
                 for name in DISCOVERY_PUBLIC_FILES: (stage/name).unlink(missing_ok=True)
+            if 'spell-preview.js' not in (stage/'index.php').read_text():
+                for name in ('spell-preview.js','spell-preview.css'): (stage/name).unlink(missing_ok=True)
             for p in stage.rglob('*.php'): s.run(['php','-l',str(p)],stdout=subprocess.DEVNULL)
         else:
             shutil.copytree(public,stage); render_public(stage,r,profile)
             if profile=='complete': viewer_refresh.install_bundle(s.BASE,stage)
+            s.refresh_asset_preview()
         prepare_stage(stage)
         target=dict(meta,version=target_meta['version'] if selected else i.VERSION,ai_revision=target_meta.get('ai_revision') if selected else 2,loot_revision=target_meta.get('loot_revision') if selected else 1)
         if target['ai_revision'] is None: target.pop('ai_revision')

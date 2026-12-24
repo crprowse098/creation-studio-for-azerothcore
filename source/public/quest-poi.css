@@ -1,0 +1,34 @@
+/* Original Creation Studio contributions: Copyright (C) 2026 Christopher R. Prowse. GPL-3.0-only. */
+#quest-poi-editor{position:relative;min-width:0;max-width:none}
+#quest-poi-editor .poi-editor-head,#quest-poi-editor .poi-map-tools,#quest-poi-editor .poi-map-status,#quest-poi-editor .poi-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+#quest-poi-editor .poi-editor-head,.poi-map-status{justify-content:space-between}
+#quest-poi-editor .poi-editor-head h2{margin:0}
+#quest-poi-editor .poi-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin:12px 0}
+#quest-poi-editor .poi-fields label,#quest-poi-editor .poi-subpanel>label{margin:0}
+#quest-poi-editor .poi-map-tools{margin:14px 0 4px}
+#quest-poi-editor .poi-layers{display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;margin:4px 0 10px}
+#quest-poi-editor .poi-layers label{align-items:center;margin:4px 0!important;gap:6px!important;white-space:nowrap;font-size:.92rem}
+#quest-poi-editor .poi-layers input{margin:0!important}
+.poi-dot{display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid #dbe9f2;flex:none}
+.poi-giver{background:#50c878}.poi-starter{background:#38dfc2}.poi-ender{background:#f6c76d}.poi-objective{background:#ef777c}.poi-marker{background:#69c9f7}
+#poi-map-wrap{width:100%;aspect-ratio:1002/668;position:relative;background:#101722;border:1px solid #475566;border-radius:8px;overflow:hidden}
+#poi-canvas{display:block;width:100%;height:100%;cursor:crosshair;touch-action:none;user-select:none}
+#poi-canvas.poi-panning,#poi-canvas.poi-pan-mode{cursor:grab}
+#poi-canvas.poi-panning{cursor:grabbing}
+#poi-canvas [data-spawn]{cursor:pointer}
+#poi-canvas [data-point]{cursor:move}
+#poi-canvas [data-marker]{cursor:pointer}
+#quest-poi-editor .poi-map-status{font-size:.9rem;margin-top:8px}
+#quest-poi-editor .poi-workbench{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin:18px 0}
+#quest-poi-editor .poi-subpanel{min-width:0;padding:16px;border:1px solid #425269;border-radius:8px;background:#15202d}
+#quest-poi-editor .poi-subpanel h3{margin-top:0}
+#quest-poi-editor .poi-selection{white-space:pre-line;padding:10px 0;overflow-wrap:anywhere}
+#quest-poi-editor .poi-hint{font-size:.92rem;margin:8px 0}
+#poi-points{white-space:normal;overflow-wrap:anywhere;margin:10px 0}
+#poi-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+#poi-list .poi-card{border:1px solid #425269;border-radius:8px;padding:12px;min-width:0}
+#poi-list .poi-card p{margin:0 0 10px;overflow-wrap:anywhere}
+#quest-poi-editor.poi-expanded{position:fixed;inset:0;z-index:9999;background:#131b26;margin:0;border-radius:0;overflow:auto;overscroll-behavior:contain;padding:clamp(12px,2vw,28px)}
+#quest-poi-editor.poi-expanded #poi-map-wrap{max-width:calc((100vh - 220px)*1.5);margin-inline:auto;min-width:min(100%,420px)}
+body.poi-expanded-body{overflow:hidden}
+@media(max-width:600px){#quest-poi-editor .poi-layers label{white-space:normal}#quest-poi-editor .poi-map-tools button{padding:7px 10px;min-height:35px}}

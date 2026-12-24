@@ -29,8 +29,9 @@ const response=async(id,data)=>{const i=pending.findIndex(x=>x.id===id);assert(i
 (async()=>{
  assert(use.disabled);
  select(103);select(104);
- assert.equal(frame.src,'item-preview.php?display=30606');
- await response(103,{});assert.equal(frame.src,'item-preview.php?display=30606','stale response must not change preview');
+ assert(frame.hidden,'item must start icon-first');assert.equal(frame.src,undefined);
+ await response(103,{});assert(frame.hidden,'stale response must not open preview');
+ click('ic-preview-toggle');assert.equal(frame.src,'item-preview.php?display=30606');
  await response(104,{});assert.equal(frame.src,'item-preview.php?display=30606');
  assert.equal(fields.displayid.value,'100');
  assert.match(selectors['ic-clone'].href,/base=104/);
@@ -40,6 +41,7 @@ const response=async(id,data)=>{const i=pending.findIndex(x=>x.id===id);assert(i
  select(103);assert(frame.hidden);assert.match(model.options[0].text,/24547.*icon preview/);
  await response(103,{});
  select(105);await response(105,{mount_models:[{display:2405}]});
+ assert(frame.hidden,'mount must start icon-first');click('ic-preview-toggle');
  assert.equal(frame.src,'creature-preview.php?display=2405');
  click('ic-use-appearance');assert.equal(fields.displayid.value,'34567','must use item display, not mount model');
  select('');assert(use.disabled&&frame.hidden);

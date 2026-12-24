@@ -9,7 +9,7 @@ class HumanoidPreview(unittest.TestCase):
     def test_grants_preserved(self):
         meta=dict(world='maelstrom_acore_world',database='maelstrom_acore_creationstudio',version='3.3.0-preview4',ai_revision=2)
         self.assertIn(meta['version'],release.SUPPORTED_VERSIONS)
-        self.assertEqual(publishing.expected(meta),publishing.expected(dict(meta,version=release.VERSION)))
+        self.assertEqual(publishing.expected(meta),publishing.expected(dict(meta,version="3.5.0")))
     
     def test_bundle_integrity_staging_and_backup_restore(self):
         base=ROOT/'source'

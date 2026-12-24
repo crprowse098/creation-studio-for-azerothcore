@@ -6,7 +6,7 @@ class Publishing(unittest.TestCase):
   for w in ('acore_world','sargon_acore_world','maelstrom_acore_world','custom_world'):
    m=dict(world=w,database=w.removesuffix('_world')+'_creationstudio',version=p.VERSION)
    base=p.expected(dict(m,version='legacy')); full=p.expected(m)
-   self.assertEqual(len(full-base),23)
+   self.assertEqual(len(full-base),25)
    self.assertTrue(all('ON `'+w+'`.`' in g for g in full-base))
    grants=set(base)
    def sql(q):

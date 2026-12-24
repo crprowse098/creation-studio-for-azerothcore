@@ -42,7 +42,7 @@ function studio250Dashboard(array $all): void {
     $cards[]=['Reference Browser','?view=browser','?view=browser&tab=item','Browse items',$stats];
     }
     ?>
-    <div class="cs-brand-banner cs-brand-spaced"><img src="azerothcore-banner.webp?brand=gold-compact-v3.5.0" alt="Creation Studio for AzerothCore — Community Edition" width="2170" height="364"></div>
+    <div class="cs-brand-banner cs-brand-spaced"><img src="azerothcore-banner.webp?brand=gold-compact-v3.6.0" alt="Creation Studio for AzerothCore — Community Edition" width="2170" height="364"></div>
     <div class="top"><div><h1>Creation Studio Dashboard</h1><p class="muted">Your AzerothCore content management workspace.</p></div><a href="<?=h($refreshUrl)?>">Refresh</a></div>
     <section class="panel cs-dashboard-panel">
       <nav class="cs-dashboard-tabs" aria-label="Dashboard sections">

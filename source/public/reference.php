@@ -112,9 +112,10 @@ function refCreatureAbilities(int $id): array {
     foreach(array_chunk(array_keys($rows),200) as $ids){
         $marks=implode(',',array_fill(0,count($ids),'?'));
         foreach(q("SELECT ID,Name_Lang_enUS FROM acore_world.spell_dbc WHERE ID IN ($marks)",$ids)->fetchAll(PDO::FETCH_ASSOC) as $r)
-            if($r['Name_Lang_enUS']!=='')$overrides[(int)$r['ID']]=$r['Name_Lang_enUS'];
+            $overrides[(int)$r['ID']]=$r['Name_Lang_enUS'];
     }
-    foreach($rows as $spell=>&$row){$row['name']=$overrides[$spell]??$catalog[$spell]??('Spell '.$spell);}
+    $details=function_exists('csAssetSpellDetails')?csAssetSpellDetails(array_keys($rows)):[];
+    foreach($rows as $spell=>&$row){$row['name']=($overrides[$spell]??'')?:($catalog[$spell]??($details[$spell]['name']??('Spell '.$spell)));$row['details']=$details[$spell]??null;$row['override']=array_key_exists($spell,$overrides);}
     unset($row);
     $rows=array_values($rows);
     usort($rows,fn($a,$b)=>strcasecmp($a['name'],$b['name'])?:($a['id']<=>$b['id']));
@@ -166,8 +167,8 @@ function refApi(){
  if($kind==='item')for($i=1;$i<=5;$i++)$cols.=",spellid_$i,spelltrigger_$i";
  $r=q("SELECT $cols FROM acore_world.`$table` WHERE entry=?",[$id])->fetch(PDO::FETCH_ASSOC);if(!$r){http_response_code(404);echo '{}';exit;}
  if($kind==='creature'){$r['models']=q('SELECT CreatureDisplayID FROM acore_world.creature_template_model WHERE CreatureID=? ORDER BY Idx',[$id])->fetchAll(PDO::FETCH_COLUMN);$r['spawn_count']=q('SELECT COUNT(*) FROM acore_world.creature WHERE id=?',[$id])->fetchColumn();}
- if($kind==='item'){$map=json_decode(file_get_contents(__DIR__.'/../reference-icons.json'),true)?:[];$r['icon']=$map[$r['displayid']]['icon']??null;$r['model']=$map[$r['displayid']]['model']??false;
-    $r['mount_models'] = refMountModels($r);
+ if($kind==='item'){$raw=is_readable(__DIR__.'/../reference-icons.json')?file_get_contents(__DIR__.'/../reference-icons.json'):false;$map=is_string($raw)?json_decode($raw,true):[];if(!is_array($map))$map=[];$r['icon']=$map[$r['displayid']]['icon']??null;$r['model']=$map[$r['displayid']]['model']??false;
+    $r['mount_models'] = refMountModels($r);$r['item_viewer_available']=is_file(__DIR__.'/item-viewer/index.html');$r['creature_viewer_available']=is_file(__DIR__.'/viewer/index.html');
 }
  echo json_encode($r,JSON_INVALID_UTF8_SUBSTITUTE);exit;
  }
@@ -178,11 +179,11 @@ function refApi(){
  }catch(Throwable $e){error_log('Reference browser: '.$e->getMessage());http_response_code(500);echo json_encode(['error'=>'Reference lookup failed']);}exit;
 }
 function refView(){ ?>
-<link rel="stylesheet" href="reference.css?v=235">
-<div class="cs-brand-banner cs-brand-spaced"><img src="reference-banner.webp?brand=gold-compact-v3.5.0" alt="Creation Studio for AzerothCore — Community Edition" width="2170" height="364"></div>
+<link rel="stylesheet" href="reference.css?v=360-final-preview">
+<div class="cs-brand-banner cs-brand-spaced"><img src="reference-banner.webp?brand=gold-compact-v3.6.0" alt="Creation Studio for AzerothCore — Community Edition" width="2170" height="364"></div>
 <h1>Reference Browser</h1><p class="muted">Explore creatures, items and game objects.</p>
 <section class="panel" id="ref-browser"><div class="tabs" id="ref-tabs"><button type="button" data-kind="creature">Creatures</button><button type="button" data-kind="item" class="active">Items</button><button type="button" data-kind="object">Game Objects</button></div>
 <form id="ref-search" class="lookup"><input id="ref-term" placeholder="Name or ID" aria-label="Name or ID"><button class="primary">Search</button></form>
 <div id="ref-filters" class="ref-filters"><label>Quality<select id="ref-quality"><option value="">All qualities</option></select></label><label>Category<select id="ref-category"><option value="">All categories</option></select></label></div>
-<p id="ref-status" class="muted" role="status"></p><div class="ref-grid"><div id="ref-results"></div><div id="ref-detail" class="ref-detail"><p class="muted">Select a search result to view its details.</p></div></div></section><script src="reference.js?v=332-item-preview-first" defer></script>
+<p id="ref-status" class="muted" role="status"></p><div class="ref-grid"><div id="ref-results"></div><div id="ref-detail" class="ref-detail"><p class="muted">Select a search result to view its details.</p></div></div></section><script src="reference.js?v=360-final-preview2" defer></script>
 <?php }

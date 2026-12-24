@@ -18,8 +18,33 @@ function csHealthForm($rate=1){ ?>
 <label>Health calculation<select name="health_mode" onchange="const f=this.form;const t=this.value==='target';f.elements.target_hp.disabled=!t;f.elements.target_hp.required=t;f.elements.hp_rate.disabled=!t;f.elements.HealthModifier.readOnly=t;"><option value="multiplier">Use health multiplier</option><option value="target">Set target HP</option></select></label>
 <label>Target HP (actual points)<input type="number" name="target_hp" min="1" max="2147483647" disabled></label><label>Effective server HP rate<input type="number" name="hp_rate" step="any" min="0.0001" max="10000" value="<?=h($rate)?>" disabled></label>
 <?php }
-function csCombatSave($id,$r){
-if(($_POST['shared_confirm']??'')!=='1')throw new Exception('Confirm shared template changes.');
+// A placement that belongs to a quest represents that same use, not another use.
+function csCreatureUsageCounts(array $spawns,array $placements,array $refs): array {
+ $guids=[];foreach($spawns as $row)$guids[(int)$row['guid']]=true;
+ $quests=[];$covered=[];$staged=0;
+ foreach($refs as $ref)if(preg_match('/^(?:Studio|World) quest ([0-9]+)$/D',$ref,$m))$quests[(int)$m[1]]=true;
+ foreach($placements as $row){
+    $p=json_decode($row['payload'],true,512,JSON_THROW_ON_ERROR);
+    $qid=(int)($p['quest']??0);
+    if($qid>0){$quests[$qid]=true;$covered[$qid]=true;}
+    if(!isset($guids[(int)($row['guid']??0)]))$staged++;
+ }
+ $live=count($guids);$contexts=$live+$staged+count(array_diff_key($quests,$covered));
+ return ['live'=>$live,'staged'=>$staged,'quests'=>count($quests),'contexts'=>$contexts,'shared'=>$contexts>1];
+}
+function csCreatureUsage($id,$spawns=null): array {
+ $spawns??=q('SELECT guid FROM acore_world.creature WHERE id=?',[$id])->fetchAll(PDO::FETCH_ASSOC);
+ $placements=q("SELECT guid,payload FROM placement_drafts WHERE CAST(JSON_UNQUOTE(JSON_EXTRACT(payload,'$.entry')) AS UNSIGNED)=?",[$id])->fetchAll(PDO::FETCH_ASSOC);
+ return csCreatureUsageCounts($spawns,$placements,creatureQuestRefs((int)$id));
+}
+function csRequireSharedConfirmation(array $usage): void {
+ if($usage['shared']&&($_POST['shared_confirm']??'')!=='1')throw new Exception('This creature template now has multiple uses. Review the current usage and confirm shared changes before continuing.');
+}
+function csUsageLabel(array $u): string {
+ return $u['live'].' live spawn(s), '.$u['staged'].' staged placement(s), '.$u['quests'].' linked quest(s)';
+}
+function csCombatSave($id,$r,$usage){
+csRequireSharedConfirmation($usage);
 $name=trim($_POST['name']??'');if($name===''||strlen($name)>100)throw new Exception('Invalid name');
 $level=csCombatNumber('level',1,83,true);$maxlevel=csCombatNumber('maxlevel',$level,83,true);
 $values=['name'=>$name,'minlevel'=>$level,'maxlevel'=>$maxlevel,'rank'=>csCombatNumber('rank',0,4,true),'faction'=>csCombatNumber('faction',1,65535,true)];
@@ -33,5 +58,71 @@ $base=q('SELECT `basehp'.$exp.'` FROM acore_world.creature_classlevelstats WHERE
 }
 return $values;
 }
-function csCombatForm($id,$r,$refs,$count){if($pending=revRead('creature',$id))$r=array_replace($r,$pending['changes']);$exp=(int)$r['exp'];$base=$exp>=0&&$exp<=2?q('SELECT `basehp'.$exp.'` FROM acore_world.creature_classlevelstats WHERE level=? AND class=?',[$r['minlevel'],$r['unit_class']])->fetchColumn():false; ?>
-<?php revButtons('creature',$id);?><details><summary>Edit</summary><form method="post"><?php token();?><input type="hidden" name="cid" value="<?=$id?>"><p class="error">Shared template: <?=$count?> existing spawns. <?=h(implode(', ',$refs))?>. Duplicate the creature instead if changes should apply only to a new encounter.</p><h3>General</h3><div class="grid"><label>Subtitle<input name="subname" maxlength="100" value="<?=h($r['subname']??'')?>"></label><label>Name<input name="name" required value="<?=h($r['name'])?>"></label><?php foreach(['level'=>'minlevel','maxlevel'=>'maxlevel','rank'=>'rank','faction'=>'faction'] as $k=>$col):?><label><?=h($col)?><input type="number" name="<?=$k?>" value="<?=h($r[$col])?>" required></label><?php endforeach;?></div><h3>Target health calculator</h3><p>Current level base HP: <?=h($base?:'Unavailable')?>. Target HP is an estimate using base health × multiplier × effective server health rate. Choose multiplier mode to retain or change the multiplier directly. Fixed level required. Enter the effective rank health rate from worldserver configuration; actual in-game HP must be verified.</p><div class="grid"><?php csHealthForm();?></div><h3>Combat, movement and resources</h3><div class="grid"><?php foreach(csCombatFields() as $k=>$f):if(in_array($k,['mingold','maxgold'],true))continue;?><label title="<?=h($f[0])?> — database field <?=h($k)?>"><?=h($f[0])?><input type="number" step="any" name="<?=h($k)?>" min="<?=h($f[1])?>" max="<?=h($f[2])?>" value="<?=h($r[$k])?>" required></label><?php endforeach;?></div><p>Gold is in copper (10,000 copper = 1 gold). Attack interval is milliseconds. Speed and resource fields are multipliers, not absolute values.</p><?php wbAiView(['abilities'=>$pending['abilities']??csAiRead($id)['abilities']??[]],false);wbLootView(['loot'=>$pending['loot']??csLootRead($id)['loot']??[]],$r);?><label><input type="checkbox" name="shared_confirm" value="1" required> Apply changes to all encounters using this template</label><button name="action" value="cm_edit">Save changes</button></form></details><?php }
+function csCreatureEditView(){
+    $id=filter_var($_GET['cid']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>900000,'max_range'=>999999]]);
+    if(!$id||!managedCreature($id)||wbOwned($id)){
+        echo '<h1>Edit Creature</h1><section class="panel"><p class="error">Choose a managed regular creature from the Creature Library.</p><a href="?view=creatures">← Creature Library</a></section>';return;
+    }
+    $snap=creatureSnapshot($id);
+    $r=$snap['creature_template'][0]??null;
+    if(!$r){echo '<h1>Edit Creature</h1><section class="panel"><p class="error">This creature is no longer published.</p><a href="?view=creatures">← Creature Library</a></section>';return;}
+    $owner=csSceneOwner($id);
+    if($owner&&$owner['status']==='published'){
+        echo '<h1>Edit Creature</h1><section class="panel"><p class="error">Published scene actor is locked while assigned to its quest.</p><a href="?view=placement&amp;quest='.h($owner['id']).'">View scene</a> · <a href="?view=creatures">← Creature Library</a></section>';return;
+    }
+    csCombatForm($id,$r,csCreatureUsage($id,$snap['creature']));
+}
+function csCombatForm($id,$r,$usage){
+    $pending=revRead('creature',$id);
+    if($pending)$r=array_replace($r,$pending['changes']);
+    $exp=(int)$r['exp'];$base=$exp>=0&&$exp<=2?q('SELECT `basehp'.$exp.'` FROM acore_world.creature_classlevelstats WHERE level=? AND class=?',[$r['minlevel'],$r['unit_class']])->fetchColumn():false;
+    ?>
+    <div class="top"><div><h1>Edit Creature</h1><p class="muted"><?=h($r['name'])?> · #<?=h($id)?></p></div><a href="?view=creatures">← Creature Library</a></div>
+    <section class="panel boss-workspace" id="ce-workspace">
+      <p class="muted">Changes are saved as a revision. Publish Changes from the Creature Library to apply them to the managed realm.</p>
+      <?php if($pending):?><p class="pill">Published · Unpublished Changes</p><?php endif;?>
+      <form method="post" id="ce-form"><?php token();?><input type="hidden" name="cid" value="<?=$id?>">
+        <div class="tabs ce-tabs" id="ce-tabs" role="tablist" aria-label="Creature editor">
+        <?php foreach(['general'=>'General','combat'=>'Combat & movement','abilities'=>'Abilities & Combat AI','loot'=>'Loot & Rewards'] as $key=>$label):?>
+          <button type="button" role="tab" id="ce-tab-<?=$key?>" aria-controls="ce-panel-<?=$key?>" aria-selected="<?=$key==='general'?'true':'false'?>" data-ce-tab="<?=$key?>" <?=$key==='general'?'class="active"':''?>><?=h($label)?></button>
+        <?php endforeach;?>
+        </div>
+        <section class="ce-tab-panel" id="ce-panel-general" role="tabpanel" aria-labelledby="ce-tab-general">
+          <h2>General</h2><div class="boss-fields">
+          <label>Name<input name="name" required maxlength="100" value="<?=h($r['name'])?>"></label>
+          <label>Subtitle<input name="subname" maxlength="100" value="<?=h($r['subname']??'')?>"></label>
+          <?php foreach(['level'=>['minlevel','Minimum level',1,83],'maxlevel'=>['maxlevel','Maximum level',1,83],'rank'=>['rank','Creature rank (0–4)',0,4],'faction'=>['faction','Faction ID',1,65535]] as $k=>[$col,$label,$min,$max]):?>
+            <label><?=h($label)?><input type="number" name="<?=$k?>" min="<?=$min?>" max="<?=$max?>" value="<?=h($r[$col])?>" required></label>
+          <?php endforeach;?>
+          </div>
+          <?php if(psPlacementEligible((int)$id,0)):?><p><a href="?view=placement&amp;creature=<?=h($id)?>">Location &amp; spawns →</a></p><?php endif;?>
+        </section>
+        <section class="ce-tab-panel" id="ce-panel-combat" role="tabpanel" aria-labelledby="ce-tab-combat" hidden>
+          <h2>Target health calculator</h2><p>Current level base HP: <?=h($base?:'Unavailable')?>. Target HP is an estimate using base health × multiplier × effective server health rate. Fixed level required. Enter the effective rank health rate from worldserver configuration; verify actual in-game HP.</p>
+          <div class="boss-fields"><?php csHealthForm();?></div>
+          <h2>Combat, movement and resources</h2><div class="boss-fields">
+          <?php foreach(csCombatFields() as $k=>$f):if(in_array($k,['mingold','maxgold'],true))continue;?>
+            <label title="<?=h($f[0])?> — database field <?=h($k)?>"><?=h($f[0])?><input type="number" step="any" name="<?=h($k)?>" min="<?=h($f[1])?>" max="<?=h($f[2])?>" value="<?=h($r[$k])?>" required></label>
+          <?php endforeach;?>
+          </div><p class="muted">Attack intervals are milliseconds. Speed and resource fields are multipliers, not absolute values.</p>
+        </section>
+        <section class="ce-tab-panel" id="ce-panel-abilities" role="tabpanel" aria-labelledby="ce-tab-abilities" hidden>
+          <?php wbAiView(['abilities'=>$pending['abilities']??csAiRead($id)['abilities']??[]],false);?>
+        </section>
+        <section class="ce-tab-panel" id="ce-panel-loot" role="tabpanel" aria-labelledby="ce-tab-loot" hidden>
+          <?php wbLootView(['loot'=>$pending['loot']??csLootRead($id)['loot']??[]],$r);?>
+        </section>
+        <div class="boss-step">
+          <?php if($usage['shared']):?>
+          <p class="error">Shared template: <?=h(csUsageLabel($usage))?>. Changes apply to every use. Duplicate the creature if only one encounter should change.</p>
+          <label><input type="checkbox" name="shared_confirm" value="1" required> Apply changes to all encounters using this template</label>
+          <?php elseif($usage['contexts']===1):?><p class="muted">Template usage: <?=h(csUsageLabel($usage))?>.</p><?php endif;?>
+          <button class="primary" name="action" value="cm_edit">Save changes</button>
+          <a href="?view=creatures">Cancel</a>
+        </div>
+      </form>
+    </section>
+    <style>#ce-workspace [hidden]{display:none!important}.ce-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}.ce-tab-panel{min-width:0}.ce-tab-panel .boss-fields{margin-bottom:18px}</style>
+    <script src="creature-edit.js?v=360-final-preview" defer></script>
+    <?php
+}

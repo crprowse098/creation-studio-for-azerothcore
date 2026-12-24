@@ -1,4 +1,4 @@
-"""Verify the 3.5.0 tab workspace without altering existing POST contracts."""
+"""Verify the 3.6.0 tab workspace without altering existing POST contracts."""
 import re
 import shutil
 import subprocess

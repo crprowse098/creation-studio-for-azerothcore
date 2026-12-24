@@ -13,7 +13,8 @@ class Preview65(unittest.TestCase):
  def test_icon_auth_and_read_only(self):
   s=Path('source/public/item-icon.php').read_text()
   self.assertIn("empty($_SESSION['admin'])",s)
-  self.assertIn('table.read_bytes()',s)
-  self.assertIn('Image.open(icon)',s)
-  self.assertNotIn('write_bytes',s)
-  self.assertIn('io.BytesIO()',s)
+  resolver=Path('source/scripts/asset-preview.py').read_text()
+  self.assertIn('mode=ro',resolver)
+  self.assertIn('Image.open(icon)',resolver)
+  self.assertNotIn('icon.write_bytes',resolver)
+  self.assertIn('io.BytesIO()',resolver)

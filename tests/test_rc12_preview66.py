@@ -5,8 +5,8 @@ import release, publishing
 class Preview66(unittest.TestCase):
  def test_login_banner(self):
   p=Path('source/public'); s=(p/'index.php').read_text(); d=(p/'dashboard.php').read_text()
-  self.assertIn('<main class="login"><div class="login-banner"><div class="cs-brand-banner"><img src="azerothcore-banner.webp?brand=gold-compact-v3.5.0"',s)
-  self.assertIn('src="azerothcore-banner.webp?brand=gold-compact-v3.5.0"',d)
+  self.assertIn('<main class="login"><div class="login-banner"><div class="cs-brand-banner"><img src="azerothcore-banner.webp?brand=gold-compact-v3.6.0"',s)
+  self.assertIn('src="azerothcore-banner.webp?brand=gold-compact-v3.6.0"',d)
   self.assertTrue((p/'azerothcore-banner.webp').is_file())
   self.assertIn('width:min(900px,92vw)',s)
  def test_upgrade(self):

@@ -1,0 +1,14 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const keys=['general','combat','abilities','loot'];
+const tabs=keys.map(key=>({dataset:{ceTab:key},events:{},attrs:{},classList:{toggle(){}},setAttribute(k,v){this.attrs[k]=v;},addEventListener(k,v){this.events[k]=v;},focus(){this.focused=true;}}));
+const panels=keys.map(key=>({id:'ce-panel-'+key,hidden:key!=='general'}));
+const form={events:{},querySelectorAll(s){return s==='[data-ce-tab]'?tabs:panels;},addEventListener(k,v){this.events[k]=v;}};
+const script=fs.readFileSync(path.resolve(__dirname,'../../source/public/creature-edit.js'),'utf8');
+vm.runInNewContext(script,{document:{getElementById:()=>form},setTimeout:fn=>fn()});
+const visible=()=>panels.filter(p=>!p.hidden).map(p=>p.id);
+assert.deepEqual(visible(),['ce-panel-general']);
+tabs[3].events.click();assert.deepEqual(visible(),['ce-panel-loot']);
+tabs[3].events.keydown({key:'ArrowRight',preventDefault(){}});assert.deepEqual(visible(),['ce-panel-general']);assert(tabs[0].focused);
+form.events.invalid({target:{closest:()=>panels[1]}});assert.deepEqual(visible(),['ce-panel-combat']);assert.equal(tabs[1].attrs['aria-selected'],'true');
+assert.equal(tabs[1].tabIndex,0);assert.equal(tabs[0].tabIndex,-1);
+console.log('Creature editor tab state passed.');

@@ -1,0 +1,17 @@
+/* Collection editor uses the existing Studio colors and zone maps. */
+#cc-editor{min-width:0;max-width:none}
+#cc-editor .cc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin:12px 0;align-items:end}
+#cc-editor .cc-row{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:10px 0}
+#cc-editor .cc-row h2{margin:0;flex:1}
+#cc-editor .cc-row select{width:auto;max-width:100%}
+#cc-map-wrap{width:100%;aspect-ratio:1002/668;background:#101722;border:1px solid #475566;border-radius:8px;overflow:hidden}
+#cc-map{display:block;width:100%;height:100%;touch-action:none;user-select:none;cursor:crosshair}
+#cc-map.cc-pan{cursor:grab}#cc-map.cc-drag{cursor:grabbing}
+#cc-map [data-corner],#cc-map [data-spawn]{cursor:move}
+#cc-editor.cc-expanded{position:fixed;inset:0;z-index:9999;background:#131b26;overflow:auto;overscroll-behavior:contain;margin:0;padding:clamp(12px,2vw,28px)}
+#cc-editor.cc-expanded #cc-map-wrap{max-width:calc((100vh - 120px)*1.5);min-width:min(100%,400px);margin-inline:auto}
+body.cc-expanded-body{overflow:hidden}
+#cc-status{color:#e5bf78}#cc-editor select,#cc-editor input{min-width:0}
+#cc-editor hr{border:0;border-top:1px solid #465568;margin:18px 0}
+
+.cc-mode{border:1px solid #48596a;border-radius:7px;padding:10px 12px;font-weight:600;margin:10px 0;color:#bacbda}.cc-mode-drawing{border-color:#8bd995;color:#a4eba8;background:#203a33}

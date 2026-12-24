@@ -629,7 +629,7 @@ function csSceneStageQuestRevision($qid,$live,$values){
 }
 function csSceneValidateRevisionQuest($qid,$old,$pending,$actors){
     $base=$old;$next=$pending;
-    foreach(array_merge(csSceneEditableQuestFields(),['_scene','_scene_moves','_scene_added']) as $field){unset($base[$field],$next[$field]);}
+    foreach(array_merge(csSceneEditableQuestFields(),['_scene','_scene_moves','_scene_added','_poi','_collections']) as $field){unset($base[$field],$next[$field]);}
     if($base!=$next||!csSceneMeta($pending))throw new Exception('Protected quest scene metadata cannot be changed by the quest editor.');
     // Validate stored editor values too: a scene revision is not a way around
     // the normal form's numeric ranges or scalar text contract.

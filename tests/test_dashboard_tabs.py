@@ -1,4 +1,4 @@
-"""3.5.0 dashboard presentation and read-only summary regression checks."""
+"""3.6.0 dashboard presentation and read-only summary regression checks."""
 from pathlib import Path
 import shutil
 import subprocess

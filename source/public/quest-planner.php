@@ -15,8 +15,8 @@ function qpObjectives($published=false){
       <label id="qp-count-label" hidden>Quantity<input type="number" id="qp-count" min="1" max="255" value="1"></label></div>
       <p id="qp-help" class="muted"></p><button type="button" id="qp-apply">Apply to quest fields</button>
       <p id="qp-status" role="status" aria-live="polite"></p>
-      <p><a href="?view=objects" target="_blank" rel="noopener">Open Game Object Studio ↗</a></p>
-    </section><script src="quest-planner.js?v=330p41" defer></script>
+      <p class="muted">Choose an existing quest-interaction object from the reference catalog. Standalone object creation is deferred.</p><p><a href="?view=browser&amp;tab=object" target="_blank" rel="noopener">Browse game objects ↗</a></p>
+    </section><script src="quest-planner.js?v=360-final-preview" defer></script>
     <?php
 }
 function qpChainView($all){

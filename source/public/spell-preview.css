@@ -1,0 +1,10 @@
+.cs-spell-detail{display:flex;align-items:flex-start;gap:12px;margin:10px 0 12px;padding:12px;border:1px solid #354459;border-radius:8px;background:#121d2b;min-width:0}
+.cs-spell-detail p{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.cs-spell-icon{flex:0 0 44px;border:1px solid #8d754c;border-radius:6px;object-fit:contain}
+.cs-spell-body{flex:1;min-width:0}
+.cs-spell-detail .cs-spell-aura{color:#c8b5e9}
+.cs-spell-detail .cs-spell-warning{color:#e8ba6a}
+.cs-spell-stats{display:grid;grid-template-columns:minmax(90px,auto) minmax(0,1fr);gap:4px 12px;margin:8px 0;font-size:.92em}
+.cs-spell-stats dt{color:#9eacbf}.cs-spell-stats dd{margin:0;overflow-wrap:anywhere}
+.cs-spell-detail small{display:block;line-height:1.4}
+.ref-ability-row>div:first-child{min-width:0;flex:1}

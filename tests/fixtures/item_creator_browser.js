@@ -26,6 +26,8 @@ const html=`<section class="item-workspace"><select id="ic-source"><option value
   const baseline=await posted();
   assert.equal(await page.locator('#ic-use-appearance').isDisabled(),true);
   await sourceSelect.selectOption('103');await sourceSelect.selectOption('104');
+  assert.equal(await page.locator('#ic-preview-frame').isVisible(),false);
+  await page.locator('#ic-preview-toggle').click();
   await page.locator('#ic-preview-frame').waitFor({state:'visible'});
   await page.waitForTimeout(200);
   assert.match(await page.locator('#ic-preview-frame').getAttribute('src'),/item-preview.php\?display=30606/);
@@ -39,6 +41,9 @@ const html=`<section class="item-workspace"><select id="ic-source"><option value
   await page.locator('#ic-fallback').waitFor({state:'visible'});
   assert.match(await page.locator('#ic-model').innerText(),/24547.*icon preview/);
   await sourceSelect.selectOption('105');
+  await page.locator('#ic-preview-toggle').waitFor({state:'visible'});
+  assert.equal(await page.locator('#ic-preview-frame').isVisible(),false);
+  await page.locator('#ic-preview-toggle').click();
   await page.waitForFunction(()=>document.getElementById('ic-preview-frame').getAttribute('src')?.includes('creature-preview.php?display=2405'));
   await page.locator('#ic-use-appearance').click();
   assert.equal((await posted()).displayid,'34567','Mount preview must apply item display, not creature model ID');

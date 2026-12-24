@@ -7,7 +7,7 @@ class ActorPlacement(unittest.TestCase):
     def test_upgrade_332(self):
         self.assertIn('3.3.2',release.SUPPORTED_VERSIONS)
         old=dict(world='maelstrom_acore_world',database='maelstrom_acore_creationstudio',version='3.3.2',ai_revision=2,loot_revision=1)
-        self.assertEqual(publishing.expected(old),publishing.expected(dict(old,version=release.VERSION)))
+        self.assertEqual(publishing.expected(old),publishing.expected(dict(old,version="3.5.0")))
         self.assertNotIn('actor-placement.js',dict(maintenance.backup_public_sources(ROOT/'source/public','3.3.2')))
         self.assertIn('actor-placement.js',dict(maintenance.backup_public_sources(ROOT/'source/public',release.VERSION)))
     @unittest.skipUnless(shutil.which('node'),'Node unavailable')

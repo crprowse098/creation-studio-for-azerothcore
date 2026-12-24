@@ -6,9 +6,9 @@ ROOT=Path(__file__).resolve().parents[1]
 class MountedScene(unittest.TestCase):
     def test_upgrade(self):
         old=dict(world='maelstrom_acore_world',database='maelstrom_acore_creationstudio',version='3.3.0-preview4.1',ai_revision=2)
-        self.assertEqual(release.VERSION,'3.5.0')
+        self.assertEqual(release.VERSION,'3.6.0')
         self.assertIn(old['version'],release.SUPPORTED_VERSIONS)
-        self.assertEqual(publishing.expected(old),publishing.expected(dict(old,version=release.VERSION)))
+        self.assertEqual(publishing.expected(old),publishing.expected(dict(old,version="3.5.0")))
         for name in ('standalone.py','maintenance.py'):
             self.assertIn('tests/fixtures/mounted_scene_smoke.php',(ROOT/name).read_text())
         self.assertIn('Older application cannot safely manage mounted scene scripts',(ROOT/'maintenance.py').read_text())

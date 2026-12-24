@@ -21,7 +21,7 @@ class SceneTests(unittest.TestCase):
             new=dict(old,version=release.VERSION)
             grants=publishing.expected(old)
             conditions='GRANT INSERT, UPDATE, DELETE ON `'+old['world']+'`.`conditions`'+publishing.SUFFIX
-            self.assertEqual(publishing.expected(new)-grants,{conditions}|{f"GRANT INSERT, UPDATE, DELETE ON `{old['world']}`.`{t}`"+publishing.SUFFIX for t in publishing.OBJECT_TABLES})
+            self.assertEqual(publishing.expected(new)-grants,{conditions}|{f"GRANT INSERT, UPDATE, DELETE ON `{old['world']}`.`{t}`"+publishing.SUFFIX for t in publishing.OBJECT_TABLES+publishing.POI_TABLES})
             self.assertEqual(publishing.expected(old)-publishing.expected(new),set())
             def sql(query):
                 if query.startswith('SHOW'): return '\n'.join(grants)

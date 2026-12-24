@@ -6,7 +6,7 @@ const descriptions={
 explore:'Create a dedicated marker actor, then use the Scene Director with a short Wait step. Credit requires proximity to the actor at completion.',
 listen:'Enable the scene requirement. Save the quest, place actors and arrange the conversation in Scene Director.',
 deliver:'Give an existing item on acceptance and require the same item at turn-in. Choose the provided item entry and quantity.',
-interact:'Create a quest interaction in Game Object Studio bound to this saved draft. Enter its positive entry here; the editor stores negative object credit.',
+interact:'Use an existing compatible quest-interaction object. Enter its positive entry here; the editor stores negative object credit. Standalone object creation is deferred.',
 investigate:'Add one bound interaction object per clue. Repeat this planner for different objects; every configured objective must be completed.',
 rescue:'Use a bound cage or similar interaction object. Credits opening the object; does not release or escort a prisoner.',
 defend:'Require ordinary kill credit on an existing creature entry. Not a protected-target or survival check.',

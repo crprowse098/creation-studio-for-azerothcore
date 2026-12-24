@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.6.0 — Community Edition — December 24, 2026
+
+- Native quest map POI editor: points, objective search polygons, and turn-in markers with zoom, pan, plotted quest NPCs, exact spawn selection, GPS input and editable handles.
+- Realm-scoped quest POI privileges, transactional publication, ownership checks and portable marker-aware packages.
+- Multi-field collection layouts, quest-owned respawning public collectibles, automatic native search polygons, and quest-package format 6. Item quantity is independent of spawn count.
+- Verified collectible interaction Lock ID 43; narrowly scoped repair for earlier test installations.
+- Reset-only uninstall recovery with exact ownership checks and protected backups.
+- Dedicated creature editing workspace with General, Combat & movement, Abilities & Combat AI, and Loot & Rewards tabs. Conditional shared-template usage warning with save/publish confirmation for multiple uses.
+- Compact icon-first item creation and browsing, lazy thumbnails, optional 3D where supported; case-insensitive multi-directory local icon resolution and private PNG cache.
+- Local spell icons, descriptions, aura text and baseline stats in Reference Browser and shared combat ability editors. Installer builds the optional read-only index during install, repair and upgrade.
+- Standalone Game Object Studio editing deferred; preserve existing object ownership records, read-only catalog browsing, and collection/map marker tools.
+- Maintainer successfully tested collection, turn-in, marker and quest-chain import/publication, reset/uninstall, and approved Final Preview 2 for release. Existing creature, world boss, scene and patrol features are retained.
+
 ## 3.5.0 — Community Edition — December 23, 2026
 
 - Quest Package Manager: export a connected quest chain and supported custom dependencies as a portable JSON package.

@@ -9,7 +9,7 @@ class WorldbuildingPreview(unittest.TestCase):
         m=dict(world='maelstrom_acore_world',database='maelstrom_acore_creationstudio',version='3.3.0-preview3',ai_revision=2)
         old=publishing.expected(m)
         target=publishing.expected(dict(m,version=release.VERSION))
-        self.assertEqual(target-old,{f'GRANT INSERT, UPDATE, DELETE ON `maelstrom_acore_world`.`{t}`'+publishing.SUFFIX for t in publishing.OBJECT_TABLES})
+        self.assertEqual(target-old,{f'GRANT INSERT, UPDATE, DELETE ON `maelstrom_acore_world`.`{t}`'+publishing.SUFFIX for t in publishing.OBJECT_TABLES+publishing.POI_TABLES})
         self.assertTrue(old<target)
         self.assertTrue(set(maintenance.OBJECT_PUBLIC_FILES).isdisjoint(dict(maintenance.backup_public_sources(Path('/tmp/old'),m['version']))))
         self.assertIn('Published Game Object Studio content remains',(ROOT/'lifecycle.py').read_text())

@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class SceneDeletion(unittest.TestCase):
     def test_upgrade(self):
-        self.assertEqual(release.VERSION, '3.5.0')
+        self.assertEqual(release.VERSION, '3.6.0')
         self.assertIn('3.3.1', release.LOCAL_SCENE_MAP_VERSIONS)
         self.assertIn('3.3.1', release.WRITE_VERSIONS)
 

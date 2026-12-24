@@ -9,7 +9,7 @@ INSTALLER=ROOT/'installer'
 
 class RebrandTests(unittest.TestCase):
     def test_brand_and_version(self):
-        self.assertEqual(release.VERSION,'3.5.0')
+        self.assertEqual(release.VERSION,'3.6.0')
         for p in (INSTALLER/'index.html', PUBLIC/'index.php'):
             s=p.read_text()
             self.assertIn('Creation Studio for AzerothCore',s)
@@ -45,7 +45,7 @@ class RebrandTests(unittest.TestCase):
         self.assertIn('width="870" height="216"',html)
         self.assertNotIn('<ul class="feature-list"',html)
         self.assertIn('alt="Creation Studio for AzerothCore — Community Edition"',html)
-        self.assertIn('Community Edition · v3.5.0',html)
+        self.assertIn('Community Edition · v3.6.0',html)
         with Image.open(INSTALLER/'features.webp') as im:
             self.assertEqual(im.format,'WEBP')
             self.assertEqual(im.size,(870,216))
