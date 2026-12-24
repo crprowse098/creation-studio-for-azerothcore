@@ -1,5 +1,7 @@
 # Creation Studio for AzerothCore
 
+![Creation Studio for AzerothCore — Community Edition v3.6.0](docs/creation-studio-banner-3.6.0.webp)
+
 **Community Edition · v3.6.0**
 
 See [3.6.0 release notes](RELEASE-3.6.0.md) for native quest map markers, collection fields, item and spell previews, and the refined creature editor.
