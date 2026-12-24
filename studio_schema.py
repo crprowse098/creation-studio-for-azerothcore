@@ -113,3 +113,18 @@ def verify_rollback_packages(meta,public):
     count=rd.sql(f"SELECT COUNT(*) FROM {rd.ident(db)}.`audit` WHERE message LIKE 'CS PACKAGE installed %' OR message LIKE 'CS PACKAGE exported %'")
     if count!='0':
         raise ValueError('Backup does not support quest package ownership and IDs; restore coordinated pre-import backups instead.')
+
+
+def verify_rollback_public_patrols(meta, public):
+    """Do not install an editor that could lose per-spawn path ownership."""
+    page = public / 'worldboss-movement.php'
+    if page.is_file() and 'const CS_PUBLIC_PATROL_FEATURE=1;' in page.read_text():
+        return
+    db = rd.ident(studio_db(meta))
+    queries = [
+        f"SELECT COUNT(*) FROM {db}.`placement_drafts` WHERE JSON_EXTRACT(payload,'$.movement') IS NOT NULL OR JSON_EXTRACT(payload,'$._pending_movement') IS NOT NULL",
+        f"SELECT COUNT(*) FROM {db}.`world_bosses` WHERE JSON_EXTRACT(payload,'$.movement.pattern') IS NOT NULL",
+        f"SELECT COUNT(*) FROM {db}.`audit` WHERE message LIKE 'CS PATROL package format 3 %'",
+    ]
+    if any(rd.sql(query) != '0' for query in queries):
+        raise ValueError('Backup does not support public patrol ownership or patrol packages. Restore coordinated application and database backups instead.')

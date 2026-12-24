@@ -153,6 +153,13 @@ def run(cfg):
         for table, col, where in (('smart_scripts','entryorguid','s.source_type=0 AND '),('creature_text','CreatureID','')):
             query=f"SELECT COUNT(*) FROM {rd.ident(meta['world'])}.{rd.ident(table)} s WHERE {where} s.{rd.ident(col)} BETWEEN 900000 AND 999999 AND EXISTS (SELECT 1 FROM {rd.ident(db)}.audit a WHERE a.message LIKE CONCAT('Created custom creature ',s.{rd.ident(col)},' from appearance %'))"
             if rd.sql(query)!='0': raise ValueError('Published Studio creature scripts or dialogue remain (combat abilities or conversation scenes). Keep the Studio database to preserve their ownership records; purge only after their managed world rows are safely removed.')
+    if op=='PURGE':
+        world=rd.ident(meta['world']); studio=rd.ident(db)
+        # A public patrol is owned per GUID, not per creature template.
+        query=f"SELECT COUNT(*) FROM {studio}.placement_drafts p JOIN {world}.creature c ON c.guid=p.guid AND c.Comment=CONCAT('Content Studio placement ',p.id) WHERE JSON_EXTRACT(p.payload,'$.movement') IS NOT NULL AND c.MovementType<>0"
+        if rd.sql(query)!='0': raise ValueError('Remove published public patrols or restore the clean world backup before purging. Keep the Studio database to preserve movement ownership.')
+        query=f"SELECT COUNT(*) FROM {studio}.world_bosses b JOIN {world}.creature c ON c.guid=b.guid AND c.Comment=CONCAT('World Boss Manager ',b.id) WHERE JSON_EXTRACT(b.payload,'$.movement.pattern') IS NOT NULL AND c.MovementType<>0"
+        if rd.sql(query)!='0': raise ValueError('Remove published boss patrols or restore the clean world backup before purging.')
     # Do not lose ownership metadata while live custom loot remains.
     if op=='PURGE' and meta.get('loot_revision')==1:
         world=rd.ident(meta['world']); studio=rd.ident(db)

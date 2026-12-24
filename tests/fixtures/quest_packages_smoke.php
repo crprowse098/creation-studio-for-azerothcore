@@ -84,3 +84,11 @@ check($missing,'missing actor reference must be rejected');
 check(pkUuidCheck(pkUuid())!=='','invalid generated identity');
 check(pkHash(['b'=>1,'a'=>2])===pkHash(['a'=>2,'b'=>1]),'canonical content hash failed');
 echo "Quest package identity, collisions, chain and actor remapping verified.\n";
+
+$kill=$quest;$kill['RequiredNpcOrGo1']=900000;$kill['RewardItem1']=900099;
+$mapped=pkRemapQuest($kill,$map);
+check($mapped['RequiredNpcOrGo1']===900001,'custom kill objective must follow creature entry collision');
+check($mapped['RewardItem1']===900099,'unbundled custom item reference must remain unchanged');
+check(pkRootKind(['format'=>'creation-studio-creature/2'])==='creature','standalone root');
+$point=pkPublicPoint(['map'=>0,'zone'=>12,'area'=>12,'x'=>1,'y'=>2,'z'=>3,'orientation'=>0,'respawn'=>60,'guid'=>999]);
+check(!isset($point['guid'])&&$point['respawn']===60,'source spawn GUID must not be portable');

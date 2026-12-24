@@ -1,31 +1,59 @@
 # Creation Studio for AzerothCore — 3.5.0 Community Edition
 
-Built on the 3.4.0 actor-additions hotfix. No AzerothCore executable or game client modifications. Includes the 3.4.0 development features: four-tab Scene & Placement, GPS and draggable actor layout, initially hidden actors, expanded scene range, actor additions, 48-step timelines and the audit capacity fix.
+Updated final build, December 23, 2026. Application version remains 3.5.0. Includes the tested 3.4.0 scene improvements, quest package manager, standalone creature and permanent world boss packages, public creature placement, visual patrols and patrol publishing permission fix. No AzerothCore executable or game client modifications.
 
-## Quest Package Manager
+## Quest and creature packages
 
-Under Quest Studio, choose **Quest Package Manager**. Export a saved quest or every connected Studio quest in its chain to a data-only `.csquest` file. The package retains quest text, objectives, NPC references, rewards, links, dedicated creature templates, creature combat abilities and loot, supported custom items, supported quest interaction objects, actor coordinates and facing, dialogue, routes, mounts, initial visibility and scene turn-in references. Existing game catalog entries are referenced, never redistributed.
+Open **Quest Studio → Quest Package Manager**. Export a saved quest or every connected Studio quest in its chain, or choose **Export creature or permanent world boss** for a standalone package. Both use the data-only `.csquest` extension. The Creature Dashboard and World Boss Manager link to creature export.
 
-Import preview validates catalog dependencies and displays source and local IDs. IDs are allocated independently by content type, including when the same number already belongs to another quest, creature, item or object. Every included quest link, item/object/creature reference and scene placement reference is remapped. Import creates draft quests, not live quest rows; dependency creature/item templates and quest interaction objects are installed transactionally, so stop the worldserver and back up both databases first. Use normal publishing to allocate fresh encounter GUIDs, phases and SmartAI scripts. Designed for the same compatible server schema, client build and terrain.
+Quest packages retain quest text, objectives, NPC references, rewards, links, supported custom creature templates, combat abilities and loot references, supported quest interaction objects, actor coordinates and facing, dialogue, routes, mounts, initial visibility and scene turn-in references. Standalone creature packages contain no quests or quest objects. New exports do not embed item definitions: referenced items must already exist with the expected IDs and names. Legacy /1 quest packages remain supported, including their supported item dependencies. Existing game catalog assets are referenced, not redistributed.
 
-A package has a UUID and revision. Re-export the same root quest to keep its identity. Higher revisions update the existing imported IDs if the local content has not changed. Importing the same revision is a no-op. **Independent copy** instead allocates fresh IDs. If a local entity was changed or deleted, import refuses to overwrite it. Existing item revisions are staged, as are compatible quest revisions; unspawned creature changes can be applied while the server is stopped.
+Import preview validates catalog dependencies and displays source and local IDs. IDs are allocated independently by content type; supported quest links, creature entries, item/object references, and scene placement references are remapped. Native kill objectives reference creature template entries, not spawn GUIDs. Import creates draft quests, not live quest rows. Supported dependency templates and public spawns are installed transactionally. Stop the managed worldserver and back up both databases before import. The normal publishing workflow creates fresh encounter GUIDs, phases and SmartAI scripts for private quest encounters.
 
-## Installation and package workflow
+A package has a UUID and revision. Re-export the same root to retain identity. Higher revisions update compatible package entities if local content has not changed; importing the same revision is a no-op. Independent copy allocates fresh IDs. If a local entity has changed or been deleted, import refuses to overwrite it. Changed already-spawned creatures require independent copy or manual review, rather than blind overwrite.
 
-1. Stop the worldserver and back up the world and Studio databases. Extract this archive into a fresh directory and launch `./install.sh`. Select **Upgrade installation**, not uninstall, for your existing registered realm.
-2. Open Quest Studio → Quest Package Manager → Export. Select your completed scene quest. Save a package with a name and author.
-3. Open Import and select the file. Tick **Import as independent copy** when testing on the source realm. Preview the source IDs and new local IDs. Verify the quest, creatures and any items all map independently.
-4. Confirm the offline/backups checks and import. Inspect the new quest draft, dialogue, initial actor locations, visibility, riding waypoints, and rewards. Publish with the existing workflow; use batch publishing for linked draft quests.
-5. Restart the managed worldserver and test the copied quest. On another compatible realm, test normal import twice (second should be unchanged). Edit the source quest story or reward, export a new revision and import it to the destination. Review and publish pending changes. Test that unrelated occupied IDs and locally edited content are preserved.
+## Public Creature Locations
 
-## Compatibility and safety limits
+Create and publish an ordinary custom creature, then open **Creature Dashboard → Location & spawns** or **Creature Locations**. Select a zone and map point or enter in-game GPS coordinates, set facing and respawn time, and save a public placement draft. Publish with the worldserver stopped; restart and test.
 
-- Export supported Studio content only. External scripts, non-Studio custom entities, unsupported creature template dependencies, unmanaged placements, world bosses, linked item page texts, custom-source item clones and game objects other than type 10 are rejected rather than incompletely transferred.
-- Existing spawned/scene-owned creatures cannot be changed by a package update. Published scene revisions can retain and move existing actors but cannot change mode/turn-in role, remove actors, or directly add actors. Published combat encounter changes and removal of package entities are blocked. Changed existing quest interaction objects require manual review or an independent copy.
-- Review the NPC authorization fields on the importing realm. Existing catalog NPC quest-giver flags are not implicitly authorized from the imported source. New custom NPCs are authorized in the draft, not enabled until normal publication.
-- Terrain coordinates are verified against available local map data; they do not validate collision, water, or movement. Route or terrain dependencies require Maps or Complete profile.
-- No package-wide deletion, online package repository, live publishing on import, player/character data sync, executable SQL import, client asset bundle, or automatic downgrade. Ownership records are kept in the Studio audit table. Rollback to an older editor after package use is blocked; restore coordinated database/application snapshots if needed.
+Public spawns are persistent and shared, use phase mask 1, and need no dedicated quest phase spell. Create an ordinary kill quest referring to that creature entry, without adding a quest-private placement. Credit is entry-wide, not GUID-specific. Public spawns are not removed automatically when a character completes a quest.
 
-The maintainer successfully tested independent-copy import on the source realm and fresh installation followed by package import on a reset world database. The broader revision and dependency scenarios above remain recommended acceptance tests.
+Remove public spawn deletes only the verified Studio-owned spawn and its owned movement, not the creature template. Active quest references and external dependencies protect the spawn from deletion. Remove or revise those dependencies first.
 
-The installer runs a new database-free PHP package mapping fixture and all existing scene smoke fixtures, then lints staged PHP before activation on Debian. Local build validation cannot substitute for testing on MySQL and the actual worldserver.
+## Visual Movement & Patrol
+
+From Location & spawns select **Movement & Patrol** for the individual spawn. Choose stationary, random roaming, circular loop, back-and-forth or custom waypoints. The yard-scale grid displays the movement radius and permits drag, click and precise coordinates. Choose radius (1–500 yards), route heading, waits, walk/run, and waypoint order; generated circle and back-and-forth patterns are editable. Maximum 60 entered waypoints, waits 0–3,600 seconds. Terrain is a reference, not collision, water, building or pathfinding validation.
+
+Save the movement draft, then publish the new public spawn or publish movement changes for an existing spawn with the worldserver stopped. Restart the realm and test. World Boss Manager uses the same patrol editor and compiler; existing legacy boss movement recipes retain their original semantics.
+
+Patrol-aware packages use format /3 (same extension); both quest and standalone creature packages preserve supported public placements, patrol radius/mode, coordinates, facing, speed and wait recipes, permanent boss movement, and allocate collision-free local spawn GUIDs and waypoint path IDs. Packages without the newer patrol fields may use earlier formats. Use the updated installer on both sides; older builds reject /3 rather than silently dropping patrols. Resolve pending public placement or movement drafts before export.
+
+## Scene Director and Route Planner
+
+Four tabs: Location & Actors, Visual Actor Placement, Scene Director and Route Planner. GPS entry, draggable actors, precise facing, live coordinates, initially hidden actors and Reveal/Hide actions, and additions to saved/published scenes are retained. Up to 48 timeline steps, 100-yard advanced scene area, 2–40-yard movement legs and 240-second watchdog. Invalid legs report the timeline step, actor, distance and corrective hint, including paired riders. The route limit has not been relaxed.
+
+## Installation and upgrade
+
+1. Back up both the managed world and Studio databases and stop the worldserver. Extract the archive into a fresh directory and run `sudo ./install.sh`.
+2. Select Upgrade installation in Maintenance Center from an older compatible version, or Repair installation if already running 3.5.0. Do not reset a production realm just to upgrade.
+3. For users who manually added the temporary patrol-test UPDATE permission to the world database's creature_template_addon table, revoke only that extra grant before Repair. On Maelstrom the example is:
+
+   ```sql
+   REVOKE UPDATE ON `maelstrom_acore_world`.`creature_template_addon`
+   FROM 'creationstudio'@'127.0.0.1';
+   ```
+
+   Use the actual verified realm database and Studio account on other servers. The final build uses shared read locking for template-addon checks, retains exclusive write locks on owned write tables, validates InnoDB and requires no additional write permission. Installer grant validation intentionally rejects unexpected privileges.
+4. To import, review source IDs, local IDs, dependencies, independent-copy or revision choice, and offline/backup confirmations. Inspect imported quest drafts and publish through the regular workflow. Restart the worldserver and verify in-game.
+
+## Compatibility and safeguards
+
+- Debian 13, MySQL 8.4 as described in INSTALLATION.md, and AzerothCore WotLK 3.3.5a build 12340. Maps or Complete profile for location/terrain features.
+- Export only supported Studio-managed content. External scripts, unmanaged placements, formations, externally modified path/addon ownership, scheduled world bosses and unsupported dependencies are rejected. Only published permanent world bosses and supported type-10 quest interaction objects are portable.
+- Published scene revisions may retain and move existing actors; package updates do not support all scene mode/turn-in/actor additions or removals. Published combat encounter updates, removals of package entities, and changed already-spawned dependencies are blocked. Review imported NPC authorizations.
+- Terrain must match destination. No live quest publishing on import, player data sync, executable SQL import, package-wide deletion, client asset bundle or automatic downgrade. Ownership and phase reservations remain protected. Rollback to editors that cannot interpret newer package or patrol data is blocked.
+- The existing sample quest is available from the [original 3.5.0 release](https://github.com/crprowse098/creation-studio-for-azerothcore/releases/tag/v3.5.0); older supported packages can be imported into the updated build.
+
+## Verification
+
+The permission-fix test build passed 236 automated tests in its PHP-enabled build environment. The maintainer subsequently confirmed standalone creature import including movement, and observed the imported creature patrolling correctly in-game. The updated final archive retains that tested executable source; documentation has been consolidated for release. Full GitHub CI and additional realm-specific quest, revision, boss transfer and conflict cases remain useful validation. Local tests do not substitute for supported live MySQL and worldserver testing.

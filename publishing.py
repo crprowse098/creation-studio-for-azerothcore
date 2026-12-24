@@ -33,7 +33,7 @@ def apply(meta,sql=rd.sql):
 
 def validate_world(meta,sql=rd.sql):
     scopes(meta)
-    for t in TABLES:
+    for t in TABLES+('creature_template_addon',):
         if t in OBJECT_TABLES and meta.get('version',VERSION) not in OBJECT_VERSIONS: continue
         if t=='conditions' and meta.get('version',VERSION) not in SCENE_VERSIONS: continue
         if t=='creature_text' and (meta.get('version',VERSION) not in AI_VERSIONS or meta.get('ai_revision')!=2): continue

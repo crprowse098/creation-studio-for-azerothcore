@@ -26,3 +26,14 @@ class Publishing(unittest.TestCase):
    if q.startswith('SELECT ENGINE'): return 'MyISAM'
    self.fail('Unexpected grant change')
   with self.assertRaisesRegex(ValueError,'InnoDB'): p.apply(m,sql)
+
+ def test_patrol_read_only_dependency(self):
+  m=dict(world='maelstrom_acore_world',database='maelstrom_acore_creationstudio',version=p.VERSION,ai_revision=2)
+  target=p.expected(m)
+  self.assertFalse(any('creature_template_addon' in g for g in target))
+  def sql(q):
+   if "TABLE_NAME='creature_template_addon'" in q: return 'MyISAM'
+   return 'InnoDB'
+  with self.assertRaisesRegex(ValueError,'creature_template_addon'): p.validate_world(m,sql)
+  p.verify(m,target)
+  with self.assertRaises(ValueError): p.verify(m,target|{'GRANT UPDATE ON `maelstrom_acore_world`.`creature_template_addon`'+p.SUFFIX})

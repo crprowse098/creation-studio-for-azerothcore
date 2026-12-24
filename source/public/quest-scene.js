@@ -93,7 +93,7 @@
  function normalizeActions(line){
    const select=get(line,'kind'),advanced=mode.value==='advanced';
    for(const o of select.options){const allowed=advanced?o.value!=='move':!advancedKinds.includes(o.value);o.hidden=!allowed;o.disabled=!allowed;}
-   if(select.selectedOptions[0]?.disabled)select.value='talk';
+   if(select.selectedOptions[0]?.disabled){const previous=select.value;select.value='talk';if(line===editor)editorStatus.textContent='The '+previous+' action is unavailable in this scene mode. Choose the matching scene mode, or remove the old movement step, recreate it and reposition it in the timeline.';}
    const kind=select.value;
    for(const part of line.querySelectorAll('[data-kind]'))part.hidden=!part.dataset.kind.split(' ').includes(kind);
  }

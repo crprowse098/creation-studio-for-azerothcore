@@ -6,6 +6,13 @@
 - Preview independent, type-specific ID allocation; keep package identity and remap actor placement and timeline references.
 - Import quest drafts, stage compatible revisions, or import an independent copy. Refuse local edits, missing dependencies and unsafe published creature updates.
 - Add a database-free package mapping preflight to the installer.
+- Public Creature Locations: place independently spawned custom creatures in the normal world phase; reuse their template entries in native kill objectives.
+- Improved scene route diagnostics: identify the failing timeline step, actor and actual 3-D leg length, including paired riders, with corrective guidance.
+- Standalone creature and published permanent world boss export; include supported public spawns, combat abilities and loot references in quest packages. New exports reference rather than include item definitions; retain legacy package import compatibility.
+- Visual per-spawn Movement & Patrol editor: stationary, random roaming, circular loop, back-and-forth and custom waypoints; radius, precise coordinates, dragging, ordering, waypoint waits and walk/run settings.
+- Patrol-aware package format /3 preserves portable movement recipes and allocates local spawn GUIDs and waypoint path IDs at import. Refuse unsupported or externally changed ownership and unsafe spawned dependency updates.
+- Correct patrol publication locking on the read-only creature template addon table; preserve realm-scoped least-privilege grants and validate InnoDB prerequisites.
+- The maintainer confirmed standalone creature import, movement preservation, and successful patrol behavior in-game.
 
 ## 3.4.0 (development checkpoint, included in 3.5.0)
 

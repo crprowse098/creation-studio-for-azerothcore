@@ -1,0 +1,8 @@
+/* Creation Studio for AzerothCore — GPL-3.0-only; see LICENSE and NOTICE. */
+.patrol-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:start;margin-top:16px}
+#patrolsvg{display:block;width:100%;height:auto;aspect-ratio:1;border:1px solid #526078;border-radius:10px;touch-action:none;cursor:crosshair}
+.patrol-text{font:600 13px system-ui,sans-serif;paint-order:stroke;stroke:#101b29;stroke-width:3px;stroke-linejoin:round}
+.patrol-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-top:1px solid #35465c;padding:9px 0}
+.patrol-row>div{flex-basis:100%;font-size:.9rem}.patrol-row input{width:88px}
+#patrolstatus{min-height:2em;color:#e2b765}
+@media(max-width:850px){.patrol-grid{grid-template-columns:1fr}}

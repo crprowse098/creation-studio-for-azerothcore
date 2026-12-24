@@ -111,7 +111,18 @@ function csSceneAdvancedNormalize($raw,$actors){
                 if(csSceneDistance($p,$anchor)>50)$expanded=true;
                 if(in_array($kind,['walk','run'],true)?$mounted[$pid]:!$mounted[$pid])throw new Exception('Dismount before walking/running, or mount before riding/departing.');
                 $leg=csSceneDistance($positions[$pid],$p);
-                if($leg<2||$leg>CS_SCENE_ADVANCED_LEG)throw new Exception('Each movement leg must be 2–40 yards. Add intermediate timeline waypoints if needed.');
+                if($leg<2||$leg>CS_SCENE_ADVANCED_LEG){
+                    $step=count($lines)+1;
+                    $entry=(int)$actors[$pid]['entry'];
+                    $name=trim((string)($actors[$pid]['name']??''));
+                    if($name===''){
+                        try{$name=trim((string)q('SELECT name FROM acore_world.creature_template WHERE entry=?',[$entry])->fetchColumn());}catch(Exception $e){/* Keep the original validation error if the name is unavailable. */}
+                    }
+                    if($name==='')$name='Creature '.$entry;
+                    $from=$positions[$pid];
+                    $hint=$leg<2?'Move the destination farther away or remove the redundant movement step.':'Move the destination closer or add intermediate timeline waypoints.';
+                    throw new Exception(sprintf('Timeline step %d (%s), %s [entry %d, placement %d]: movement leg is %.2f yards (from X %.2f, Y %.2f, Z %.2f to X %.2f, Y %.2f, Z %.2f). Each movement leg must be 2–40 yards. %s Open Route Planner and select this step. If editing cannot retain the action, remove it, recreate the movement step and move it back into its original timeline position.', $step,str_replace('_',' ',$kind),$name,$entry,$pid,$leg,$from['x'],$from['y'],$from['z'],$p['x'],$p['y'],$p['z'],$hint));
+                }
                 $positions[$pid]=$p;
                 if(csSceneAdvancedDeparture($kind))$departed[$pid]=true;
             }
@@ -644,7 +655,7 @@ function csSceneValidateRevisionQuest($qid,$old,$pending,$actors){
         $entry=(int)($pending['RequiredNpcOrGo'.$i]??0);
         if(in_array($entry,$entries,true))throw new Exception('Scene actors cannot be kill objectives. Witness Conversation supplies its own event.');
         // New custom combat placements have a different publishing contract.
-        if($entry>=900000&&$entry<=999999)throw new Exception('A custom creature kill objective requires a separate managed combat encounter. Use ordinary existing creature or item objectives here.');
+        if($entry>=900000&&$entry<=999999&&(!function_exists('csPrivateObjectiveEntries')||csPrivateObjectiveEntries(['RequiredNpcOrGo1'=>$entry])))throw new Exception('A custom creature kill objective requires a published public spawn or a separate managed combat encounter.');
     }
 }
 // Pending actors reserve an ordinary placement identity, but have no world GUID,
@@ -1231,6 +1242,6 @@ function csSceneView($qid,$rows,$scene,$published=false,$zones=[]){
     </section>
     <link rel="stylesheet" href="quest-scene.css?v=3400-tabs">
     <script src="scene-local-map.js?v=3400-visibility" defer></script>
-    <script src="quest-scene.js?v=3400-tabs-visibility" defer></script>
+    <script src="quest-scene.js?v=3400-tabs-visibility-package-route" defer></script>
     <?php
 }

@@ -210,6 +210,8 @@ def install(cfg,log):
     run(['php',str(BASE.parent/'tests/fixtures/scene_deletion_smoke.php')])
     run(['php',str(BASE.parent/'tests/fixtures/scene_actor_addition_smoke.php')])
     run(['php',str(BASE.parent/'tests/fixtures/quest_packages_smoke.php')])
+    run(['php',str(BASE.parent/'tests/fixtures/public_creature_placements.php')])
+    run(['php',str(BASE.parent/'tests/fixtures/creature_patrol_smoke.php')])
     run(['php',str(BASE.parent/'tests/fixtures/dashboard_tabs.php')])
     run(['php',str(BASE.parent/'tests/fixtures/item_creator_layout.php')])
     run(['php',str(BASE.parent/'tests/fixtures/actor_placement_smoke.php')])

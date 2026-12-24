@@ -61,12 +61,27 @@ function csPhaseSeed($root='/opt/creationstudio/dbc'){
 }
 
 function csEncounters($id){return q("SELECT * FROM placement_drafts WHERE CAST(JSON_UNQUOTE(JSON_EXTRACT(payload,'$.quest')) AS UNSIGNED)=? ORDER BY id",[$id])->fetchAll(PDO::FETCH_ASSOC);}
+function csPublicSpawnExists($entry){
+    if(function_exists('wbOwned')&&wbOwned($entry)&&q("SELECT 1 FROM world_bosses b JOIN acore_world.creature c ON c.guid=b.guid AND c.id=b.id AND c.phaseMask=1 WHERE b.id=? AND b.guid IS NOT NULL AND c.Comment=CONCAT('World Boss Manager ',b.id) LIMIT 1",[$entry])->fetchColumn())return true;
+    return (bool)q("SELECT 1 FROM placement_drafts p JOIN acore_world.creature c ON c.guid=p.guid AND c.id=? AND c.phaseMask=1 AND c.Comment=CONCAT('Content Studio placement ',p.id) WHERE CAST(JSON_UNQUOTE(JSON_EXTRACT(p.payload,'$.entry')) AS UNSIGNED)=? AND CAST(JSON_UNQUOTE(JSON_EXTRACT(p.payload,'$.quest')) AS UNSIGNED)=0 LIMIT 1 FOR UPDATE",[$entry,$entry])->fetchColumn();
+}
+function csPrivateObjectiveEntries($d){
+    $required=[];
+    for($i=1;$i<=4;$i++){
+        $entry=(int)($d['RequiredNpcOrGo'.$i]??0);
+        if($entry<900000||$entry>999999)continue;
+        // Serialize publication with placement removal and ownership changes.
+        q('SELECT entry FROM acore_world.creature_template WHERE entry=? FOR UPDATE',[$entry]);
+        if(!csPublicSpawnExists($entry))$required[$entry]=true;
+    }
+    return $required;
+}
 function csPublishEncounters($id,$d){
- $rs=csEncounters($id);$scene=csSceneValidateQuest($id,$d,$rs);$required=[];for($i=1;$i<=4;$i++){ $e=(int)($d['RequiredNpcOrGo'.$i]??0);if($e>=900000&&$e<=999999)$required[$e]=true; }
- if(!$rs){if($required)throw new Exception('Place each custom creature objective in Encounters before publishing.');return;}
+ $rs=csEncounters($id);$scene=csSceneValidateQuest($id,$d,$rs);$required=csPrivateObjectiveEntries($d);
+ if(!$rs){if($required)throw new Exception('Publish a public spawn for each custom creature objective or place it in this quest’s Encounters before publishing.');return;}
  if(empty($_POST['offline']))throw new Exception('Stop worldserver and confirm before publishing encounters.');
  $used=0;$zones=[];$entries=[];
- foreach($rs as $r){$p=json_decode($r['payload'],true,512,JSON_THROW_ON_ERROR);if($r['guid'])throw new Exception('Encounter already published');if(!managedCreature($p['entry'])||!existsId('creature_template','entry',$p['entry']))throw new Exception('Missing custom creature');if((int)$p['zone']!==12&&!$scene)throw new Exception('Automatic combat encounter phasing is currently validated only in Elwynn Forest. Other zone drafts can be saved but not published.');$zones[$p['zone']]=true;$entries[$p['entry']]=true;}
+ foreach($rs as $r){$p=json_decode($r['payload'],true,512,JSON_THROW_ON_ERROR);if($r['guid'])throw new Exception('Encounter already published');q('SELECT entry FROM acore_world.creature_template WHERE entry=? FOR UPDATE',[$p['entry']]);if(csPublicSpawnExists($p['entry']))throw new Exception('Public creature placements cannot also be used as private encounter actors. Duplicate the template.');if(!managedCreature($p['entry'])||!existsId('creature_template','entry',$p['entry']))throw new Exception('Missing custom creature');if((int)$p['zone']!==12&&!$scene)throw new Exception('Automatic combat encounter phasing is currently validated only in Elwynn Forest. Other zone drafts can be saved but not published.');$zones[$p['zone']]=true;$entries[$p['entry']]=true;}
  if(array_diff_key($required,$entries))throw new Exception('Missing placement for a custom creature objective');
  // Serialize allocating phase bits and spells using the validated seed row.
  [$s,$dbcUsed]=csPhaseSeed();$used|=$dbcUsed;

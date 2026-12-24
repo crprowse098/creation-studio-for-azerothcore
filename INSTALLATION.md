@@ -1,9 +1,11 @@
 # Creation Studio for AzerothCore
 ## Debian 13 installation guide — 3.5.0 Community Edition
 
-See [3.5.0 Quest Package Manager release notes](RELEASE-3.5.0.md).
+See [3.5.0 release notes](RELEASE-3.5.0.md) for package sharing, public spawns, patrols and compatibility limits.
 
 For the complete 3.3.0 feature list, local maps, mounted scenes, and safe upgrade instructions, see [3.3.0 release notes](RELEASE-3.3.0.md). See [3.3.1 release notes](RELEASE-3.3.1.md) for the compact timeline editor. See [3.4.0 release notes](RELEASE-3.4.0.md) for the four-tab Scene & Placement workspace, visual actor placement, the 48-step timeline and the Studio audit capacity fix. In Maintenance Center, choose Upgrade installation from an older version or Repair installation if already running 3.5.0; do not uninstall or reset the realm. The installer runs database-free PHP mounted-scene, scene-deletion, dashboard and item-creator checks and lints staged PHP before deployment. The database-free 48-step compiler and scene actor reservation tests are also required. Published scenes can reserve new eligible actors using the placement dropdown and attach them to the original phase during publication. After the existing Studio database backup succeeds, upgrade or repair expands audit.message from TEXT to MEDIUMTEXT when needed. An already expanded column is retained. This is a one-way capacity increase: application rollback does not shrink the column. Older editors are not restored over longer saved timelines. Existing Complete installations receive the verified precompiled viewer; no client re-extraction is needed. Game Object Studio and scene placement require a Maps or Complete profile.
+
+For an existing 3.5.0 test installation, use **Repair installation** to install the updated package and patrol features. The expected database grants have not been broadened. If a realm administrator temporarily granted UPDATE on the world database's creature_template_addon table during patrol testing, remove only that temporary grant before maintenance; see the release notes. Installers validate the actual realm identity and grants, and the worldserver must be stopped before publishing movement or importing packages. Back up both databases first.
 
 Historical development walkthroughs: [mounted scenes](RELEASE-3.3.0-PREVIEW4.2.md), [local scene maps](RELEASE-3.3.0-PREVIEW4.3.md), [humanoid rendering](RELEASE-3.3.0-PREVIEW4.1.md), and [published quest revisions](RELEASE-3.3.0-PREVIEW3.md).
 

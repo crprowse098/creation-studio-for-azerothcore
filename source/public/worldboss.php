@@ -145,6 +145,7 @@ function wbView(){ $editor=isset($_GET['new'])||isset($_GET['wbedit'])||isset($_
         <h1><?=$editor?($edit?'Edit World Boss':'Create World Boss'):'World Boss Manager'?></h1>
         <p class="muted">Manage your custom world bosses and appearance schedules.</p>
     </div>
+    <a href="?view=packages&amp;pk_tab=export#creature-export">Export creature / boss</a>
     <?php if(!$editor):?><a class="primary"
        href="?view=worldboss&new=1"
        style="display:inline-block;padding:12px 18px;border-radius:7px;white-space:nowrap;">

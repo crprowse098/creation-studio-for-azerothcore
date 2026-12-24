@@ -191,6 +191,8 @@ def maintain(cfg):
         s.run(['php',str(s.BASE.parent/'tests/fixtures/scene_deletion_smoke.php')])
         s.run(['php',str(s.BASE.parent/'tests/fixtures/scene_actor_addition_smoke.php')])
         s.run(['php',str(s.BASE.parent/'tests/fixtures/quest_packages_smoke.php')])
+        s.run(['php',str(s.BASE.parent/'tests/fixtures/public_creature_placements.php')])
+        s.run(['php',str(s.BASE.parent/'tests/fixtures/creature_patrol_smoke.php')])
         s.run(['php',str(s.BASE.parent/'tests/fixtures/dashboard_tabs.php')])
         s.run(['php',str(s.BASE.parent/'tests/fixtures/item_creator_layout.php')])
         s.run(['php',str(s.BASE.parent/'tests/fixtures/actor_placement_smoke.php')])
@@ -205,6 +207,7 @@ def maintain(cfg):
         studio_schema.verify_rollback_scene_features(meta,selected/'public')
         studio_schema.verify_rollback_actor_additions(meta,selected/'public')
         studio_schema.verify_rollback_packages(meta,selected/'public')
+        studio_schema.verify_rollback_public_patrols(meta,selected/'public')
     backup=Path(tempfile.mkdtemp(prefix='creationstudio-maintenance-',dir='/root'))
     with (backup/'studio.sql').open('xb') as f:
         s.run(['mysqldump','--protocol=SOCKET','-u','root','--single-transaction','--no-tablespaces','--databases',db],stdout=f); f.flush(); os.fsync(f.fileno())

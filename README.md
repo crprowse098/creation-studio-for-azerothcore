@@ -17,13 +17,13 @@ A web-based toolkit for creating and managing custom content on an existing Azer
 
 https://github.com/user-attachments/assets/79078ec3-3def-4329-b018-7df71c60a533
 
-A sample quest you can download to help in your own creations.
+[Download the sample quest (.csquest)](https://github.com/crprowse098/creation-studio-for-azerothcore/releases/download/v3.5.0/quest-900000-a32f0f33-f3f2-45c4-8ccc-72761a9a0897-r1.csquest) to explore how a scene is constructed.
 
 ## Features
 
 - **Quest Studio** — create, edit, manage and publish quests.
-- **Quest Package Manager** — export quests and connected chains with supported custom dependencies, review ID remapping, import drafts and stage revisions, or make independent copies.
-- **Creature & Item Studio** — create and manage custom creatures and items, with custom combat AI and loot.
+- **Quest Package Manager** — export quests, connected chains, standalone creatures and permanent world bosses with supported dependencies; review ID remapping, import drafts and stage revisions, or make independent copies.
+- **Creature & Item Studio** — create and manage custom creatures and items, with custom combat AI and loot, permanent public creature spawns, and visual per-spawn patrols.
 - **World Boss Studio** — configure appearances, combat attributes, SmartAI abilities, original dialogue, summons, loot, placement and schedules.
 - **Reference Browser** — inspect game data, discover linked creature abilities and explore spawn locations.
 - **Creature Discovery Explorer** — find unspawned creature templates and unassigned client display IDs, inspect usage indicators and variants, and open eligible appearances in the creators.
@@ -34,9 +34,10 @@ A sample quest you can download to help in your own creations.
 
 ### Quest Package Manager (3.5.0)
 
-Share your own quests and connected quest chains as portable, data-only `.csquest` files. Packages include quest text, objectives, rewards, supported custom creatures, items and interaction objects, actor positions and facing, dialogue, timelines, mounts and routes.
+Share your own quests and connected quest chains as portable, data-only `.csquest` files. Packages include quest text, objectives, rewards, supported custom creatures and interaction objects, actor positions and facing, dialogue, timelines, mounts and routes. New exports include item references only; required items must already exist on the destination realm. Legacy quest packages remain supported.
 
-- Export a saved quest or connected chain from **Quest Studio → Quest Package Manager**.
+- Export a saved quest or connected chain from **Quest Studio → Quest Package Manager**. Export a standalone creature or published permanent world boss from the same page or the Creature Dashboard.
+- Supported public spawn placement and movement recipes are portable: local creature entries, spawn GUIDs and waypoint path IDs are allocated/remapped at import. Quests use the remapped creature template entry for kill credit.
 - Preview a package on the destination realm, review its dependencies and remapped IDs, then install reviewed dependencies and stage quest drafts/revisions.
 - Import as an independent copy to create new IDs, or retain the package identity to support compatible subsequent revisions. Re-importing an unchanged revision is a no-op.
 - Stop the managed worldserver and back up both databases before importing. Review imported drafts and publish through the existing publishing workflow; import does not publish quests automatically.
@@ -44,13 +45,21 @@ Share your own quests and connected quest chains as portable, data-only `.csques
 
 [3.5.0 release notes, import workflow and compatibility limits](RELEASE-3.5.0.md).
 
+### Public Creature Placement & Movement (3.5.0)
+
+Place custom creatures independently of quests. Public spawns use the normal phase and can be referenced by ordinary kill objectives without allocating a quest phase. In Creature Dashboard → Location & spawns, choose a zone, select a point or import in-game GPS, set facing and respawn time, then save and publish the placement.
+
+Open **Movement & Patrol** for a spawn to choose stationary, random roaming, circular loop, back-and-forth or custom waypoints. The local yard grid supports radius, dragging, precise coordinates, reordering, waypoint waits and walk/run settings. World Boss Manager shares the patrol editor. Publish movement with the worldserver stopped and restart to test. Terrain checks are not collision, water or pathfinding validation.
+
+Patrol-aware packages preserve supported spawn and movement settings; import allocates fresh local GUIDs and waypoint IDs. Publish or discard pending placement and movement changes before export.
+
 ### Scene & Placement workspace
 
 Scene & Placement is organized into four tabs: Location & Actors (zone map and initial placement), Visual Actor Placement (precision positioning and facing), Scene Director (dialogue and actions), and Route Planner (movement waypoints). The Actor placement dropdown lists existing actors and eligible unassigned creatures, including on published scenes. Added actors are reserved in the revision until Publish Changes. Discarding the revision releases the reservation. Tabs keep in-memory editor state; save actor positions before planning routes. Scene Director and Route Planner share one timeline save, while separate placement saves reload the page and warn about other unsaved editors.
 
 ### Visual Actor Placement
 
-Version 3.5.0 includes the tested 48-step timeline and automatically expands the Studio audit message column to MEDIUMTEXT on upgrade or repair. Advanced scenes support hidden staging and Reveal/Hide actions, with a 100-yard controller boundary; the 40-yard movement-leg limit and 240-second watchdog remain unchanged. See the release notes before installation.
+Version 3.5.0 includes the tested 48-step timeline and automatically expands the Studio audit message column to MEDIUMTEXT on upgrade or repair. Advanced scenes support hidden staging and Reveal/Hide actions, with a 100-yard controller boundary; the 2–40-yard movement-leg limits and 240-second watchdog remain unchanged. Route diagnostics now identify the failing timeline step, actor, actual 3-D distance and corrective guidance. See the release notes before installation.
 
 Drag actors, orient each participant, import .gps coordinates, and view live cursor coordinates. Saved conversation timelines are retained; published scene edits remain pending until published. [3.4.0 development notes](RELEASE-3.4.0.md).
 
@@ -319,5 +328,4 @@ The explicit supported-version rules include 3.4.0, 3.3.2, 3.3.1, 3.3.0 and all 
 
 Retain extracted assets with their matching checkpoint; do not remove game client data or server databases. Restart the installer to inspect recovery or maintenance status after failure. The root-only install log is `/var/log/creationstudio-install.log`. Follow the on-screen recovery guidance; recovery of some partially completed stages still requires manual diagnosis. Publishing is scoped to the verified realm and retains existing publishing safeguards, including world database backups and worldserver safety checks where required.
 
-See [RELEASE-3.3.0-PREVIEW3.md](RELEASE-3.3.0-PREVIEW3.md) for current instructions and limits, [RELEASE-3.3.0-PREVIEW2.md](RELEASE-3.3.0-PREVIEW2.md) for historical revision and phase provisioning details, [RELEASE-3.3.0-PREVIEW1.md](RELEASE-3.3.0-PREVIEW1.md) for historical preview changes, [RELEASE-3.2.0.md](RELEASE-3.2.0.md) for the previous release, [RELEASE-3.1.0.md](RELEASE-3.1.0.md) for the previous release and [RELEASE-3.0.0.md](RELEASE-3.0.0.md) for release changes, [RC12-PREVIEW6.9.md](docs/history/RC12-PREVIEW6.9.md) for dependency provisioning details, and [README-HISTORY.md](docs/history/README-HISTORY.md) for historical development notes. Historical release instructions may no longer apply.
-
+See [RELEASE-3.5.0.md](RELEASE-3.5.0.md) for current instructions and limits, [RELEASE-3.3.0-PREVIEW3.md](RELEASE-3.3.0-PREVIEW3.md) for historical revision instructions, [RELEASE-3.3.0-PREVIEW2.md](RELEASE-3.3.0-PREVIEW2.md) for historical revision and phase provisioning details, [RELEASE-3.3.0-PREVIEW1.md](RELEASE-3.3.0-PREVIEW1.md) for historical preview changes, [RELEASE-3.2.0.md](RELEASE-3.2.0.md) for the previous release, [RELEASE-3.1.0.md](RELEASE-3.1.0.md) for the previous release and [RELEASE-3.0.0.md](RELEASE-3.0.0.md) for release changes, [RC12-PREVIEW6.9.md](docs/history/RC12-PREVIEW6.9.md) for dependency provisioning details, and [README-HISTORY.md](docs/history/README-HISTORY.md) for historical development notes. Historical release instructions may no longer apply.
