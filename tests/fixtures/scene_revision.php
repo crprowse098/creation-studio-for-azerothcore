@@ -75,6 +75,9 @@ function q($sql,$args=[]){
 }
 require __DIR__.'/../../source/public/quest-scene.php';
 require __DIR__.'/../../source/public/gameobject-studio.php';
+// Match the production validator's marker and collection dependencies.
+require __DIR__.'/../../source/public/quest-poi.php';
+require __DIR__.'/../../source/public/quest-collection.php';
 $placements=[];$world=['templates'=>[],'creature'=>[]];$writes=[];$foreign=false;$foreignQuest=false;$draft=null;$validNpcs=[240,241,242,300];$validItems=[889,159];$npcFlags=[240=>2,241=>2,242=>0,300=>2];
 foreach([900001,900002,900003] as $i=>$entry){
     $p=['entry'=>$entry,'quest'=>900000,'zone'=>12,'map'=>0,'x'=>100+$i*3,'y'=>200,'z'=>15,'area'=>87,'orientation'=>0,'phase'=>131072,'spell'=>110001];
