@@ -205,7 +205,7 @@ visual editor featuring:
 - Automated event scheduling
 - Draft management and publishing
 
-![World Boss Manager](docs/screenshots/application/world-boss-studio.webp)
+<img width="2314" height="1778" alt="WorldBoss" src="https://github.com/user-attachments/assets/b9c6eade-9b36-499a-ab2e-2197682baebd" />
 
 #### Interactive World Boss Placement
 
