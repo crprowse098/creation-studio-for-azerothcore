@@ -40,6 +40,9 @@ Add native in-game quest-map points, search polygons and turn-in markers without
 
 In **Quest Dashboard → Collection fields**, choose an item collection objective and a stock object appearance, draw one or more search fields and place collectible objects within them. The required item count is independent of the number of objects; for example, a quest asking for six can have 25 placements. Choose a default or per-object respawn time. Field polygons automatically appear as native quest-map search areas. Publication creates managed public/shared collectible spawns and quest-required loot, rather than allocating new phases. The unmodified client controls the visual markers and eligible loot highlighting.
 
+<img width="2310" height="1888" alt="MapMarker" src="https://github.com/user-attachments/assets/650535d9-56c7-497c-bb94-e019e492ee4e" />
+<img width="2308" height="1286" alt="MapMarker1" src="https://github.com/user-attachments/assets/da806f86-ac4e-45ef-b4a8-33dbee31248e" />
+
 Quest package format 6 preserves collection fields, placements, orientation, respawn settings, appearance references and item references; the importer allocates local IDs and links the loot to the destination quest. Existing marker-aware packages remain supported. Custom inventory item definitions are not exported; use an existing stock item for its native icon, or ensure custom item dependencies exist on the destination.
 
 ### Creature editor & local asset previews (3.6.0)
