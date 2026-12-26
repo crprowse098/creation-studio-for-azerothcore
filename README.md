@@ -164,7 +164,7 @@ Features include:
 - Published quest and scene editing
 - No game client modifications required
 
-![Quest Library](docs/screenshots/application/newquest.webp)
+<img width="3114" height="1936" alt="Quest" src="https://github.com/user-attachments/assets/5eef5be7-8c87-4e03-84c0-9a6e81bfa2ca" />
 
 ![Interactive Scene Routes](docs/screenshots/application/questroutes.webp)
 
