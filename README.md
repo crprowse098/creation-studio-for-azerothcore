@@ -62,6 +62,8 @@ Share your own quests and connected quest chains as portable, data-only `.csques
 - Stop the managed worldserver and back up both databases before importing. Review imported drafts and publish through the existing publishing workflow; import does not publish quests automatically.
 - Existing game assets are referenced rather than redistributed. Unsupported or conflicting dependencies are blocked.
 
+<img width="3054" height="1792" alt="Export" src="https://github.com/user-attachments/assets/cfca4e5c-1141-4652-918d-c453b138c783" />
+
 [3.5.0 release notes, import workflow and compatibility limits](RELEASE-3.5.0.md).
 
 ### Public Creature Placement & Movement (3.5.0)
