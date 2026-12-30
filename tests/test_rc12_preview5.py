@@ -14,6 +14,7 @@ class Loot(unittest.TestCase):
     if s.startswith('REVOKE'): grants.remove(s.replace('REVOKE ','GRANT ',1).replace(' FROM ',' TO '))
    p.apply(m,sql); self.assertEqual(grants,p.expected(m)); p.apply(old,sql); self.assertEqual(grants,p.expected(old))
  def test_validation(self):
+  if not __import__('shutil').which('php'): self.skipTest('PHP CLI unavailable')
   source=Path('source/public/worldboss.php').read_text(); helper=source[source.index('function wbLootRows'):source.index('function wbLootGuard')]
   code='function q($s,$a){return new class{function fetchColumn(){return 1;}};}'+helper+'''$r=['item'=>1,'chance'=>50,'min'=>1,'max'=>2];if(count(wbLootRows([$r]))!==1)exit(1);foreach([[$r,$r],[array_replace($r,['chance'=>101])],[array_replace($r,['min'=>3])]] as $bad){try{wbLootRows($bad);exit(2);}catch(Exception $e){}}'''
   subprocess.run(['php','-r',code],check=True)

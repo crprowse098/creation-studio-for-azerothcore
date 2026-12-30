@@ -1140,12 +1140,12 @@ function csSceneView($qid,$rows,$scene,$published=false,$zones=[]){
     }
     $leader=(int)($scene['leader']??array_key_first($actors));$advanced=csSceneAdvanced($scene); ?>
     <section class="panel scene-builder" id="scene-builder" data-placement-shared="scene">
-      <div class="top"><div><h2 id="placement-scene-heading">Quest Scene Director</h2><p class="muted" id="placement-scene-subheading">Conversation, mounted actors, route choreography and quest completion</p></div><?= $saved?'<span class="pill">Scene saved</span>':'' ?></div>
+      <div class="top"><div><h2 class="cs-section-title" data-art="scene" id="placement-scene-heading">Quest Scene Director</h2><p class="muted" id="placement-scene-subheading">Conversation, mounted actors, route choreography and quest completion</p></div><?= $saved?'<span class="pill">Scene saved</span>':'' ?></div>
       <?php if(!empty($error)&&($_POST['action']??'')==='scene_save'&&(int)($_POST['context_quest']??0)===$qid):?><p role="alert" class="error"><?=h($error)?> · Your entered timeline is retained below. Correct the problem and save again.</p><?php endif;?>
       <?php $seed=q('SELECT 1 FROM acore_world.spell_dbc WHERE ID=110000 AND EffectAura_1=261 AND EffectMiscValue_1=65537')->fetchColumn();if(!$seed):?><p class="guide" role="status"><strong>Publishing prerequisite missing:</strong> this realm does not have the validated phase spell 110000. Publishing will safely provision the tested seed if absent after checking the installed DBC and realm. An incompatible existing row is never replaced.</p><?php endif;?>
       <?php if(!$actors):?>
         <div id="placement-pane-director" data-placement-pane="director" role="tabpanel" aria-labelledby="placement-tab-director"><p class="guide">Add one or more dedicated custom creature placements in Location &amp; Actors, then return here.</p><button type="button" data-placement-open="location">Go to Location &amp; Actors</button></div>
-        <div id="placement-pane-routes" data-placement-pane="routes" role="tabpanel" aria-labelledby="placement-tab-routes"><h3>Route Planner</h3><p>Place actors and add an Advanced Scripted Scene movement step first.</p><button type="button" data-placement-open="location">Go to Location &amp; Actors</button></div>
+        <div id="placement-pane-routes" data-placement-pane="routes" role="tabpanel" aria-labelledby="placement-tab-routes"><h3 class="cs-section-title" data-art="patrol">Route Planner</h3><p>Place actors and add an Advanced Scripted Scene movement step first.</p><button type="button" data-placement-open="location">Go to Location &amp; Actors</button></div>
       <?php else:?>
         <form method="post" id="scene-form" data-max-steps="<?=h(CS_SCENE_MAX_LINES)?>">
           <?php token();?><input type="hidden" name="context_quest" value="<?=h($qid)?>"><input type="hidden" name="placement_tab" id="scene-placement-tab" value="director">
@@ -1163,7 +1163,7 @@ function csSceneView($qid,$rows,$scene,$published=false,$zones=[]){
           <p class="muted" data-mode="basic">Actors must be unique, within 12 yards of the controller, in the same zone.</p>
           <p class="muted" data-mode="advanced">Actors may start up to 100 yards from the controller, in the same zone. Place the mounted messenger away from the meeting. All actors become friendly, non-combat participants at publish time.</p></div>
           <div class="guide" data-mode="advanced">
-            <h3>Actor setup &amp; quest turn-in</h3>
+            <h3 class="cs-section-title" data-art="creature">Actor setup &amp; quest turn-in</h3>
             <p>Set mounts and initial visibility per participant. The stationary controller can remain after the others leave and serve as the quest turn-in NPC. The quest marker follows each player's quest progress; it may appear gray before the scene ends.</p>
             <label><input type="checkbox" name="scene_turnin" value="1" <?=!empty($scene['turnin'])?'checked':''?> <?=$published?'disabled':''?>> Use the controller as this quest’s turn-in NPC</label>
             <?php if($published&&!empty($scene['turnin'])):?><input type="hidden" name="scene_turnin" value="1"><?php endif;?>
@@ -1177,13 +1177,13 @@ function csSceneView($qid,$rows,$scene,$published=false,$zones=[]){
                 <label>Mount appearance<select name="mount_display[<?=h($pid)?>]" data-mount-select><option value="0">None / on foot</option><?php foreach($mountCatalog as $id=>$m):?><option value="<?=h($id)?>" <?=$id===$selected?'selected':''?>><?=h($m['name'].' — Display '.$id)?></option><?php endforeach;if($selected&&!isset($mountCatalog[$selected])):?><option value="<?=h($selected)?>" selected>Unavailable display <?=h($selected)?></option><?php endif;?></select></label>
                 <label><input type="checkbox" name="mount_initial[<?=h($pid)?>]" value="1" <?=!empty($scene['mounts'][$pid]['initial'])?'checked':''?>> Starts mounted</label>
                 <label><input type="checkbox" name="initial_hidden[<?=h($pid)?>]" value="1" data-initial-hidden="<?=h($pid)?>" <?=!empty($scene['initial_hidden'][$pid])?'checked':''?>> Starts hidden until revealed</label>
-                <a data-mount-preview href="#" target="_blank" rel="noopener" hidden>Inspect mount appearance in discovery browser ↗</a>
+                <a class="cs-action cs-action-secondary" data-mount-preview href="#" target="_blank" rel="noopener" hidden>Inspect mount appearance in discovery browser ↗</a>
               </div>
             <?php endforeach;?>
             </div>
             <p class="muted">A hidden actor stays invisible at home until a Reveal actor step. Reveal before movement or dialogue; Hide actor can remove a visible participant later. The controller always remains visible. Initially hidden actors are hidden again after completion or timeout.</p>
           </div>
-          <h3>Scene timeline</h3>
+          <h3 class="cs-section-title" data-art="scene">Scene timeline</h3>
           <p class="muted" data-mode="basic">Delay is measured from the previous step. Movement uses an actor’s saved home; allow at least six seconds after each move. Actors return home before credit. This is timed movement, not an arrival check.</p>
           <p class="muted" data-mode="advanced">Use world X/Y from .gps, a selected point in Location &amp; Actors, or the Route Planner. Z is calculated from the installed terrain. Each route leg is 2–40 yards; add intermediate route steps on dry, open terrain. The next step waits for the core's point-arrival event. Paired riders must both arrive. Depart actions hide the riders at the end of their route.</p>
           <div id="scene-lines" data-initial-empty="<?=isset($scene['lines'])?'0':'1'?>">
@@ -1217,7 +1217,7 @@ function csSceneView($qid,$rows,$scene,$published=false,$zones=[]){
             <p class="muted">Routes use saved actor positions. Save actor layout changes first so that route checks use the correct starting positions.</p>
             <div class="guide" data-mode="basic"><h3>Route Planner</h3><p>Witness Conversation uses timed movement to actor homes. Advanced Scripted Scene supports waypoint routes and mounted travel.</p><button type="button" data-placement-open="director">Return to Scene Director</button></div>
           <section class="guide cs-local-planner" id="scene-local-planner" data-mode="advanced" data-actors="<?=h(json_encode($actors,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE))?>" data-zones="<?=h(json_encode($zones,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE))?>">
-            <h3>Local scene map</h3>
+            <h3 class="cs-section-title" data-art="map">Local scene map</h3>
             <p class="muted">Centered on the stationary controller. Each square is 10 yards. Select a route step, then click a destination or drag its existing waypoint. Waypoints update the same timeline in Scene Director; nothing changes live until published.</p>
             <div class="cs-local-controls">
               <label>Route destination<select id="scene-local-target"></select></label>

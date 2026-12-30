@@ -5,7 +5,7 @@ import publishing, installation_identity
 class QuestActions(unittest.TestCase):
  def test_dashboard_actions(self):
   s=Path('source/public/index.php').read_text().split("elseif($view==='dashboard')",1)[1].split("elseif($view==='worldboss')",1)[0]
-  for x in ['?edit=', 'value="publish"', 'value="delete"', 'name="confirm_delete"', 'name="offline" value="1"', 'Published · Unpublished Changes']:
+  for x in ['?edit=', 'value="publish"', 'value="delete"', 'name="confirm_delete"', 'name="offline" value="1"', "cs-status-<?=$r['status']==='published'?'published':'draft'?>", 'cs-status-modified' , 'Unpublished changes']:
    self.assertIn(x,s)
   self.assertEqual(s.count('name="ids"'),5)
   self.assertEqual(s.count('token();'),5)

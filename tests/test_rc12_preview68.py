@@ -54,8 +54,8 @@ class Preview68(unittest.TestCase):
         spec.loader.exec_module(server)
         h=Mock()
         h.authorized.return_value=True
-        h.headers={'Origin':'http://localhost:8080','Content-Length':'2'}
-        h.rfile.read.return_value=b'{}'
+        h.headers={'Origin':'http://localhost:8080','Content-Length':'22'}
+        h.rfile.read.return_value=b'{"profile":"complete"}'
         h.path='/api/validate'
         with patch.object(server.detach,'state',return_value=None), patch.object(server.lifecycle,'status',return_value={'pending':None}), patch.object(server,'inspect',return_value={'status':'none'}), patch.object(server,'installation_lock'), patch.object(s,'preflight',side_effect=ModuleNotFoundError('private data')):
             server.Handler.do_POST(h)

@@ -1,5 +1,122 @@
 # Changelog
 
+## 3.7.0 — Community Edition — December 30, 2026
+
+- Final release combines Portal Studio, NPC services, exact GPS placement and public movement, staged dashboard publishing, artwork and responsive interface, input assistance, editable IDs, and supported form recovery.
+- Add the approved full-screen fantasy login artwork, centered accessible sign-in form, gold heraldic divider and sign-in button; preserve the original banner and authentication.
+- Include all preceding 3.7.0 and 3.6.1 preview fixes. See [release notes](RELEASE-3.7.0.md).
+
+## 3.7.0 — Community Edition Final Preview 2
+
+- Add contextual input help across Studio and installer forms.
+- Suggest available, editable custom entry IDs while retaining saved IDs and checking live, draft and staged import conflicts.
+- Keep supported editors open after failed saves; highlight affected fields and tabs, and offer session-scoped temporary recovery.
+- Retain the existing approval, ownership, publishing and rollback safeguards.
+
+## 3.7.0 — Community Edition Fantasy Preview 4
+
+- Add illustrated Movement & Patrol cards for public creatures and world bosses, with a prominent gold edit button, readable saved movement details, and separate pending changes. Keep stationary service NPCs protected.
+- Open Movement & Patrol directly from world boss cards. Preserve exact-GPS and map-based editing workflows.
+- Standardize primary, secondary and destructive action buttons, focus states and status badges across major workspaces and installer maintenance. Keep normal navigation links and existing confirmation and publishing safeguards.
+
+## 3.7.0 — Community Edition Fantasy Preview 3
+
+- Give configuration fields and framed medieval illustrations separate 60/40 desktop columns; use six larger, original locally bundled scenes.
+- Increase major heading and section icons slightly, and add selected quest-field icons. Keep the established banner, dashboard action buttons, and full-width functional viewers, maps, timelines, and tables.
+- Stack decorative illustrations beneath forms on medium-width workspaces and hide them on narrow workspaces. Preserve rollback compatibility with earlier previews.
+
+## 3.7.0 — Community Edition Fantasy Preview 2
+
+- Enlarge themed page and section icons and selected editor illustrations by approximately 40%; retain the original art, main banner, and narrow-layout behavior.
+
+## 3.7.0 — Community Edition Fantasy Preview
+
+- Preserve the approved original banner and full-size main dashboard presentation; compact banner on secondary dashboards.
+- Use shared gold Create buttons, consistent header alignment, and responsive layouts. Add original bundled medieval illustrations to major editor subjects without reducing 3D preview or map space.
+- Ordinary exact-GPS public spawns accept verified same-zone parent-to-child area refinement after core startup, with strict ownership, coordinates and movement safeguards. Movement saves reconcile the saved area; exports use the verified live area without modifying the database.
+- Keep the previous GPS patrol, portal and maintenance changes. See [Fantasy Preview test notes](RELEASE-3.7.0-FANTASY-PREVIEW.md).
+
+## 3.7.0 — Community Edition GPS Patrol Preview
+
+- Integrate outside-map GPS placement fallback and add exact GPS patrols for ordinary public combat creatures. Choose stationary, random roaming, circular loop, back-and-forth, or custom waypoints. Review actual standing elevations and area IDs before saving routes.
+- Save movement drafts and publish from Creature Locations & Spawns; preserve stationarity of service and civilian roles. Native waypoint ownership and path ID collision checks remain.
+- Quest and creature package format 8 preserves GPS movement and remaps local GUIDs and path IDs; earlier formats remain readable. An incompatible application-only rollback is blocked.
+- Portals can reference a saved/imported quest draft; publish its quest before activating the portal. Missing or changed dependencies produce specific diagnostics.
+- Preserve the final-preview dashboard, deployment, portal landing and installer preflight fixes. See [GPS Patrol Preview test notes](RELEASE-3.7.0-GPS-PATROL-PREVIEW.md).
+
+## 3.7.0 Preview 7.5
+
+- Portal Studio: automatic destination and return landing offsets, independent recalculation and manual overrides, live yard diagrams, and named conflicts with actual measured distances. Outdoor map offsets sample terrain; GPS/manual offsets retain standing height for scouting.
+- Use native trigger combat reach for conservative landing clearance (typically 6–8 yards minimum with 8–10 yard automatic offsets), retaining a 12-yard minimum if model reach is unavailable. Recheck on staging, publishing and import; unrelated published conflicts no longer block a separate edit.
+- Preserve all Preview 7.4 ownership, activation and maintenance protections. No new grants, phase bits, spell or client changes.
+- See [Preview 7.5 test notes](RELEASE-3.7.0-PREVIEW7.5.md).
+
+## 3.7.0 Preview 7.4
+
+- Accept verified same-zone parent-to-child area metadata refinement while preserving ownership checks. Native player-only walk-through portals, linked arrival clearance, trigger lifecycle/package compatibility and rollback protections.
+
+## 3.7.0 Preview 7.3
+
+- Portal Studio: durable draft edits with explicit transactional republish, ownership diagnostics, stable endpoint IDs/GUIDs, add/remove linked return, decorative disabled state, independent duplicate, and published-only package export. Existing portal formats remain supported; disabled exports use format 3. Right-click travel instructions added.
+
+## 3.7.0 — Community Edition private Preview 7.2
+
+- Portal Studio: named continent and searchable zone/area selectors, independent interactive entrance and destination maps, live cursor coordinates, zoom/pan/expanded view, draggable placement marker, facing controls, and optional quest-giver reference dots.
+- Exact GPS and manual standing coordinates remain available, including interiors and zones without imagery. Map-based clicks are rechecked against the existing terrain engine before publishing; exact positions are not snapped to terrain.
+- Optional separate destination and return landings within 50 yards of their respective endpoints. Legacy portal packages remain supported; custom landings use portal package format 2.
+- Preserve previous maintenance and rollback protections. Application-only rollback to an older portal implementation is blocked; use coordinated backups if needed.
+- See [Preview 7.2 test notes](RELEASE-3.7.0-PREVIEW7.2.md).
+
+## 3.7.0 — Community Edition private Preview 7.1
+
+- Correct misplaced backup compatibility check in maintenance rendering; stage all bundled app files.
+- Add maintenance staging, repair, retained audit expansion and rollback regression tests.
+
+## 3.7.0 — Community Edition private combined Preview 5–7
+
+- Correct native FLOAT coordinate reads; retain strict ownership and geometry checks for public creature and boss spawns and packages.
+- Reviewed stationary exact GPS relocation, adoption of intentional drift, stale placement cleanup and overlap warnings.
+- Portal Studio: native click-to-travel objects, linked return, faction/level/rewarded quest access, reviewed independent portal packages and owned group deletion. Inbound GM Island and instances are disabled.
+- See [Preview 7 test notes](RELEASE-3.7.0-PREVIEW7.md).
+
+## 3.7.0 — Community Edition private Preview 4
+
+- Compact vendor catalog and inventory tables, each capped at ten visible rows, with independently scrollable results, sticky sortable headers, local icons, quality-colored names, required levels and coin prices.
+- Select one or multiple items, select all filtered inventory, remove selected or explicitly confirm clearing the entire draft. Already-stocked search results are identified and disabled.
+- Search and sorting do not alter the existing native vendor slot order; the full unfiltered inventory is still submitted when saving. Side-by-side on wide layouts; stacked on narrower screens.
+- No database, grant, package-format or publishing changes; retains Preview 3 exact GPS placement.
+
+## 3.7.0 — Community Edition private Preview 3
+
+- Exact GPS placement accepts published Studio-managed creatures of any role, including ordinary combat creatures and native service NPCs whose role has not yet been adopted.
+- Public-only ownership checks are shared by the picker and locked save/publish actions; explain exclusions rather than hiding unavailable creatures without a reason.
+- Publish exact scouted map, zone, area, XYZ and facing with idle stationary movement and phase 1. No NPC service or template fields are rewritten by placement.
+- Format 7 quest and creature packages now support role-independent exact GPS spawn recipes; imports allocate local spawn IDs and preserve coordinates.
+- Regression fixture exercises GPS selection, publication and package spawn insertion, including rejection of private encounters and other ownership conflicts.
+
+## 3.7.0 — Community Edition private Preview 2
+
+- Alphabetical zone names grouped by continent, with search in the creature, encounter, boss, marker, collection and creature spawn explorer selectors.
+- GM Island accessible from the public placement zone selector and dedicated exact GPS mode; paste or manually enter map, zone, area, XYZ and orientation.
+- Explicit adoption of existing supported vendor, trainer and banker service records without rewriting the live database rows.
+- Exact GPS placement requires a stationary non-combat NPC and preserves public phase 1.
+
+### Previous NPC services preview
+
+- Creature roles: combat, civilian, scene actor, vendor/quartermaster, trainer and banker.
+- Vendor catalog filtering and multi-item stock selection, unlimited stock, native prices and optional repair service.
+- Existing trainer curricula remain read-only; service records are owned and transactionally published.
+- Exact GM Island coordinates preserve the scouted standing floor and orientation; public phase 1 does not consume an encounter phase.
+- Portable package format 7 preserves role configuration, item references, trainer-curriculum fingerprint and GPS placements. Updated existing role-managed NPC templates require manual review or independent copy.
+- Upgrade adds only realm-scoped vendor/default-trainer writes; no game client or core modification. Public access acknowledgement, service ownership, removal and rollback safeguards.
+
+## 3.6.1 — Community Edition private preview
+
+- Complete is the only fresh-install option; removed duplicate installation type step.
+- Immediate non-root startup guidance and compact, scrollable dependency/install/recovery logs with Copy and Expand controls.
+- Responsive application width, collapsible navigation, larger model and local map workspaces, and side-by-side reference details on wide screens.
+- Existing 3.6.0 identity, grants, ownership, package format, data and recovery remain supported. No new gameplay functionality.
+
 ## 3.6.0 — Community Edition — December 24, 2026
 
 - Native quest map POI editor: points, objective search polygons, and turn-in markers with zoom, pan, plotted quest NPCs, exact spawn selection, GPS input and editable handles.
@@ -166,3 +283,10 @@ Initial stable release prepared from the tested RC12 Preview 6.9.1 baseline.
 
 See [release notes](RELEASE-3.0.0.md) for details. Historical engineering previews are retained in docs/history/ for reference; their installation instructions are superseded by the current [installation guide](INSTALLATION.md).
 
+
+## 3.7.0 final preview (test)
+- Portal dashboard/editor separation and staged portal creation/import.
+- Studio-only creature and item drafts; published world boss revisions.
+- Deployment Center for reviewed package staging and dashboard publishing.
+- Corrected portal preflight expectation and precise PHP preflight diagnostics.
+- Game-object 3D preview and cross-content bulk deployment remain future work.

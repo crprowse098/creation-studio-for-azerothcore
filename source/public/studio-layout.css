@@ -165,4 +165,46 @@ main .cs-spell-search>button:not(.help-icon),main .cs-appearance-search>button:n
 
 
 /* Live version label for the retained original banner artwork. */
-.cs-brand-banner::after{content:"Community Edition v3.6.0";position:absolute;left:50%;top:85.4%;width:min(21.1cqw,276.6px,28.49vh);height:10%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;white-space:nowrap;background:linear-gradient(180deg,#092e54,#104879 50%,#061b36);font:700 min(1.53cqw,20.06px,2.0655vh)/1 Georgia,serif;color:#fff6dd;text-shadow:0 1px 2px #08121f;pointer-events:none}
+.cs-brand-banner::after{content:"Community Edition v3.7.0";position:absolute;left:50%;top:85.4%;width:min(21.1cqw,276.6px,28.49vh);height:10%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;white-space:nowrap;background:linear-gradient(180deg,#092e54,#104879 50%,#061b36);font:700 min(1.53cqw,20.06px,2.0655vh)/1 Georgia,serif;color:#fff6dd;text-shadow:0 1px 2px #08121f;pointer-events:none}
+
+/* 3.7.0: use the available workspace rather than a fixed-width content column. */
+.shell > main{max-width:none;width:100%;min-width:0;padding:clamp(14px,1.65vw,32px);container-type:inline-size;container-name:studio-workspace}
+.shell{grid-template-areas:"sidebar toolbar" "sidebar content";grid-template-rows:auto 1fr}
+.shell.studio-nav-collapsed{grid-template-columns:minmax(0,1fr);grid-template-areas:"toolbar" "content"}
+.shell > aside{grid-area:sidebar}
+.shell > main{grid-area:content;padding-top:0!important}
+.shell > .studio-workspace-toolbar{grid-area:toolbar;padding:12px clamp(14px,1.65vw,32px) 0}
+.shell > aside[hidden]{display:none!important}
+.studio-workspace-toolbar{display:flex;justify-content:flex-end;align-items:center;margin:0 0 12px}
+.studio-workspace-toolbar button{font-size:13px;color:#e8bd75;background:#192635;border:1px solid #435365}
+.studio-workspace-toolbar button[hidden]{display:none}
+.studio-workspace-toolbar button:focus-visible{outline:2px solid #e6b96e;outline-offset:3px}
+.shell > main .panel{min-width:0;max-width:100%}
+.shell > main .creature-preview-stage{height:clamp(380px,55vh,740px)}
+.shell > main iframe{max-width:100%}
+.shell > main .al-svg{max-width:100%}
+.shell > main .cs-local-map,.shell > main .cs-local-placement .cs-local-map{max-width:100%}
+.shell > main .ref-detail .ref-model{height:clamp(380px,55vh,740px)}
+.shell > main .ref-grid{grid-template-columns:minmax(220px,.65fr) minmax(0,2fr)}
+@container studio-workspace (max-width:850px){
+ .shell > main .ref-grid,.shell > main .creature-preview-grid,.shell > main .al-layout,.shell > main .patrol-grid{grid-template-columns:minmax(0,1fr)}
+ .shell > main .creature-preview-stage,.shell > main .ref-detail .ref-model{height:clamp(300px,48vh,480px)}
+}
+@container studio-workspace (max-width:620px){
+ .shell > main .grid,.shell > main .boss-fields,.shell > main .stats{grid-template-columns:minmax(0,1fr)}
+ .shell > main .top{flex-wrap:wrap}
+ .shell > main table{display:block;max-width:100%;overflow-x:auto}
+}
+@media(max-width:760px){
+ .shell{grid-template-columns:minmax(0,1fr);grid-template-areas:"toolbar" "sidebar" "content";grid-template-rows:auto auto 1fr}
+ .shell.studio-nav-collapsed{grid-template-rows:auto 1fr}
+ .shell > main{padding:14px}
+ .shell > aside{display:flex;flex-direction:column}
+ .shell > aside .studio-navigation{width:100%}
+ .shell > aside a,.shell > aside button{width:100%}
+ .shell > .studio-workspace-toolbar{position:sticky;top:0;z-index:8;background:#101722;padding-bottom:8px}
+}
+
+/* Search within a native zone selector; retain the complete native list. */
+.cs-zone-search{display:grid;gap:6px;margin-bottom:6px}
+.cs-zone-search [hidden]{display:none!important}

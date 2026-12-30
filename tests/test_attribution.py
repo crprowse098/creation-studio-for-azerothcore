@@ -11,11 +11,11 @@ INSTALLER=ROOT/'installer'
 
 class AttributionTest(unittest.TestCase):
     def test_identity_and_completion(self):
-        self.assertEqual(release.VERSION,'3.6.0')
+        self.assertEqual(release.VERSION,'3.7.0')
         html=(INSTALLER/'index.html').read_text()
         self.assertIn('Christopher R. Prowse',html)
         self.assertIn('Configuration complete',html)
-        self.assertIn("case 7:html='<h2>Configuration complete</h2><p id=\"completeaccess\"></p>';break;",html)
+        self.assertIn("case 6:html='<h2>Configuration complete</h2><p id=\"completeaccess\"></p>';break;",html)
         self.assertIn('renderAccess(el(\'completeaccess\'),completedAccess)',html)
         self.assertIn('completedAccess=j.access',html)
         self.assertNotIn('http://localhost/creationstudio/',html)

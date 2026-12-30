@@ -18,6 +18,7 @@
  }
  const api={distance,uv,world,fit,generate,route};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
+ root.CSPatrolGeometry=api;
  if(!root.document)return;
  const $=id=>document.getElementById(id), host=$('wbpatrol');
  if(!host)return;
@@ -107,6 +108,12 @@
    setInterval(()=>{const current=JSON.stringify(anchor());if(current!==lastAnchor){lastAnchor=current;sync(false);}},300);
    $('wbzone').addEventListener('change',()=>{pts=[];sync();});
  }
+ form.addEventListener('cs:recover-finish',e=>{
+   const r=e.detail.rows.find(r=>r.key==='patrol_points'&&r.type==='hidden'),a=anchor(),z=a&&data.zones[a.zone];if(!r||!z)return;
+   try{const p=JSON.parse(r.value);if(!Array.isArray(p)||p.length>60||!p.every(v=>v&&Number.isFinite(v.u)&&Number.isFinite(v.v)&&Number.isInteger(v.wait)))return;
+     pts=p.map(v=>({...world(v,z),wait:v.wait}));sync();e.detail.restored.add(r);
+   }catch{}
+ });
  form.addEventListener('submit',e=>{serialize();const issue=routed()?issues():'';if(issue){e.preventDefault();status.textContent=issue;alert(issue);}},true);
  visibility();
 })(typeof window!=='undefined'?window:globalThis);

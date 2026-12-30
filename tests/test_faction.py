@@ -2,6 +2,7 @@
 import pathlib, subprocess, unittest, json
 class FactionTest(unittest.TestCase):
     def test_masks_and_colors(self):
+        if not __import__('shutil').which('php'): self.skipTest('PHP CLI unavailable')
         s=(pathlib.Path(__file__).resolve().parents[1]/'source/public/index.php').read_text()
         php=s.split("$row['alignment']='unknown';",1)[1].split('}unset($row);',1)[0]
         php="$row['alignment']='unknown';"+php

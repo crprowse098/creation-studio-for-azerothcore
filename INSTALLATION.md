@@ -1,19 +1,19 @@
 # Creation Studio for AzerothCore
-## Debian 13 installation guide — 3.6.0 Community Edition
+## Debian 13 installation guide — 3.7.0 Community Edition
 
-Read [3.6.0 release notes](RELEASE-3.6.0.md) before installing or upgrading, including collection and map-marker requirements, scope of grants, asset-index behavior, and recovery limitations.
+Read [3.7.0 release notes](RELEASE-3.7.0.md), [3.6.1 preview notes](RELEASE-3.6.1-PREVIEW.md) and [3.6.0 release notes](RELEASE-3.6.0.md) before installing or upgrading, including collection and map-marker requirements, scope of grants, asset-index behavior, and recovery limitations.
 
 See [3.5.0 release notes](RELEASE-3.5.0.md) for package sharing, public spawns, patrols and compatibility limits.
 
-For the complete 3.3.0 feature list, local maps, mounted scenes, and safe upgrade instructions, see [3.3.0 release notes](RELEASE-3.3.0.md). See [3.3.1 release notes](RELEASE-3.3.1.md) for the compact timeline editor. See [3.4.0 release notes](RELEASE-3.4.0.md) for the four-tab Scene & Placement workspace, visual actor placement, the 48-step timeline and the Studio audit capacity fix. In Maintenance Center, choose Upgrade installation from an older version or Repair installation if already running 3.6.0; do not uninstall or reset the realm. The installer runs database-free PHP mounted-scene, scene-deletion, dashboard and item-creator checks and lints staged PHP before deployment. The database-free 48-step compiler and scene actor reservation tests are also required. Published scenes can reserve new eligible actors using the placement dropdown and attach them to the original phase during publication. After the existing Studio database backup succeeds, upgrade or repair expands audit.message from TEXT to MEDIUMTEXT when needed. An already expanded column is retained. This is a one-way capacity increase: application rollback does not shrink the column. Older editors are not restored over longer saved timelines. Existing Complete installations receive the verified precompiled viewer; no client re-extraction is needed. Scene placement, native map markers and collection fields require a Maps or Complete profile. Standalone Game Object Studio editing is deferred.
+For the complete 3.3.0 feature list, local maps, mounted scenes, and safe upgrade instructions, see [3.3.0 release notes](RELEASE-3.3.0.md). See [3.3.1 release notes](RELEASE-3.3.1.md) for the compact timeline editor. See [3.4.0 release notes](RELEASE-3.4.0.md) for the four-tab Scene & Placement workspace, visual actor placement, the 48-step timeline and the Studio audit capacity fix. In Maintenance Center, choose Upgrade installation from an older version or Repair installation if already running 3.7.0; do not uninstall or reset the realm. The installer runs database-free PHP mounted-scene, scene-deletion, dashboard and item-creator checks and lints staged PHP before deployment. The database-free 48-step compiler and scene actor reservation tests are also required. Published scenes can reserve new eligible actors using the placement dropdown and attach them to the original phase during publication. After the existing Studio database backup succeeds, upgrade or repair expands audit.message from TEXT to MEDIUMTEXT when needed. An already expanded column is retained. This is a one-way capacity increase: application rollback does not shrink the column. Older editors are not restored over longer saved timelines. Existing Complete installations receive the verified precompiled viewer; no client re-extraction is needed. Scene placement, native map markers and collection fields require a Maps or Complete profile. Standalone Game Object Studio editing is deferred.
 
-For an existing 3.6.0 installation, use **Repair installation**; from 3.5.0 choose **Upgrade installation**. The upgrade adds realm-scoped INSERT, UPDATE, DELETE privileges on quest_poi and quest_poi_points only, as required for native map markers. If a realm administrator temporarily granted UPDATE on the world database's creature_template_addon table during patrol testing, remove only that temporary grant before maintenance; see the release notes. Installers validate the actual realm identity and grants, and the worldserver must be stopped before publishing movement or importing packages. Back up both databases first.
+For an existing 3.6.1, 3.6.0 or 3.5.0 installation, choose **Upgrade installation**; use **Repair installation** only on 3.7.0. The upgrade adds realm-scoped INSERT, UPDATE, DELETE privileges on npc_vendor and creature_default_trainer; older releases also receive the existing quest POI privileges. Trainer curricula are read-only. If a realm administrator temporarily granted UPDATE on the world database's creature_template_addon table during patrol testing, remove only that temporary grant before maintenance; see the release notes. Installers validate the actual realm identity and grants, and the worldserver must be stopped before publishing movement or importing packages. Back up both databases first.
 
 Historical development walkthroughs: [mounted scenes](RELEASE-3.3.0-PREVIEW4.2.md), [local scene maps](RELEASE-3.3.0-PREVIEW4.3.md), [humanoid rendering](RELEASE-3.3.0-PREVIEW4.1.md), and [published quest revisions](RELEASE-3.3.0-PREVIEW3.md).
 
 Created and maintained by Christopher R. Prowse.
 
-This guide walks through a fresh AzerothCore installation with the optional Playerbots module, followed by Creation Studio 3.6.0. If you already have a working AzerothCore server, skip to **Part 2**, after verifying the prerequisites.
+This guide walks through a fresh AzerothCore installation with the optional Playerbots module, followed by Creation Studio 3.7.0. If you already have a working AzerothCore server, skip to **Part 2**, after verifying the prerequisites.
 
 Creation Studio is an independent community project, not an official AzerothCore release. Playerbots is optional for Creation Studio. No modifications to the game client are required.
 
@@ -333,21 +333,20 @@ sudo pgrep -a -x worldserver
 sudo ss -lntp | grep -E ':(3724|8085|8080|8090|80)\b'
 ```
 
-The installer profiles have the following free-space requirements on the filesystem containing `/opt`:
+New installations use Complete; upgrades preserve an existing profile. Complete installation has the following free-space requirements on the filesystem containing `/opt`:
 
 | Profile / asset condition | Minimum available |
 | --- | ---: |
-| Standard (core studios and monitoring) | 2 GiB |
-| Standard + Map Engine or Complete, fresh/partial asset extraction | 60 GiB |
-| Map/Complete, matching completed asset extraction already available | 4 GiB |
+| Complete, fresh/partial asset extraction | 60 GiB |
+| Complete, matching completed asset extraction already available | 4 GiB |
 
 Reserve additional headroom for database growth, bot data, logs and backups. If insufficient, extend the filesystem or free space before starting. Increasing a VM's virtual disk alone does not expand its filesystem.
 
 The installer can check and correct supported dependencies (Apache, PHP with PDO MySQL/cURL, Pillow, build tools, and Node.js/npm/npx when needed). It can provision a verified private Node runtime; do not install an incompatible system npm package simply to satisfy the check. Python 3, sudo access, MySQL (installed by AzerothCore’s dependency helper) and the working core should already be available.
 
-## 12. Obtain and copy the WotLK client MPQ files (Maps or Complete only)
+## 12. Obtain and copy the WotLK client MPQ files
 
-Obtain your own complete, compatible **World of Warcraft: Wrath of the Lich King 3.3.5a (build 12340)** client before running Creation Studio's Map Engine or Complete installer. Creation Studio does not download or distribute the game client or its MPQ archives. The earlier `./acore.sh client-data` command only prepares server-side data; it does not supply these original client archives.
+Obtain your own complete, compatible **World of Warcraft: Wrath of the Lich King 3.3.5a (build 12340)** client before running Creation Studio's Complete installer. Creation Studio does not download or distribute the game client or its MPQ archives. The earlier `./acore.sh client-data` command only prepares server-side data; it does not supply these original client archives.
 
 ### Required directory layout
 
@@ -449,19 +448,19 @@ In the Creation Studio wizard, enter:
 | Client locale | `enUS` |
 | Server DBC and terrain directories | Detected from the running AzerothCore realm |
 
-Do not enter `/opt/wotlk-client/Data` as the client root. No game-client executable, MPQ contents or DBC files need to be modified. If installing Standard only, skip the game-client archive transfer.
+Do not enter `/opt/wotlk-client/Data` as the client root. No game-client executable, MPQ contents or DBC files need to be modified.
 
 ## 13. Download and extract the installer
 
-Obtain the official Creation Studio project release archive from its distribution page. Verify its SHA-256 checksum against the published release checksum when available. Transfer the archive to your server, for example into your administrative SSH user's home directory.
+Download the 3.7.0 Community Edition archive and its SHA-256 file from the GitHub release. Verify its SHA-256 checksum before extracting. Transfer the archive to your server, for example into your administrative SSH user's home directory.
 
 On the server:
 
 ```bash
-sudo mkdir -p /opt/creation-studio-3.6.0
-sudo tar -xzf ~/creation-studio-for-azerothcore-3.6.0-community-edition.tar.gz \
-  -C /opt/creation-studio-3.6.0
-cd /opt/creation-studio-3.6.0/creation-studio-installer
+sudo mkdir -p /opt/creation-studio-3.7.0
+sudo tar -xzf ~/creation-studio-for-azerothcore-3.7.0-community-edition.tar.gz \
+  -C /opt/creation-studio-3.7.0
+cd /opt/creation-studio-3.7.0/creation-studio-installer
 sudo ./install.sh
 ```
 
@@ -493,12 +492,11 @@ If the browser connection resets, check for an older SSH tunnel occupying port 8
 
 1. **Welcome** — review the installation information.
 2. **System Check** — select **Install / Correct Dependencies** if available. Wait for the dependency checks to show Ready. Follow the installer if it asks you to resolve an unsupported system condition.
-3. **Installation Type** — select Standard, Standard + Map Engine, or Complete Installation (recommended when you want the 3D viewer and all map features).
-4. **Data Locations** — choose the verified running realm. Check the detected core directory, server DBC and terrain directories, client root and locale as appropriate. Keep the proposed realm-specific Studio database name.
-5. **Configuration** — use local MySQL (127.0.0.1, port 3306, root through the Unix socket), and create a separate Studio administrator password (at least 12 characters, at most 72 UTF-8 bytes). Choose local-only web access or an explicitly authorized private LAN subnet.
-6. **Summary** — verify the settings, selected realm, asset plan and available free space. If offered location-readiness correction, review and authorize enabling the geographical calculations in the selected worldserver configuration. The installer creates a configuration backup. Manually restart the correct worldserver gracefully, wait for it to finish loading, and refresh the location counts. Incomplete counts can limit geographical searches.
-7. **Installation** — start the installation and allow all steps to finish. Full asset extraction, terrain rendering and viewer builds can take considerable time. Keep the server running; do not interrupt extraction or delete checkpoint files.
-8. **Complete** — use the access URL appropriate to your selected web mode.
+3. **Data Locations** — choose the verified running realm. Check the detected core directory, server DBC and terrain directories, client root and locale as appropriate. Keep the proposed realm-specific Studio database name.
+4. **Configuration** — use local MySQL (127.0.0.1, port 3306, root through the Unix socket), and create a separate Studio administrator password (at least 12 characters, at most 72 UTF-8 bytes). Choose local-only web access or an explicitly authorized private LAN subnet.
+5. **Summary** — verify the settings, selected realm, asset plan and available free space. If offered location-readiness correction, review and authorize enabling the geographical calculations in the selected worldserver configuration. The installer creates a configuration backup. Manually restart the correct worldserver gracefully, wait for it to finish loading, and refresh the location counts. Incomplete counts can limit geographical searches.
+6. **Installation** — start the installation and allow all steps to finish. Full asset extraction, terrain rendering and viewer builds can take considerable time. Keep the server running; do not interrupt extraction or delete checkpoint files.
+7. **Complete** — use the access URL appropriate to your selected web mode.
 
 For LAN mode, enter the CIDR of the **clients that will access the application**, not necessarily the subnet the server belongs to. For instance, if your workstation is 172.20.10.19 on a /23 network, its network is `172.20.10.0/23`, even if the server is on a different routed private subnet. Permit only intended clients; plain HTTP is not appropriate for public internet access.
 
@@ -520,7 +518,7 @@ Log in using the separate Studio administrator password set during installation.
 
 ## 17. Post-installation checks
 
-- Confirm the application opens and reports **3.6.0 Community Edition**.
+- Confirm the application opens and reports **3.6.1 Community Edition**.
 - Confirm the registered realm, monitoring status and database connection.
 - Open the Quest, Creature/Item and World Boss studios.
 - For Complete, verify 3D model rendering; for map-enabled profiles, verify terrain maps and location selection.

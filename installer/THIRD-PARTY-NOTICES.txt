@@ -37,6 +37,11 @@ not to third-party artwork or game-derived reference data.
 Verify permission to redistribute this banner and any remaining third-party
 or game-derived materials before public redistribution.
 
+The 3.7.0 sign-in screen uses the maintainer-supplied fantasy landscape
+and ornament extracted from the approved AI-assisted login mockup.
+These assets and game-associated motifs are not relicensed by the GPL.
+Verify the respective artwork permissions before redistribution.
+
 5. MIT LICENSE — WOTLK VIEWER
 
 MIT License

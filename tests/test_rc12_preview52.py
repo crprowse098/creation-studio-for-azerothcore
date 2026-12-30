@@ -7,5 +7,5 @@ class ZoneSorting(unittest.TestCase):
   if not shutil.which('php'): self.skipTest('PHP unavailable')
   subprocess.run(['php','-r', '''require 'source/public/worldboss.php'; $z=[12=>['texture'=>'Elwynn'],1=>['texture'=>'DunMorogh'],17=>['texture'=>'barrens'],4=>['texture'=>'Alterac']]; $s=wbSortedZones($z); if(array_keys($s)!==[4,17,1,12] || $s[12]!==$z[12])exit(1);'''],check=True)
  def test_dropdown_and_upgrade(self):
-  s=Path('source/public/worldboss.php').read_text(); self.assertIn('$m=wbSortedZones(psManifest());',s); self.assertIn('foreach($m as $zid=>$z)',s); self.assertIn("($p['zone']??12)==$zid",s)
+  s=Path('source/public/worldboss.php').read_text(); self.assertIn('$m=wbSortedZones(psManifest());',s); self.assertIn("csZoneOptions($m,$p['zone']??12)",s); picker=Path('source/public/zone-selector.php').read_text(); self.assertIn('natcasesort($rows[$map])',picker); self.assertIn('(string)$id===(string)$selected',picker)
   self.assertIn('3.0.0-rc12-preview5.1',publishing.WRITE_VERSIONS); self.assertEqual(publishing.VERSION,installation_identity.VERSION)

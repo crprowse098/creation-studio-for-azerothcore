@@ -179,11 +179,11 @@ function refApi(){
  }catch(Throwable $e){error_log('Reference browser: '.$e->getMessage());http_response_code(500);echo json_encode(['error'=>'Reference lookup failed']);}exit;
 }
 function refView(){ ?>
-<link rel="stylesheet" href="reference.css?v=360-final-preview">
-<div class="cs-brand-banner cs-brand-spaced"><img src="reference-banner.webp?brand=gold-compact-v3.6.0" alt="Creation Studio for AzerothCore — Community Edition" width="2170" height="364"></div>
+<link rel="stylesheet" href="reference.css?v=3.7.0">
+<div class="cs-brand-banner cs-brand-compact"><img src="reference-banner.webp?brand=gold-compact-v3.7.0" alt="Creation Studio for AzerothCore — Community Edition" width="2170" height="364"></div>
 <h1>Reference Browser</h1><p class="muted">Explore creatures, items and game objects.</p>
 <section class="panel" id="ref-browser"><div class="tabs" id="ref-tabs"><button type="button" data-kind="creature">Creatures</button><button type="button" data-kind="item" class="active">Items</button><button type="button" data-kind="object">Game Objects</button></div>
 <form id="ref-search" class="lookup"><input id="ref-term" placeholder="Name or ID" aria-label="Name or ID"><button class="primary">Search</button></form>
 <div id="ref-filters" class="ref-filters"><label>Quality<select id="ref-quality"><option value="">All qualities</option></select></label><label>Category<select id="ref-category"><option value="">All categories</option></select></label></div>
-<p id="ref-status" class="muted" role="status"></p><div class="ref-grid"><div id="ref-results"></div><div id="ref-detail" class="ref-detail"><p class="muted">Select a search result to view its details.</p></div></div></section><script src="reference.js?v=360-final-preview2" defer></script>
+<p id="ref-status" class="muted" role="status"></p><div class="ref-grid"><div id="ref-results"></div><div id="ref-detail" class="ref-detail"><p class="muted">Select a search result to view its details.</p></div></div></section><script src="reference.js?v=360-final-preview" defer></script>
 <?php }

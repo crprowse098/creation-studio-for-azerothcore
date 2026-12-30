@@ -33,7 +33,8 @@ SCHEMA = {
     'conditions':['SourceTypeOrReferenceId','SourceGroup','SourceEntry','SourceId','ConditionTypeOrReference','ConditionValue1'],
     'creature_addon':['guid','path_id'],'creature_multispawn':['spawnId'],
     'waypoint_data':['id'],'game_event':['eventEntry'],'game_event_creature':['eventEntry','guid'],
-    'gameobject_addon':['guid'],'game_event_gameobject':['guid']
+    'gameobject_addon':['guid'],'game_event_gameobject':['guid'],
+    'creature_default_trainer':['CreatureId','TrainerId'],'npc_vendor':['entry','item']
 }
 
 class ResetWorldChecks(unittest.TestCase):
@@ -61,6 +62,39 @@ class ResetWorldChecks(unittest.TestCase):
         return '\n'.join('\t'.join(str(x) for x in row) for row in self.db.execute(q))
     def test_clean_world_with_stale_owners(self):
         reset.verify(META,self.sql)
+    def test_portal_orphans_block_reset_purge(self):
+        meta=dict(META,version='3.7.0')
+        for table,fields in [
+            ('smart_scripts',dict(source_type=1,entryorguid=920000)),
+            ('conditions',dict(SourceTypeOrReferenceId=22,SourceId=1,SourceEntry=920000))]:
+            with self.subTest(table=table):
+                self.db.execute('SAVEPOINT portal')
+                self.insert(table,**fields)
+                with self.assertRaises(ValueError):
+                    reset.verify(meta,self.sql)
+                self.db.execute('ROLLBACK TO portal')
+                self.db.execute('RELEASE portal')
+    def test_walk_through_trigger_rows_and_guid_orphans_block(self):
+        meta=dict(META,version='3.7.0')
+        self.db.execute(f"INSERT INTO {S}.audit(message) VALUES(?)",('GO STUDIO 920000 {"guid":5714447,"trigger":{"entry":1220000,"guid":5300999}}',))
+        reset.verify(meta,self.sql)
+        for table,fields in [
+            ('creature_template',dict(entry=1220000)),
+            ('creature',dict(id=1220000)),
+            ('creature_template_model',dict(CreatureID=1220000)),
+            ('smart_scripts',dict(source_type=0,entryorguid=1220000)),
+            ('conditions',dict(SourceTypeOrReferenceId=22,SourceId=0,SourceEntry=1220000)),
+            ('creature_addon',dict(guid=5300999)),
+            ('smart_scripts',dict(source_type=0,entryorguid=-5300999))]:
+            with self.subTest(table=table,fields=fields):
+                self.db.execute('SAVEPOINT walk')
+                try:
+                    self.insert(table,**fields)
+                    with self.assertRaisesRegex(ValueError,'portal trigger|Portal trigger'):
+                        reset.verify(meta,self.sql)
+                finally:
+                    self.db.execute('ROLLBACK TO walk')
+                    self.db.execute('RELEASE walk')
     def test_orphan_records_block_even_without_primary_quest_or_template(self):
         samples=[
             ('quest_poi_points',dict(QuestID=900012)),('quest_request_items',dict(ID=900012)),

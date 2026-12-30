@@ -103,7 +103,7 @@ function sxView($embedded=false){
 <h1>Creature Spawn Explorer</h1>
 <p class="muted">Explore existing spawns in your managed realm.</p>
 <div class="sx-filters panel">
-<label>Continent<select id="sx-continent"></select></label><label>Zone<select id="sx-zone"></select></label>
+<label>Continent<select id="sx-continent"></select></label><label>Zone<select id="sx-zone" data-cs-zone-search></select></label>
 <label>Area<select id="sx-area"></select></label>
 <label>Level<select id="sx-level"><option value="">All levels</option><?php for($i=1;$i<=80;$i+=10):?><option value="<?=$i?>"><?=$i?> – <?=$i+9?></option><?php endfor;?><option value="81">81 – 85</option></select></label>
 <label>Search creature<input id="sx-search" type="search" placeholder="Name or entry ID"></label>

@@ -79,7 +79,7 @@ function psLayoutView($quest,$row,$base,$points,$scene,$zones,$published){
     }
     ?>
     <section class="panel" id="actor-layout" data-config="<?=h(json_encode($config,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE))?>">
-      <h2>Visual Actor Placement</h2>
+      <h2 class="cs-section-title" data-art="map">Visual Actor Placement</h2>
       <p class="muted">Select an actor, drag to reposition or drag its arrow to rotate. Changes stay in this editor until Save actor layout. Terrain is not collision, liquid or pathfinding validation.</p>
       <form method="post" id="actor-layout-form"><?php token();?>
         <input type="hidden" name="context_quest" value="<?=h($quest)?>">

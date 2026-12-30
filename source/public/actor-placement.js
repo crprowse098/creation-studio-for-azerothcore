@@ -159,15 +159,26 @@ function init(){
   if(d.moved&&!d.turn&&distance(a,d.start)>1e-7)height(a);draw();}
  svg.addEventListener('pointerup',e=>finish(e,false));svg.addEventListener('pointercancel',e=>finish(e,true));
  $('actor-layout-form').addEventListener('submit',e=>{if(!changed.size||pending.size||drag)e.preventDefault();});
- if(cfg.attempt&&typeof cfg.attempt==='object'){
-  for(const [id,p] of Object.entries(cfg.attempt)){
+ function applyAttempt(attempt){
+  if(!attempt||typeof attempt!=='object'||Array.isArray(attempt))return false;
+  // Validate each actor against the current, unchanged saved layout.
+  for(const [id,p] of Object.entries(attempt)){
+   const a=get(id);if(!a||!p||![p.x,p.y,p.orientation].every(Number.isFinite)||p.orientation<0||p.orientation>TAU||!allowed(a,p))return false;
+  }
+  for(const [id,p] of Object.entries(attempt)){
    const a=get(id);if(!a||!p||![p.x,p.y,p.orientation].every(Number.isFinite)||p.orientation<0||p.orientation>TAU||!allowed(a,p))continue;
    const manual=!cfg.published&&Number.isFinite(p.manual_z)&&Math.abs(p.manual_z)<=20000?p.manual_z:null;
    Object.assign(a,{x:p.x,y:p.y,orientation:normalize(p.orientation)});if(manual!==null)a.z=manual;
    stage(a,manual);
   }
-  if(changed.size)message('Your unsaved changes were retained. Review the error above, correct the layout, and save again.');
+  if(changed.size)message('Your unsaved changes were retained. Review the layout and save again.');
+  return true;
  }
+ if(cfg.attempt)applyAttempt(cfg.attempt);
+ $('actor-layout-form').addEventListener('cs:recover-finish',e=>{
+  const r=e.detail.rows.find(r=>r.key==='layout_changes'&&r.type==='hidden');if(!r)return;
+  try{const data=JSON.parse(r.value);if(applyAttempt(data)){fields();draw();e.detail.restored.add(r);}}catch{}
+ });
  fields();draw();
  root.CSPlacementTabs?.register($('actor-layout-form'),()=>changed.size>0||fieldSignature()!==fieldBaseline);
 }

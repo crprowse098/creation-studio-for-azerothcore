@@ -11,7 +11,7 @@
   let points=[],edit=-1,spawns=[],selected='',request=0,drag=null,pan=false,view={x:0,y:0,w:W,h:H};
   const say=t=>el('status').textContent=t;
   for(const [id,title] of Object.entries(objectives))objective.add(new Option(title,id));
-  for(const [id,a] of Object.entries(zones).sort((a,b)=>a[1].texture.localeCompare(b[1].texture)))zone.add(new Option(a.texture+' (map '+a.map_id+')',id));
+  window.CSZoneSelector.populate(zone,zones);
   if(markers.length&&zones[markers[0].zone])zone.value=markers[0].zone;
   else if(zones[suggestedZone])zone.value=suggestedZone;
   if(!zones[zone.value]){say('No usable zone maps.');return;}
@@ -218,4 +218,10 @@
   };
   el('form').addEventListener('submit',e=>{if(points.length||edit>=0){e.preventDefault();say('Finish or cancel the current marker edit before saving.');}});
   showLayout();loadMap();
+  el('json').form.addEventListener('cs:recover-finish',e=>{
+    const r=e.detail.rows.find(r=>r.key==='markers'&&r.type==='hidden');if(!r)return;
+    try{const a=JSON.parse(r.value);if(!Array.isArray(a)||!a.every(m=>m&&Array.isArray(m.points)&&m.points.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y))))return;
+      markers.splice(0,markers.length,...a);points=[];edit=-1;showLayout();e.detail.restored.add(r);
+    }catch{}
+  });
 })();

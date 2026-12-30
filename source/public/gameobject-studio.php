@@ -51,6 +51,7 @@ function goStudioSnapshot($id,$guid,$type){
     return $out;
 }
 function goStudioAssertLive($id,$rec){
+    if(!empty($rec['portal']))throw new Exception('Manage this object in Portal Studio.');
     $actual=goStudioSnapshot($id,(int)$rec['guid'],(int)$rec['type']);
     foreach($rec['snapshot'] as $key=>$r)if(!isset($actual[$key])||!goStudioMatches($r,$actual[$key]))throw new Exception('Live object differs from the Studio ownership snapshot; no rows changed.');
 }
@@ -122,31 +123,33 @@ function goStudioView(){
         if(!preg_match('/^GO STUDIO ([0-9]{6}) /',$line,$m))continue;$id=(int)$m[1];
         if(!isset($records[$id]))$records[$id]=json_decode(substr($line,strlen($m[0])),true,512,JSON_THROW_ON_ERROR);
     }
+    $records=array_filter($records,fn($r)=>empty($r['portal']));
     $edit=isset($_GET['object'])?num($_GET['object'],900000,999999):0;$r=$records[$edit]??null;
     $manifest=[];if(is_readable('/opt/creationstudio/map-engine/data/map-manifest.json'))try{$manifest=psManifest();}catch(Throwable $e){}
-    $id=900000;while(isset($records[$id])||existsId('gameobject_template','entry',$id)){if(++$id>999999)break;}
+    $id=900000;while(goStudioRecord($id)||existsId('gameobject_template','entry',$id)){if(++$id>999999)break;}
     $search=isset($_GET['appearance_search'])&&is_string($_GET['appearance_search'])?substr(trim($_GET['appearance_search']),0,80):'';
     $templates=$search!==''?q("SELECT entry,name,type,displayId FROM acore_world.gameobject_template WHERE (entry=? OR name LIKE ?) AND type IN (3,5,9,10) AND displayId>0 ORDER BY name,entry LIMIT 60",[(int)$search,'%'.$search.'%'])->fetchAll(PDO::FETCH_ASSOC):[];
     ?>
     <h1>Game Object Studio</h1>
     <p class="muted">Create and position original objects using existing WotLK client appearances. Preview writes are transactional and managed per realm.</p>
     <?php if(isset($_SESSION['go_notice'])):?><p class="guide" role="status"><?=h($_SESSION['go_notice'])?></p><?php unset($_SESSION['go_notice']);endif;?>
-    <section class="panel"><h2>Managed objects</h2><table><thead><tr><th>Entry / name</th><th>Type</th><th>Spawn</th><th>Quest</th><th>Actions</th></tr></thead><tbody>
-    <?php foreach($records as $key=>$obj):?><tr><td><?=h($key.' — '.$obj['name'])?></td><td><?=h(goStudioTypes()[$obj['type']])?></td><td><?=h($obj['guid'])?></td><td><?=h($obj['quest']?:'—')?></td><td><a href="?view=objects&amp;object=<?=h($key)?>">Relocate</a><?php if($obj['quest']):?> · <a href="?edit=<?=h($obj['quest'])?>">Edit quest</a><?php endif;?></td></tr><?php endforeach;?>
+    <section class="panel"><h2 class="cs-section-title" data-art="item">Managed objects</h2><table><thead><tr><th>Entry / name</th><th>Type</th><th>Spawn</th><th>Quest</th><th>Actions</th></tr></thead><tbody>
+    <?php foreach($records as $key=>$obj):?><tr><td><?=h($key.' — '.$obj['name'])?></td><td><?=h(goStudioTypes()[$obj['type']])?></td><td><?=h($obj['guid'])?></td><td><?=h($obj['quest']?:'—')?></td><td><a class="cs-action cs-action-primary" href="?view=objects&amp;object=<?=h($key)?>">Relocate</a><?php if($obj['quest']):?> · <a class="cs-action cs-action-primary" href="?edit=<?=h($obj['quest'])?>">Edit quest</a><?php endif;?></td></tr><?php endforeach;?>
     <?php if(!$records):?><tr><td colspan="5">No objects created yet.</td></tr><?php endif;?></tbody></table>
     <p class="muted">Keep ownership records when uninstalling. Deletion and published template edits are not enabled in this preview; restore the world backup for a clean test reset.</p></section>
     <?php if(!$manifest):?><section class="panel">Object placement needs the Maps or Complete installation profile and terrain data.</section><?php return;endif;?>
-    <?php if(!$r):?><section class="panel"><h2>Find an appearance</h2><form method="get"><input type="hidden" name="view" value="objects"><div class="lookup"><input name="appearance_search" value="<?=h($search)?>" placeholder="Name or existing object entry"><button>Search</button></div></form>
+    <?php if(!$r):?><section class="panel"><h2 class="cs-section-title" data-art="reference">Find an appearance</h2><form method="get"><input type="hidden" name="view" value="objects"><div class="lookup"><input name="appearance_search" value="<?=h($search)?>" placeholder="Name or existing object entry"><button>Search</button></div></form>
     <?php if($search!==''):?><table><thead><tr><th>Appearance source</th><th>Type</th><th></th></tr></thead><tbody><?php foreach($templates as $t):?><tr><td><?=h($t['entry'].' — '.$t['name'])?></td><td><?=h(goStudioTypes()[$t['type']])?></td><td><button type="button" data-go-appearance="<?=h($t['entry'])?>" data-go-type="<?=h($t['type'])?>">Use appearance</button></td></tr><?php endforeach;?></tbody></table><?php endif;?></section><?php endif;?>
-    <section class="panel" id="go-editor"><h2><?=$r?'Relocate '.$edit:'Create and publish object'?></h2>
+    <section class="panel" id="go-editor"><h2 class="cs-section-title" data-art="item"><?=$r?'Relocate '.$edit:'Create and publish object'?></h2>
     <form method="post" id="go-form"><?php token();?>
-    <?php if($r):?><input type="hidden" name="object_id" value="<?=h($edit)?>"><p><?=h($r['name'])?> · <a href="?view=objects">New object</a></p><?php else:?>
-    <div class="grid"><label>New entry<input name="object_id" type="number" min="900000" max="999999" value="<?=h($id)?>" required></label><label>Name<input name="object_name" maxlength="100" required></label><label>Object type<select name="object_type"><?php foreach(goStudioTypes() as $k=>$v):?><option value="<?=h($k)?>"><?=h($v)?></option><?php endforeach;?></select></label><label>Appearance source entry<input name="appearance" type="number" min="1" required></label><label>Scale<input name="size" type="number" min=".25" max="3" step=".05" value="1" required></label></div>
+    <?php if($r):?><input type="hidden" name="object_id" value="<?=h($edit)?>"><p><?=h($r['name'])?> · <a class="cs-action cs-action-primary" href="?view=objects">New object</a></p><?php else:?>
+    <div class="cs-illustrated-form"><div class="cs-form-fields"><div class="grid"><label>New entry<input name="object_id" type="number" min="900000" max="999999" value="<?=h($id)?>" required></label><label>Name<input name="object_name" maxlength="100" required></label><label>Object type<select name="object_type"><?php foreach(goStudioTypes() as $k=>$v):?><option value="<?=h($k)?>"><?=h($v)?></option><?php endforeach;?></select></label><label>Appearance source entry<input name="appearance" type="number" min="1" required></label><label>Scale<input name="size" type="number" min=".25" max="3" step=".05" value="1" required></label></div>
     <div class="guide" data-go-type="10"><label>Bound quest draft ID<input name="quest_id" type="number" min="900000" max="999999"></label><p>Native quest interaction; add the new entry as a negative object objective with count 1. The object exists in the shared world; credit requires the active quest.</p></div>
     <div class="guide" data-go-type="9"><label>Readable page<textarea name="page" maxlength="4000"></textarea></label></div>
     <div class="guide" data-go-type="3"><label>Loot item entry<input name="loot_item" type="number" min="1"></label><label>Quantity<input name="loot_count" type="number" min="1" max="20" value="1"></label><p>Shared consumable chest, 5 minute respawn; not personal or one-time quest loot.</p></div>
+    </div><div class="cs-form-art" data-art="item" aria-hidden="true"></div></div>
     <?php endif;?>
-    <h3>Outdoor placement</h3><p>Click a zone map or enter coordinates from .gps. Terrain supplies height; choose open dry ground (building/water collision is not checked).</p>
+    <h3 class="cs-section-title" data-art="map">Outdoor placement</h3><p>Click a zone map or enter coordinates from .gps. Terrain supplies height; choose open dry ground (building/water collision is not checked).</p>
     <label>Zone<select id="go-zone" name="zone"><?php foreach($manifest as $z=>$m):if(!in_array((int)$m['map_id'],[0,1,530,571],true))continue;?><option value="<?=h($z)?>" <?=((int)($r['snapshot']['spawn']['zoneId']??0)===(int)$z)?'selected':''?>><?=h($m['name']??$z)?></option><?php endforeach;?></select></label>
     <img id="go-map" alt="Click to choose object location" style="width:100%;max-width:880px;cursor:crosshair;border:1px solid #526078">
     <div class="grid"><?php foreach(['x'=>'position_x','y'=>'position_y','orientation'=>'orientation'] as $k=>$field):?><label><?=h($k==='orientation'?'Facing (radians)':strtoupper($k))?><input name="<?=h($k)?>" type="number" step="any" value="<?=h($r['snapshot']['spawn'][$field]??($k==='orientation'?0:''))?>" required></label><?php endforeach;?></div><p id="go-map-status" role="status"></p>

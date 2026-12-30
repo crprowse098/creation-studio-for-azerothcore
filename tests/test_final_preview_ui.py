@@ -1,4 +1,4 @@
-"""Regression checks for the 3.6.0 final preview workspace."""
+"""Regression checks for the 3.6.1 final preview workspace."""
 from pathlib import Path
 import shutil, subprocess, unittest
 P=Path(__file__).resolve().parents[1]/'source/public'

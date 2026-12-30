@@ -42,15 +42,15 @@ function studio250Dashboard(array $all): void {
     $cards[]=['Reference Browser','?view=browser','?view=browser&tab=item','Browse items',$stats];
     }
     ?>
-    <div class="cs-brand-banner cs-brand-spaced"><img src="azerothcore-banner.webp?brand=gold-compact-v3.6.0" alt="Creation Studio for AzerothCore — Community Edition" width="2170" height="364"></div>
-    <div class="top"><div><h1>Creation Studio Dashboard</h1><p class="muted">Your AzerothCore content management workspace.</p></div><a href="<?=h($refreshUrl)?>">Refresh</a></div>
+    <div class="cs-brand-banner cs-brand-spaced"><img src="azerothcore-banner.webp?brand=gold-compact-v3.7.0" alt="Creation Studio for AzerothCore — Community Edition" width="2170" height="364"></div>
+    <div class="top"><div><h1>Creation Studio Dashboard</h1><p class="muted">Your AzerothCore content management workspace.</p></div><a class="cs-action cs-action-secondary" href="<?=h($refreshUrl)?>">Refresh</a></div>
     <section class="panel cs-dashboard-panel">
       <nav class="cs-dashboard-tabs" aria-label="Dashboard sections">
         <?php foreach($tabs as $key=>$label):?><a href="<?=h($tabUrl($key))?>" <?=$active===$key?'aria-current="page"':''?>><?=h($label)?></a><?php endforeach;?>
       </nav>
     <?php if($active==='system'): ?>
     <div class="cs-dashboard-content" id="cs252-monitor">
-      <div class="top" style="margin-bottom:12px"><h2>System Overview</h2><small class="muted">Refresh every 30 seconds</small></div><?php require_once __DIR__.'/managed-realm.php'; ?><p style="margin:0 0 14px;color:#e6b96e;overflow-wrap:anywhere"><strong>Managed Realm: <?=h(csManagedRealmLabel())?></strong></p>
+      <div class="top" style="margin-bottom:12px"><h2 class="cs-section-title" data-art="tools">System Overview</h2><small class="muted">Refresh every 30 seconds</small></div><?php require_once __DIR__.'/managed-realm.php'; ?><p style="margin:0 0 14px;color:#e6b96e;overflow-wrap:anywhere"><strong>Managed Realm: <?=h(csManagedRealmLabel())?></strong></p>
       <div class="monitor-grid">
       <?php foreach(['world'=>'Worldserver','auth'=>'Authserver','mysql'=>'MySQL','viewer'=>'3D Viewer'] as $key=>$name): ?>
       <div class="monitor-card" data-service="<?=$key?>"><h3><?=h($name)?></h3><strong data-field="status" data-state="unknown">Checking…</strong><dl><?php foreach(['port'=>'TCP port','uptime'=>'Process uptime','cpu'=>'CPU average','ram'=>'Memory (RSS)'] as $field=>$label): ?><dt><?=h($label)?></dt><dd data-field="<?=$field?>">—</dd><?php endforeach; ?></dl></div>
@@ -61,14 +61,14 @@ function studio250Dashboard(array $all): void {
     <?php elseif($active==='overview'): ?>
     <div class="cs-dashboard-content"><div class="cs250-grid">
     <?php foreach($cards as [$name,$url,$action,$label,$stats]): ?>
-    <section class="panel cs250-card"><h2><a href="<?=h($url)?>"><?=h($name)?> →</a></h2>
+    <section class="panel cs250-card"><h2 class="cs-section-title" data-art="<?=h(['Quest Studio'=>'quest','Creature Studio'=>'creature','World Boss Manager'=>'boss','Reference Browser'=>'reference'][$name]??'tools')?>"><a href="<?=h($url)?>"><?=h($name)?> →</a></h2>
     <?php if($stats===null): ?><p class="muted">Summary unavailable. Check server logs.</p><?php else: ?><div class="cs250-metrics"><?php foreach($stats as $key=>$value):?><div><strong><?=number_format($value)?></strong><small><?=h($key)?></small></div><?php endforeach;?></div><?php endif;?>
-    <div class="cs250-links"><a href="<?=h($url)?>">Open workspace</a><a class="primary" href="<?=h($action)?>"><?=h($label)?></a></div></section>
+    <div class="cs250-links"><a class="cs-action cs-action-secondary" href="<?=h($url)?>">Open workspace</a><a class="primary<?=str_starts_with($label,'Create')?' cs-create-button':''?>" href="<?=h($action)?>"><?=h($label)?></a></div></section>
     <?php endforeach;?>
     </div><p class="muted cs-dashboard-note">Creature counts may overlap. Boss schedule counts are calculated from saved schedules, not live in-game activity.</p></div>
 
     <?php else: ?>
-    <div class="cs-dashboard-content" id="recent-activity"><h2>Recent activity</h2>
+    <div class="cs-dashboard-content" id="recent-activity"><h2 class="cs-section-title" data-art="reference">Recent activity</h2>
     <?php try {
         $rawSize=$_GET['activity_size']??'10';
         $size=is_string($rawSize)&&in_array($rawSize,['5','10','15','20'],true)?(int)$rawSize:10;

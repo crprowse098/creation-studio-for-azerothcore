@@ -114,7 +114,7 @@ class Handler(SimpleHTTPRequestHandler):
             except (OSError,ValueError,KeyError,TypeError): pass
             return self.reply(result)
         if self.path=='/api/recovery': return self.reply(inspect() if job['status']!='running' else {'status':'running'})
-        if self.path not in ('/','/index.html','/header.webp','/features.webp','/about.html','/LICENSE.txt','/NOTICE.txt','/THIRD-PARTY-NOTICES.txt'): return self.reply({'error':'Not found'},404)
+        if self.path not in ('/','/index.html','/header.webp','/features.webp','/field-help.js','/form-support.css','/about.html','/LICENSE.txt','/NOTICE.txt','/THIRD-PARTY-NOTICES.txt'): return self.reply({'error':'Not found'},404)
         return super().do_GET()
     def do_HEAD(self): self.reply({'error':'Not supported'},405)
     def do_POST(self):
@@ -130,7 +130,7 @@ class Handler(SimpleHTTPRequestHandler):
             if deps_job['status']=='running': return self.reply({'error':'Dependency correction is running; wait for it to finish'},409)
             if self.path=='/api/dependencies':
                 if job['status'] in ('running','complete'): return self.reply({'error':'Installation active or completed'},409)
-                if cfg.get('profile') not in ('standard','maps','complete'): return self.reply({'error':'Invalid profile'},400)
+                if cfg.get('profile') != 'complete': return self.reply({'error':'New installations use the Complete profile.'},400)
                 try:
                     if inspect()['status']!='none' or detach.state() or lifecycle.status()['pending']: raise ValueError('Resolve pending installation or lifecycle recovery first')
                     inv=installation_identity.inventory()
@@ -153,7 +153,7 @@ class Handler(SimpleHTTPRequestHandler):
                     with installation_lock(): result=lifecycle.run(cfg) if cfg.get("operation") in lifecycle.OPS else detach.detach(cfg) if cfg.get("operation") in ("UNINSTALL","REINSTALL") else maintenance.maintain(cfg) if not detach.state() and not lifecycle.status()["pending"] else (_ for _ in ()).throw(ValueError("Reinstall detached application first"))
                     return self.reply(result)
                 except Exception as e:
-                    return self.reply({'error':str(e) if isinstance(e,ValueError) else 'Maintenance failed: '+type(e).__name__+'; inspect pending journal'},400)
+                    return self.reply({'error':str(e) if isinstance(e,ValueError) else ('Maintenance command failed: '+Path(str(e.cmd[0])).name+' (exit '+str(e.returncode)+'). Check installer output and recovery state.' if isinstance(e,subprocess.CalledProcessError) and isinstance(e.cmd,(list,tuple)) else 'Maintenance failed: '+type(e).__name__+'; inspect recovery state')},400)
             if self.path=='/api/adopt':
                 if job['status']!='idle': return self.reply({'error':'Job active'},409)
                 try:
@@ -177,6 +177,7 @@ class Handler(SimpleHTTPRequestHandler):
             if recovering and info['status']!='ready': return self.reply({'error':info.get('message','No pending recovery')},409)
             if not recovering and (job['status'] not in ('idle','failed') or info['status']!='none'): return self.reply({'error':'Existing installation or recovery state; restart or resume'},409)
             if not recovering:
+                if cfg.get('profile') != 'complete': return self.reply({'error':'New installations use the Complete profile.'},400)
                 try:
                     with installation_lock(): result=standalone.preflight(cfg)
                 except ValueError as e:
@@ -191,6 +192,8 @@ class Handler(SimpleHTTPRequestHandler):
             threading.Thread(target=worker,args=(cfg,recovering),daemon=False).start()
         return self.reply({'status':'running'})
 if __name__=='__main__':
+    if os.geteuid()!=0:
+        sys.exit('Creation Studio installer requires root privileges. Run sudo ./install.sh or sign in as root and run ./install.sh.')
     os.umask(0o022)
     with ThreadingHTTPServer(('127.0.0.1',8080),Handler) as server:
         server.timeout=1

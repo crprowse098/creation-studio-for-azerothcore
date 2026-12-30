@@ -7,7 +7,7 @@ class QuestMapMarkers(unittest.TestCase):
         m=dict(world='maelstrom_acore_world',database='maelstrom_acore_creationstudio',version='3.5.0',ai_revision=2)
         old=publishing.expected(m)
         new=publishing.expected(dict(m,version=release.VERSION))
-        self.assertEqual(new-old,{f'GRANT INSERT, UPDATE, DELETE ON `maelstrom_acore_world`.`{t}`'+publishing.SUFFIX for t in publishing.POI_TABLES})
+        self.assertEqual(new-old,{f'GRANT INSERT, UPDATE, DELETE ON `maelstrom_acore_world`.`{t}`'+publishing.SUFFIX for t in publishing.POI_TABLES+publishing.NPC_SERVICE_TABLES})
         self.assertEqual(old-new,set())
         grants=set(old)
         def sql(q):

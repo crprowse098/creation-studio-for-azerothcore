@@ -170,11 +170,17 @@ def run(cfg):
     verify_db(j); d.verify(meta,binding); account(j); m.health(meta['profile'])
     reset_confirmation=cfg.get('reset_confirmation')
     if reset_confirmation is not None:
-        if op!='PURGE' or meta['version']!=VERSION or reset_confirmation!='WORLD RESET '+meta['world']:
+        if op!='PURGE' or meta['version'] not in ('3.6.0','3.6.1',VERSION) or reset_confirmation!='WORLD RESET '+meta['world']:
             raise ValueError('Incorrect world reset confirmation or unsupported version')
         reset_recovery.verify(meta)
         j['world_reset']=True
     else:
+        if op=='PURGE' and meta['version'] in publishing.NPC_SERVICE_VERSIONS:
+            world=rd.ident(meta['world']); studio=rd.ident(db)
+            for table,col in (('npc_vendor','entry'),('creature_default_trainer','CreatureId'),('creature_template','entry')):
+                extra=" AND (s.npcflag & 135312)<>0" if table=='creature_template' else ""
+                query=f"SELECT COUNT(*) FROM {world}.{rd.ident(table)} s WHERE EXISTS (SELECT 1 FROM {studio}.audit a WHERE a.message LIKE CONCAT('Created custom creature ',s.{rd.ident(col)},' from appearance %')){extra}"
+                if rd.sql(query)!='0': raise ValueError('Remove published NPC services before purging Studio, or use verified clean-world reset recovery. Preserve ownership records.')
         if op=='PURGE' and meta['version'] in publishing.POI_VERSIONS:
             if rd.sql("SELECT COUNT(*) FROM "+rd.ident(db)+".drafts WHERE status='published' AND JSON_LENGTH(JSON_EXTRACT(payload,'$._collections'))>0")!='0': raise ValueError('Remove published collection fields through Quest Studio before purging; preserve their ownership records. If you already recreated the entire world database, cancel and use Delete Studio database after world reset.')
             world=rd.ident(meta['world']); studio=rd.ident(db)
@@ -186,6 +192,35 @@ def run(cfg):
             for table,col in (('gameobject_template','entry'),('gameobject','id'),('page_text','ID'),('gameobject_loot_template','Entry')):
                 query=f"SELECT COUNT(*) FROM {world}.{rd.ident(table)} g WHERE g.{rd.ident(col)} BETWEEN 900000 AND 999999 AND EXISTS (SELECT 1 FROM {studio}.audit a WHERE a.message LIKE CONCAT('GO STUDIO ',g.{rd.ident(col)},' %'))"
                 if rd.sql(query)!='0': raise ValueError('Published Game Object Studio content remains; preserve its ownership records or restore the clean world backup before purging.')
+        if op=='PURGE' and meta['version']=='3.7.0':
+            world=rd.ident(meta['world']); studio=rd.ident(db)
+            for table, col, where in (('smart_scripts','entryorguid','g.source_type=1'),('conditions','SourceEntry','g.SourceTypeOrReferenceId=22 AND g.SourceId=1')):
+                query=f"SELECT COUNT(*) FROM {world}.{rd.ident(table)} g WHERE {where} AND EXISTS (SELECT 1 FROM {studio}.audit a WHERE a.message LIKE CONCAT('GO STUDIO ',g.{rd.ident(col)},' %'))"
+                if rd.sql(query)!='0': raise ValueError('Published Portal Studio scripts or access conditions remain. Remove portals before purging Studio.')
+            # Reserved walk-through entries belong to the portal, not Creature Studio.
+            for table,col,where in (
+                ('creature_template','entry','1=1'),('creature','id','1=1'),
+                ('creature_template_model','CreatureID','1=1'),('creature_template_addon','entry','1=1'),
+                ('creature_loot_template','Entry','1=1'),('creature_text','CreatureID','1=1'),
+                ('npc_vendor','entry','1=1'),('creature_default_trainer','CreatureId','1=1'),
+                ('creature_queststarter','id','1=1'),('creature_questender','id','1=1'),
+                ('smart_scripts','entryorguid','g.source_type=0'),
+                ('conditions','SourceEntry','((g.SourceTypeOrReferenceId=22 AND g.SourceId=0) OR (g.SourceTypeOrReferenceId=30 AND g.SourceGroup=0))')):
+                query=f"SELECT COUNT(*) FROM {world}.{rd.ident(table)} g WHERE {where} AND g.{rd.ident(col)} {reset_recovery.TRIGGER_RANGE}"
+                if rd.sql(query)!='0': raise ValueError('Published or ambiguous walk-through portal trigger rows remain. Remove portals before purging Studio.')
+            _, _, trigger_guids=reset_recovery.audit_references(studio,rd.sql)
+            for table,col,where,ids in (
+                ('creature_addon','guid','1=1',trigger_guids),
+                ('game_event_creature','guid','1=1',trigger_guids),
+                ('creature_multispawn','spawnId','1=1',trigger_guids),
+                ('smart_scripts','entryorguid','g.source_type=0',{-n for n in trigger_guids}),
+                ('conditions','SourceEntry','g.SourceTypeOrReferenceId=22 AND g.SourceId=0',{-n for n in trigger_guids})):
+                ordered=sorted(ids)
+                for offset in range(0,len(ordered),500):
+                    values=",".join(map(str,ordered[offset:offset+500]))
+                    query=f"SELECT COUNT(*) FROM {world}.{rd.ident(table)} g WHERE {where} AND g.{rd.ident(col)} IN ({values})"
+                    if rd.sql(query)!='0': raise ValueError('Portal trigger GUID associations remain. Preserve ownership records before purging.')
+
         if op=='PURGE' and meta['version'] in publishing.AI_VERSIONS and rd.sql("SELECT COUNT(*) FROM "+rd.ident(db)+".world_bosses WHERE guid IS NOT NULL AND guid<>0 AND JSON_LENGTH(JSON_EXTRACT(payload,'$.abilities'))>0")!='0': raise ValueError('Remove published boss abilities before purging Studio; preserve their ownership records. After a complete world reset, use the separate reset recovery option.')
         if op=='PURGE' and meta.get('ai_revision')==2:
             for table, col, where in (('smart_scripts','entryorguid','s.source_type=0 AND '),('creature_text','CreatureID','')):

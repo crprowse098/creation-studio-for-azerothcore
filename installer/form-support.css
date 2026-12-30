@@ -1,0 +1,17 @@
+/* Original Creation Studio contributions: Copyright (C) 2026 Christopher R. Prowse. GPL-3.0-only. */
+.cs-field-help{position:relative;display:inline-flex;vertical-align:middle;align-items:center;margin:0 5px;flex:0 0 auto}
+button.cs-help-icon{padding:0 3px!important;min-width:24px!important;min-height:24px!important;display:inline-flex!important;align-items:center;justify-content:center;background:transparent!important;border:0!important;color:#e7bd76!important;font:700 19px/1 sans-serif!important;box-shadow:none!important;cursor:help}
+button.cs-help-icon:focus-visible{outline:2px solid #e6b96e!important;outline-offset:2px}
+.cs-help-tip{display:none;position:absolute;bottom:100%;left:0;z-index:100;width:min(290px,75vw);white-space:normal;line-height:1.45;text-align:left;font:normal 13px/1.5 system-ui,sans-serif;color:#f1f4fa;background:#263448;border:1px solid #64758c;border-radius:8px;padding:12px;box-shadow:0 8px 24px #0008;overflow-wrap:anywhere;pointer-events:none}
+.cs-field-help:hover .cs-help-tip,.cs-help-icon:focus-visible+.cs-help-tip,.cs-help-icon[aria-expanded=true]+.cs-help-tip{display:block}
+.cs-id-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+.cs-id-tools button{min-height:36px!important;padding:6px 12px!important;background:#28394b!important;border:1px solid #61728a!important;color:#e9edf5!important}
+.cs-id-note{font-size:12px;color:#cbb58e}
+.cs-form-feedback{margin:0 0 18px;padding:16px 18px;border:1px solid #b66262;background:#35272e;color:#f5cdcc;border-radius:9px;line-height:1.5;overflow-wrap:anywhere}
+.cs-form-feedback h3{color:#f5a6a1;margin:0 0 8px;font-size:17px}.cs-form-feedback p{margin:6px 0}.cs-form-feedback ul{margin:8px 0;padding-left:24px}.cs-form-feedback button{background:transparent!important;color:#ffd5d0!important;text-decoration:underline;padding:3px 4px!important;border:0!important;text-align:left}
+.cs-field-error{display:block;color:#ffb8b5;font-size:13px;font-weight:500;line-height:1.4;margin:5px 0}
+main [aria-invalid=true], [data-cs-field-invalid=true]{outline:2px solid #e77f7a!important;outline-offset:1px;border-color:#e77f7a!important}
+.cs-tab-error{color:#f8aaa5!important;box-shadow:inset 0 -3px #df7975!important}.cs-tab-error::after{content:" !";font-weight:800;color:#ffada7}
+.cs-recovery-notice{padding:12px 16px;border:1px solid #a7884a;border-radius:8px;background:#38301f;color:#fae6b5;margin:0 0 14px}
+.cs-recovery-notice button{margin:6px 8px 0 0}.cs-recovery-status{font-size:12px;color:#b7d8c6}
+form[aria-busy=true]{opacity:.85}

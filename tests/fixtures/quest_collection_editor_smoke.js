@@ -3,7 +3,8 @@ const ids=new Map();
 class E{
  constructor(){this.children=[];this.attrs={};this.events={};this.checked=true;this.value='';this.textContent='';this.classList={add(){},remove(){},toggle(){},contains(){return false;}};}
  add(v){this.children.push(v);if(this.value==='')this.value=v.value;}
- append(...v){this.children.push(...v);}
+ append(...v){this.children.push(...v);if(!this.value&&this.options.length)this.value=this.options[0].value;}
+ get options(){return this.children.flatMap(c=>c instanceof E?c.options:[c]);}
  replaceChildren(...v){this.children=v;this.value=v[0]?.value||'';}
  setAttribute(k,v){this.attrs[k]=String(v);}
  getScreenCTM(){return {a:1,b:0,inverse(){return {};}};}
@@ -15,6 +16,7 @@ const data={zones:{12:{texture:'Test',map_id:0,record_id:30,x1:-8000,x2:-10000,y
 el('data').textContent=JSON.stringify(data);
 const context={document:{getElementById:get,createElement:()=>new E(),createElementNS:()=>new E(),addEventListener(){},body:new E()},Option:class{constructor(text,value){this.text=text;this.value=String(value);}},DOMPoint:class{constructor(x,y){this.x=x;this.y=y;}matrixTransform(){return this;}},window:{},fetch:async url=>({ok:true,json:async()=>url.includes('cc_appearance')?[{entry:176793,name:'Wood',displayId:1248,sourceLock:43},{entry:181916,name:'Other wood',displayId:1248,sourceLock:57}]:({spawns:[],limited:false})}),requestAnimationFrame:f=>f(),console,confirm:()=>true};
 async function main(){
+context.window=context;vm.runInNewContext(fs.readFileSync('source/public/zone-selector.js','utf8'),context);
 vm.runInNewContext(fs.readFileSync('source/public/quest-collection.js','utf8'),context);
 el('name').value='Fallen timber';el('query').value='wood';await el('search').onclick();
 assert.equal(el('appearance').children.length,3);assert.equal(el('appearance').value,'176793');

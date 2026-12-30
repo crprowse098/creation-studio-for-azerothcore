@@ -5,10 +5,12 @@ from unittest.mock import patch
 import maintenance as m
 class Maintenance(unittest.TestCase):
  def test_render(self):
+  if not __import__('shutil').which('php'): self.skipTest('PHP CLI unavailable')
   with tempfile.TemporaryDirectory() as d, patch.object(m.os,'chown'):
    p=Path(d); m.render_public(p,{'world':'sargon_acore_world','database':'sargon_acore_creationstudio'},'complete')
    text=(p/'index.php').read_text(); self.assertIn('dbname=sargon_acore_creationstudio;',text); self.assertNotIn('Publishing disabled in this installation candidate.',text); self.assertIn('sargon_acore_world',text)
  def test_standard(self):
+  if not __import__('shutil').which('php'): self.skipTest('PHP CLI unavailable')
   with tempfile.TemporaryDirectory() as d, patch.object(m.os,'chown'):
    p=Path(d); m.render_public(p,{'world':'acore_world','database':'acore_creationstudio'},'standard'); self.assertIn('Viewer not installed',(p/'viewer-data.php').read_text()); self.assertIn('Map tools not installed',(p/'index.php').read_text())
  def test_stage_permissions(self):

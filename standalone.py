@@ -38,6 +38,17 @@ def secure_service_files(viewer):
     for path,mode in paths: secure_owned_file(path,mode)
 
 def run(args,**kw):
+    # Capture PHP preflight failures so maintenance can identify the failing fixture.
+    # Never include arbitrary command arguments (which can contain credentials).
+    if args and str(args[0]) == 'php' and '-r' not in args:
+        options=dict(kw)
+        options.pop('stdout',None); options.pop('stderr',None)
+        options.pop('capture_output',None); options.pop('text',None)
+        result=subprocess.run(args,check=False,capture_output=True,text=True,**options)
+        if result.returncode:
+            detail=(result.stderr or result.stdout or '').strip()[-1500:]
+            raise ValueError(f"PHP preflight {Path(str(args[-1])).name} failed (exit {result.returncode}): {detail}")
+        return result
     return subprocess.run(args,check=True,**kw)
 def wait_http(log):
     deadline=time.monotonic()+60
@@ -218,6 +229,11 @@ def install(cfg,log):
     run(['php',str(BASE.parent/'tests/fixtures/item_creator_layout.php')])
     run(['php',str(BASE.parent/'tests/fixtures/actor_placement_smoke.php')])
     run(['php',str(BASE.parent/'tests/fixtures/shared_template_smoke.php')])
+    run(['php',str(BASE.parent/'tests/fixtures/npc_services_smoke.php')])
+    run(['php',str(BASE.parent/'tests/fixtures/gps_public_placement_smoke.php')])
+    run(['php',str(BASE.parent/'tests/fixtures/portal_precision_smoke.php')])
+    run(['php',str(BASE.parent/'tests/fixtures/form_support_smoke.php')])
+    run(['php',str(BASE.parent/'tests/fixtures/deployment_drafts_smoke.php')])
     log('Mounted scene compiler and interface preflight passed.')
     if maps:
         runtime=required_node()
@@ -244,7 +260,7 @@ def install(cfg,log):
         s=p.read_text().replace('acore_world',world).replace('mysql:host=localhost;dbname=acore_questcreator;',f'mysql:host=127.0.0.1;port=3306;dbname={database};').replace("'secure'=>true","'secure'=>false").replace("'secure' => true","'secure' => false")
         if p.name=='index.php':
             old="csrf();$a=$_POST['action']??'';"; assert s.count(old)==1
-            if not maps: s=s.replace("if(isset($_GET['placement_api']))psApi();","if(isset($_GET['placement_api'])){http_response_code(503);exit('Map tools not installed');}").replace('wbView();',"echo '<p>Map tools not installed.</p>';" ).replace('psView();',"echo '<p>Map tools not installed.</p>';" ).replace("if(isset($_GET['spawn_explorer_api']))sxApi();","if(isset($_GET['spawn_explorer_api'])){http_response_code(503);exit('Map tools not installed');}").replace('sxView($sxEmbedded);',"echo '<h1>Creature Spawn Explorer</h1><p>Map tools not installed. Use Maps or Complete profile.</p>';")
+            if not maps: s=s.replace("if(isset($_GET['placement_api']))psApi();","if(isset($_GET['placement_api'])){http_response_code(503);exit('Map tools not installed');}").replace('wbView();',"echo '<p>Map tools not installed.</p>';" ).replace("if(isset($_GET['spawn_explorer_api']))sxApi();","if(isset($_GET['spawn_explorer_api'])){http_response_code(503);exit('Map tools not installed');}").replace('sxView($sxEmbedded);',"echo '<h1>Creature Spawn Explorer</h1><p>Map tools not installed. Use Maps or Complete profile.</p>';")
         p.write_text(s)
         run(['php','-l',str(p)],stdout=subprocess.DEVNULL)
     for name in ('import-locations.py','import-factions.py'):

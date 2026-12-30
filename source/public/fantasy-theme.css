@@ -1,0 +1,174 @@
+/* Creation Studio 3.7.0: original medieval artwork, optional decoration only. */
+.cs-brand-banner.cs-brand-compact {width:min(100%,900px);margin:0 auto 22px}
+.cs-dashboard-heading {display:flex;justify-content:space-between;align-items:flex-start;gap:16px;min-width:0;min-height:58px;margin-bottom:20px}
+.cs-dashboard-heading>div:first-child {min-width:0}
+main .cs250-links {flex-wrap:wrap;gap:10px}
+.cs-dashboard-heading h1 {margin-top:0}
+.cs-dashboard-heading p {margin:4px 0 0}
+.cs-dashboard-actions {display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin-left:auto}
+main .cs-create-button {
+  display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;
+  min-height:44px;width:196px;max-width:100%;padding:10px 14px;border-radius:7px;
+  border:1px solid #f1cc87;background:#e6b96e;color:#201709;
+  font-size:14px;font-weight:700;line-height:1.35;text-align:center;text-decoration:none;
+}
+main .cs-create-button:hover {background:#f2cc88}
+main .cs-create-button:focus-visible {outline:2px solid #fff3cc;outline-offset:3px}
+[data-art=quest] {--cs-art-x:0%;--cs-art-y:0%}
+[data-art=creature] {--cs-art-x:33.333333%;--cs-art-y:0%}
+[data-art=item] {--cs-art-x:66.666667%;--cs-art-y:0%}
+[data-art=boss] {--cs-art-x:100%;--cs-art-y:0%}
+[data-art=portal] {--cs-art-x:0%;--cs-art-y:50%}
+[data-art=map] {--cs-art-x:33.333333%;--cs-art-y:50%}
+[data-art=patrol] {--cs-art-x:66.666667%;--cs-art-y:50%}
+[data-art=scene] {--cs-art-x:100%;--cs-art-y:50%}
+[data-art=reference] {--cs-art-x:0%;--cs-art-y:100%}
+[data-art=deployment] {--cs-art-x:33.333333%;--cs-art-y:100%}
+[data-art=tools] {--cs-art-x:66.666667%;--cs-art-y:100%}
+[data-art=landscape] {--cs-art-x:100%;--cs-art-y:100%}
+main[data-art]:not([data-studio-view=home]) h1::before,
+main .cs-section-title::before,
+main .cs-field-icon::before,
+main .cs-art-illustration {
+  background-image:url("fantasy-art.webp");background-size:400% 300%;background-repeat:no-repeat;
+  background-position:var(--cs-art-x,0%) var(--cs-art-y,0%);border:1px solid #9a7843;border-radius:7px;
+}
+main[data-art]:not([data-studio-view=home]) h1::before,
+main .cs-section-title::before {
+  content:"";display:inline-block;vertical-align:middle;width:58px;height:52px;
+  margin-right:12px;box-sizing:border-box;
+}
+main .cs-section-title::before {width:50px;height:44px;margin-right:10px}
+main .cs-subject-lead {display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 16px;min-width:0}
+main .cs-subject-lead>div {min-width:0}
+main .cs-subject-lead h2 {margin:0 0 5px}
+main .cs-subject-lead p {margin:0}
+main .cs-art-illustration {display:block;flex:none;width:160px;height:142px;box-sizing:border-box}
+/* Wide editor forms keep inputs and their illustration in separate columns.
+   The art is decorative, never a game model or a map. */
+main .cs-illustrated-form {
+  display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);
+  gap:clamp(16px,2vw,28px);align-items:start;min-width:0;margin-bottom:20px;
+}
+main .cp-appearance.cs-illustrated-form {grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+main .cs-form-fields {min-width:0}
+main .cs-form-art {
+  background-image:url("fantasy-scenes.webp");background-size:300% 200%;
+  background-position:var(--cs-scene-x,0%) var(--cs-scene-y,0%);
+  background-repeat:no-repeat;
+  display:block;width:100%;aspect-ratio:1;max-width:680px;
+  justify-self:end;box-sizing:border-box;border:2px solid #e6b96e;border-radius:12px;
+  box-shadow:0 5px 20px #080c1170;
+}
+.cs-form-art[data-art=landscape] {--cs-scene-x:0%;--cs-scene-y:0%}
+.cs-form-art[data-art=creature] {--cs-scene-x:50%;--cs-scene-y:0%}
+.cs-form-art[data-art=item] {--cs-scene-x:100%;--cs-scene-y:0%}
+.cs-form-art[data-art=boss] {--cs-scene-x:0%;--cs-scene-y:100%}
+.cs-form-art[data-art=portal] {--cs-scene-x:50%;--cs-scene-y:100%}
+.cs-form-art[data-art=scene] {--cs-scene-x:100%;--cs-scene-y:100%}
+main .cs-form-fields > .cs-subject-lead {
+  padding:14px;border:1px solid #536277;border-radius:10px;
+  background:#16212e;box-sizing:border-box;
+}
+main .cs-quest-schedule {border:1px solid #9c7b46;border-radius:10px;padding:16px;margin-bottom:16px}
+main .cs-quest-schedule h3 {color:#e6b96e;margin-top:0}
+main .cs-quest-schedule .cs-field-heading {color:#e6b96e;font-weight:700}
+main .cs-quest-schedule .cs-field-heading select {font-weight:400;color:#e9eef5}
+main .cs-field-icon {position:relative;padding-left:60px;min-width:0;box-sizing:border-box}
+main .cs-field-icon::before {
+  content:"";position:absolute;left:0;top:1px;width:48px;height:42px;box-sizing:border-box;
+}
+main .cs-quest-basics-fields .cs-field-icon {grid-column:1/-1}
+main .cs-form-fields .cp-appearance-preview {min-height:0;text-align:left;display:block}
+@container studio-workspace (max-width:900px) {
+  main .cs-illustrated-form, main .cp-appearance.cs-illustrated-form {grid-template-columns:minmax(0,1fr)}
+  main .cs-form-art {max-width:480px;justify-self:start}
+}
+@container studio-workspace (max-width:620px) {
+  .cs-dashboard-heading {flex-wrap:wrap}
+  .cs-dashboard-actions {width:100%;justify-content:flex-end}
+  main .cs-create-button {width:auto;min-width:150px}
+  main[data-art]:not([data-studio-view=home]) h1::before {width:44px;height:39px;margin-right:10px}
+  main .cs-section-title::before {width:39px;height:35px;margin-right:9px}
+  main .cs-art-illustration {display:none}
+  main .cs-form-art {display:none}
+  main .cs-field-icon {padding-left:46px}
+  main .cs-field-icon::before {width:37px;height:33px}
+}
+@container studio-workspace (max-width:340px) {
+  main .cs-create-button {width:100%}
+  main[data-art]:not([data-studio-view=home]) h1::before {width:32px;height:28px;margin-right:7px}
+}
+@media print {
+  main[data-art] h1::before,main .cs-section-title::before,main .cs-art-illustration,main .cs-field-icon::before,main .cs-form-art {display:none}
+  main .cs-illustrated-form,main .cp-appearance.cs-illustrated-form {display:block}
+  main .cs-field-icon {padding-left:0}
+}
+
+/* Shared action hierarchy. Only opt-in links and explicit POST action values
+   get the button treatment: navigation, reference links and pagination stay links. */
+main :is(a,summary).cs-action {
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  box-sizing:border-box;min-height:40px;height:auto;max-width:100%;padding:9px 14px;
+  border:1px solid #53657b;border-radius:7px;background:#172333;color:#dce6f0;
+  font:600 14px/1.35 system-ui,sans-serif;white-space:normal;text-align:center;
+  text-decoration:none;cursor:pointer;vertical-align:middle;
+}
+main :is(a,summary).cs-action-primary,
+main button[name=action][value]:is([value="publish"],[value="publish_revision"],[value$="_publish"],[value$="_save"],[value="save"],[value="pk_import"],[value="pk_deploy"],[value="cp_import"]) {
+  background:#e6b96e;color:#201709;border-color:#f1cc87;font-weight:700;
+}
+main :is(a,summary).cs-action-danger,
+main button[name=action][value]:is([value="delete"],[value$="_delete"],[value$="_unpublish"],[value$="_unspawn"],[value="unpublish_quest"],[value="discard_revision"],[value$="_discard"],[value$="_discard_revision"],[value="pk_discard_staged"],[value="scene_clear"]) {
+  background:#39252d;border-color:#bd6870;color:#ffd0d0;font-weight:600;
+}
+main button[name=action][value]:is([value$="_export"],[value="cm_duplicate"],[value$="_cancel"],[value="cp_check"],[value="pk_recheck"],[value$="_disable"],[value$="_enable"]) {
+  background:#172333;color:#dce6f0;border:1px solid #53657b;border-radius:7px;font-weight:600;
+}
+main :is(a,summary).cs-action:hover {background:#26384b;color:#fff;filter:none}
+main :is(a,summary).cs-action-primary:hover {background:#f2cc88;color:#201709}
+main :is(a,summary).cs-action-danger:hover {background:#553039;color:#fff}
+main .cs-action[hidden] {display:none!important}
+main .cs-action:focus-visible,main button[name=action]:focus-visible {outline:2px solid #fff3cc;outline-offset:3px}
+main button[name=action]:disabled {opacity:.45;cursor:not-allowed;filter:none}
+main summary.cs-action {list-style:none}
+main summary.cs-action::-webkit-details-marker {display:none}
+main summary.cs-action::after {content:"▾";font-size:12px}
+main details[open]>summary.cs-action::after {content:"▴"}
+main .cs-status {
+  display:inline-flex;align-items:center;max-width:100%;border-radius:999px;
+  border:1px solid #526477;padding:3px 9px;line-height:1.35;
+  font:600 12px/1.35 system-ui,sans-serif;color:#d6e0eb;background:#263444;
+  vertical-align:middle;white-space:normal;
+}
+main .cs-status-published {color:#b6f1cd;border-color:#3e815b;background:#213c30}
+main .cs-status-draft {color:#d9e4f0;border-color:#647a90;background:#29394a}
+main .cs-status-modified {color:#ffdb94;border-color:#957740;background:#423419}
+main .cs-status-disabled {color:#c6ccd4;border-color:#646c76;background:#30363f}
+main .cs-status-neutral {color:#c4d9ef;border-color:#58738e;background:#25384b}
+main .cs-spawn-heading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+main .cs-movement-card {
+  margin:14px 0;padding:16px;min-width:0;
+  background:#121d2b;border:1px solid #526174;border-radius:10px;
+}
+main .cs-movement-overview {display:flex;align-items:flex-start;gap:15px;min-width:0}
+main .cs-movement-art {
+  display:block;flex:0 0 96px;width:96px;height:85px;border:1px solid #b28b4f;border-radius:8px;
+  background-image:url("fantasy-art.webp");background-size:400% 300%;
+  background-position:var(--cs-art-x) var(--cs-art-y);background-repeat:no-repeat;
+}
+main .cs-movement-info {flex:1;min-width:0}
+main .cs-movement-heading {display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;color:#e6b96e;font-size:18px}
+main .cs-movement-pattern {display:block;font-size:15px;margin-top:4px;color:#e9eff7}
+main .cs-movement-info p {margin:3px 0;overflow-wrap:anywhere}
+main .cs-movement-pending {margin-top:8px;border-top:1px solid #435163;padding-top:8px}
+main a.cs-movement-action {min-height:44px;margin:13px 0 0;padding:10px 18px;font-size:15px;gap:12px}
+main .cs-movement-note {margin:10px 0 0}
+@container studio-workspace (max-width:620px) {
+  main .cs-movement-card {padding:12px}
+  main .cs-movement-art {flex-basis:70px;width:70px;height:62px}
+  main a.cs-movement-action {width:100%;justify-content:space-between;text-align:left}
+}
+@media print {
+  main .cs-movement-art {display:none}
+}

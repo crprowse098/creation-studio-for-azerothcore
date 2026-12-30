@@ -207,7 +207,8 @@ function ccRepairAction(){
     $db->commit();
     $_SESSION['cc_notice']=$n?"Repaired $n collection interaction profile(s), keeping all placements. Restart worldserver.":'No collection interaction repair needed.';
 }
-function ccEntryAvailable($id){
+function ccEntryAvailable($id,$exceptPortal=0){
+    if(function_exists('csPortalDraftReserved')&&(csPortalDraftReserved($id,$exceptPortal)||csIdPackageReserved('object',$id)))return false;
     if(goStudioRecord($id)||q('SELECT 1 FROM acore_world.gameobject_template WHERE entry=? OR (type=3 AND data1=?) LIMIT 1 FOR UPDATE',[$id,$id])->fetchColumn())return false;
     foreach(['gameobject'=>'id','gameobject_loot_template'=>'Entry'] as $t=>$col)if(q("SELECT 1 FROM acore_world.`$t` WHERE `$col`=? LIMIT 1 FOR UPDATE",[$id])->fetchColumn())return false;
     if(q('SELECT 1 FROM acore_world.conditions WHERE SourceTypeOrReferenceId=4 AND SourceGroup=? LIMIT 1 FOR UPDATE',[$id])->fetchColumn())return false;
@@ -283,7 +284,7 @@ function ccView(){
     $r=q('SELECT payload,status FROM drafts WHERE id=?',[$id])->fetch(PDO::FETCH_ASSOC);
     if(!$r){echo '<h1>Quest not found</h1>';return;}
     $live=json_decode($r['payload'],true,64,JSON_THROW_ON_ERROR);$d=$live['_pending_revision']??$live;
-    echo '<div class="top"><h1>Collection Fields</h1><a href="?edit='.h($id).'">← Quest editor</a></div><p>'.h($d['LogTitle']).' · #'.h($id).'</p>';
+    echo '<div class="top"><h1>Collection Fields</h1><a class="cs-action cs-action-secondary" href="?edit='.h($id).'">← Quest editor</a></div><p>'.h($d['LogTitle']).' · #'.h($id).'</p>';
     if(isset($_SESSION['cc_notice'])){echo '<p class="panel">'.h($_SESSION['cc_notice']).'</p>';unset($_SESSION['cc_notice']);}
     try{$zones=array_filter(csPoiZones(),fn($z)=>in_array((int)$z['map_id'],[0,1,530,571],true));}catch(Throwable $e){echo '<p>'.h($e->getMessage()).'</p>';return;}
     $objectives=[];
@@ -298,7 +299,7 @@ function ccView(){
     foreach($d['_collections']??[] as $c)if(!isset($c['source'])){
         try{$legacySources[$c['slot']]=ccSourceForDisplay($c['display']);}catch(Throwable $e){$legacySources[$c['slot']]=0;}
     }
-    $data=['zones'=>$zones,'objectives'=>$objectives,'collections'=>$d['_collections']??[],'legacySources'=>$legacySources,'quest'=>$id,'suggestedZone'=>$suggested];
+    $data=['zones'=>csZoneNamed($zones),'objectives'=>$objectives,'collections'=>$d['_collections']??[],'legacySources'=>$legacySources,'quest'=>$id,'suggestedZone'=>$suggested];
     ?>
     <?php if($r['status']==='published'&&!empty($live['_collections'])): ?>
     <details class="panel"><summary>Repair Test 3 collectible interactions</summary>
@@ -309,7 +310,7 @@ function ccView(){
     <link rel="stylesheet" href="quest-poi.css?v=360-test4">
     <link rel="stylesheet" href="quest-collection.css?v=360-test4">
     <section id="cc-editor" class="panel">
-      <div class="cc-row"><h2>Collection objectives</h2><button type="button" id="cc-expand">Full screen</button></div>
+      <div class="cc-row"><h2 class="cs-section-title" data-art="item">Collection objectives</h2><button type="button" id="cc-expand">Full screen</button></div>
       <p class="muted">Choose a saved Collect Item objective. Draw separate fields, then place any number of objects inside them. Each field becomes a quest search area.</p>
       <p class="muted">The collected inventory item uses the quest's item ID, independently of the placed object's appearance. Prefer an existing item ID for the original client icon; a custom item ID may show a red question mark even with a valid display. Studio does not modify the client.</p>
       <div class="cc-grid"><label>Item objective<select id="cc-objective"></select></label><label>Object name<input id="cc-name" maxlength="100"></label><label>Default respawn (seconds)<input id="cc-respawn" type="number" min="1" max="604800" value="60"></label></div>
@@ -317,7 +318,7 @@ function ccView(){
       <p class="muted">Uses the standard collectible interaction (Lock 43). Original objects, loot tables and profession locks are not copied or modified.</p>
       <div class="cc-row"><button type="button" id="cc-create" class="primary">Create / Update collection</button><select id="cc-collection" aria-label="Saved collection objective"></select><button type="button" id="cc-remove">Remove collection</button></div>
       <hr>
-      <div class="cc-grid"><label>Zone<select id="cc-zone"></select></label><label>Collection field<select id="cc-field"></select></label><label>Field name<input id="cc-field-name" maxlength="80"></label></div>
+      <div class="cc-grid"><label>Zone<select id="cc-zone" data-cs-zone-search></select></label><label>Collection field<select id="cc-field"></select></label><label>Field name<input id="cc-field-name" maxlength="80"></label></div>
       <div class="cc-row"><button type="button" id="cc-draw">Draw new field</button><button type="button" id="cc-finish">Finish field</button><button type="button" id="cc-undo">Undo corner</button><button type="button" id="cc-cancel">Cancel drawing</button><button type="button" id="cc-delete-field">Delete selected field</button></div>
       <div class="cc-row"><button type="button" id="cc-zoom-in">Zoom +</button><button type="button" id="cc-zoom-out">Zoom −</button><button type="button" id="cc-reset">Reset view</button><button type="button" id="cc-center">Center on field</button><button type="button" id="cc-pan" aria-pressed="false">Pan mode</button><strong id="cc-zoom">100%</strong><label><input type="checkbox" id="cc-npcs" checked> Quest NPC dots</label><span id="cc-count" class="muted"></span></div><p id="cc-mode" role="status" class="cc-mode">Configure a collection to begin.</p>
       <div id="cc-map-wrap"><svg id="cc-map" viewBox="0 0 1002 668" aria-label="Collection field map"><image id="cc-image" width="1002" height="668" preserveAspectRatio="none" pointer-events="none"/><g id="cc-layer"></g></svg></div>
@@ -327,9 +328,9 @@ function ccView(){
       <div class="cc-row"><button type="button" id="cc-use">Place / update object</button><button type="button" id="cc-delete-spawn">Remove selected object</button><button type="button" id="cc-deselect">Deselect object</button></div>
       <details><summary>Paste in-game .gps</summary><textarea id="cc-gps" rows="3" placeholder="Map: 0 … X: -9452.32 Y: 64.18 Z: 52.6 Orientation: 1.57"></textarea><button type="button" id="cc-gps-use">Use GPS coordinates</button></details>
       <p id="cc-fields-summary"></p>
-      <form method="post" id="cc-form"><?php token();?><input type="hidden" name="quest_id" value="<?=h($id)?>"><input type="hidden" name="collection_token" value="<?=h(hash('sha256',$r['payload']))?>"><input type="hidden" name="collections" id="cc-json"><button name="action" value="cc_save" class="primary">Save collection layout</button> <a href="?view=dashboard">Return to Quest Dashboard</a></form>
+      <form method="post" id="cc-form"><?php token();?><input type="hidden" name="quest_id" value="<?=h($id)?>"><input type="hidden" name="collection_token" value="<?=h(hash('sha256',$r['payload']))?>"><input type="hidden" name="collections" id="cc-json"><button name="action" value="cc_save" class="primary">Save collection layout</button> <a class="cs-action cs-action-secondary" href="?view=dashboard">Return to Quest Dashboard</a></form>
     </section>
     <script type="application/json" id="cc-data"><?=json_encode($data,JSON_THROW_ON_ERROR|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_INVALID_UTF8_SUBSTITUTE)?></script>
-    <script src="quest-collection.js?v=360-test4" defer></script>
+    <script src="quest-collection.js?v=370p2" defer></script>
     <?php
 }

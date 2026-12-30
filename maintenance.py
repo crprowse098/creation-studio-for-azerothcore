@@ -23,7 +23,7 @@ def render_public(stage, realm, profile):
             if p.name=='index.php':
                 marker="csrf();$a=$_POST['action']??'';"
                 if text.count(marker)!=1: raise ValueError('Publishing guard insertion failed')
-                if profile=='standard': text=text.replace("if(isset($_GET['placement_api']))psApi();","if(isset($_GET['placement_api'])){http_response_code(503);exit('Map tools not installed');}").replace('wbView();',"echo '<p>Map tools not installed.</p>';").replace('psView();',"echo '<p>Map tools not installed.</p>';").replace("if(isset($_GET['spawn_explorer_api']))sxApi();","if(isset($_GET['spawn_explorer_api'])){http_response_code(503);exit('Map tools not installed');}").replace('sxView($sxEmbedded);',"echo '<h1>Creature Spawn Explorer</h1><p>Map tools not installed. Use Maps or Complete profile.</p>';")
+                if profile=='standard': text=text.replace("if(isset($_GET['placement_api']))psApi();","if(isset($_GET['placement_api'])){http_response_code(503);exit('Map tools not installed');}").replace('wbView();',"echo '<p>Map tools not installed.</p>';").replace("if(isset($_GET['spawn_explorer_api']))sxApi();","if(isset($_GET['spawn_explorer_api'])){http_response_code(503);exit('Map tools not installed');}").replace('sxView($sxEmbedded);',"echo '<h1>Creature Spawn Explorer</h1><p>Map tools not installed. Use Maps or Complete profile.</p>';")
             if profile!='complete' and p.name in ('creature-preview.php','item-preview.php','viewer-data.php'): text="<?php http_response_code(503); exit('Viewer not installed');"
             target.write_text(text)
         else: shutil.copyfile(p,target)
@@ -88,7 +88,35 @@ def backup_public_sources(public, version=None):
     # A partially missing new legal set is still reported as incomplete.
     index=public/'index.php'
     legacy=index.is_file() and 'href="about.html"' not in index.read_text() and not any((public/n).exists() for n in LEGAL_PUBLIC_FILES)
+    # Feature-dependent files may be absent from a genuinely older snapshot.
+    # Never skip a missing dependency declared by the backed-up application.
+    feature_files={
+        'portal-studio.php':('index.php',),
+        'portal-studio.js':('index.php','portal-studio.php'),
+        'portal-studio.css':('portal-studio.php',),
+        'spawn-precision.php':('placement.php','worldboss-movement.php'),
+        'spawn-recovery.php':('placement.php',),
+        'npc-services.css':('npc-services.php',),
+        'gps-patrol.js':('worldboss-movement.php',),
+        'fantasy-theme.css':('index.php',),
+        'fantasy-art.webp':('fantasy-theme.css',),
+        'fantasy-scenes.webp':('fantasy-theme.css',),
+        'form-support.php':('index.php',),
+        'form-support.js':('index.php',),
+        'form-support.css':('index.php',),
+        'field-help.js':('index.php',),
+        'login-theme.css':('index.php',),
+        'login-landscape.webp':('login-theme.css',),
+        'login-divider.webp':('index.php',),
+    }
     for p in (s.BASE/'public').iterdir():
+        if p.name in feature_files and not (public/p.name).exists():
+            markers=[public/name for name in feature_files[p.name]]
+            # For old releases, the entire feature may not exist yet. A
+            # missing index/module that is required elsewhere is still
+            # reported by the ordinary completeness checks below.
+            if index.is_file() and not any(marker.is_file() and p.name in marker.read_text() for marker in markers):
+                continue
         # Test 1 and older backups did not contain the new map editor stylesheet.
         if version in ROLLBACK_VERSIONS and p.name in ('quest-collection.php','quest-collection.js','quest-collection.css') and not (public/p.name).exists():
             marker=public/'index.php'
@@ -98,11 +126,15 @@ def backup_public_sources(public, version=None):
             poi=public/'quest-poi.php'
             if not poi.is_file() or 'quest-poi.css' not in poi.read_text():
                 continue
+        if p.name in ('zone-selector.php','zone-selector.js','gps-placement.js') and not (public/p.name).exists() and index.is_file() and 'zone-selector.js' not in index.read_text():
+            continue
+        if version in ROLLBACK_VERSIONS and version not in publishing.NPC_SERVICE_VERSIONS and p.name in ('npc-services.php','npc-services.js'):
+            continue
         if version in ROLLBACK_VERSIONS and version not in publishing.POI_VERSIONS and p.name in ('quest-poi.php','quest-poi.js'):
             continue
-        if version in ROLLBACK_VERSIONS and version not in ('3.5.0',i.VERSION) and p.name=='quest-packages.php':
+        if version in ROLLBACK_VERSIONS and version not in ('3.5.0','3.6.0','3.6.1',i.VERSION) and p.name=='quest-packages.php':
             continue
-        if version in ROLLBACK_VERSIONS and version not in ('3.4.0','3.5.0',i.VERSION) and p.name in ACTOR_LAYOUT_PUBLIC_FILES:
+        if version in ROLLBACK_VERSIONS and version not in ('3.4.0','3.5.0','3.6.0','3.6.1',i.VERSION) and p.name in ACTOR_LAYOUT_PUBLIC_FILES:
             continue
         if version in ROLLBACK_VERSIONS and version not in LOCAL_SCENE_MAP_VERSIONS and p.name in LOCAL_SCENE_MAP_PUBLIC_FILES:
             continue
@@ -117,6 +149,16 @@ def backup_public_sources(public, version=None):
         candidate=public/p.name
         yield p.name, p if legacy and p.name in LEGAL_PUBLIC_FILES else candidate
 
+def verify_portal_arrival_rollback(installed_portal, backup_portal):
+    if installed_portal.is_file() and 'CS_PORTAL_FORMAT_ARRIVALS' in installed_portal.read_text() and (not backup_portal.is_file() or 'CS_PORTAL_FORMAT_ARRIVALS' not in backup_portal.read_text()):
+        raise ValueError('Older portal previews cannot manage custom arrival locations. Restore coordinated application and database backups.')
+    if installed_portal.is_file() and 'CS_PORTAL_FORMAT_DISABLED' in installed_portal.read_text() and (not backup_portal.is_file() or 'CS_PORTAL_FORMAT_DISABLED' not in backup_portal.read_text()):
+        raise ValueError('Older portal previews cannot manage portal drafts and disabled states. Restore coordinated application and database backups.')
+    if installed_portal.is_file() and 'CS_PORTAL_FORMAT_WALK' in installed_portal.read_text() and (not backup_portal.is_file() or 'CS_PORTAL_FORMAT_WALK' not in backup_portal.read_text()):
+        raise ValueError('Older portal previews cannot manage walk-through trigger ownership. Restore coordinated application and database backups.')
+    if installed_portal.is_file() and 'CS_PORTAL_LANDING_AUTO' in installed_portal.read_text() and (not backup_portal.is_file() or 'CS_PORTAL_LANDING_AUTO' not in backup_portal.read_text()):
+        raise ValueError('Older portal previews cannot manage compact landing clearance. Restore coordinated application and database backups.')
+
 def validate_backup(path, meta, binding):
     if path.parent!=BACKUP_ROOT or not path.name.startswith('creationstudio-maintenance-'):
         raise ValueError('Invalid backup identifier')
@@ -128,6 +170,8 @@ def validate_backup(path, meta, binding):
     keys=(*i.KEYS,'installation_uuid','mysql_uuid','application_host','profile')
     if not old or any(old.get(k)!=meta.get(k) for k in keys): raise ValueError('Backup identity mismatch')
     if old.get('version') not in ROLLBACK_VERSIONS or meta.get('version') not in ROLLBACK_VERSIONS: raise ValueError('Unsupported rollback version')
+    if meta.get('version') in publishing.NPC_SERVICE_VERSIONS and old.get('version') not in publishing.NPC_SERVICE_VERSIONS:
+        raise ValueError('Older versions cannot safely manage NPC service ownership; use coordinated pre-upgrade application and database backups.')
     if meta.get('version') in MOUNTED_SCENE_VERSIONS and old.get('version') not in MOUNTED_SCENE_VERSIONS:
         raise ValueError('Older application cannot safely manage mounted scene scripts and turn-in roles; restore coordinated pre-upgrade application and database backups.')
     if meta.get('version') in OBJECT_VERSIONS and old.get('version') not in OBJECT_VERSIONS:
@@ -144,6 +188,10 @@ def validate_backup(path, meta, binding):
     if i.read_json(path/'realm-binding.json')!=binding: raise ValueError('Backup realm binding mismatch')
     if not (path/'studio.sql').is_file() or not (path/'studio.sql').stat().st_size: raise ValueError('Missing SQL backup')
     public=path/'public'
+    installed=i.DEST/'public/index.php'
+    if installed.is_file() and (public/'index.php').is_file() and 'portal-studio.php' in installed.read_text() and 'portal-studio.php' not in (public/'index.php').read_text():
+        raise ValueError('Older previews cannot manage portal ownership. Restore coordinated application and database backups.')
+    verify_portal_arrival_rollback(i.DEST/'public/portal-studio.php',public/'portal-studio.php')
     missing=[name for name,p in backup_public_sources(public,old['version']) if not p.is_file()]
     if meta['profile']=='complete': missing += [n+'/index.html' for n in ('viewer','item-viewer') if not (public/n/'index.html').is_file()]
     if missing: raise ValueError('Missing files: '+', '.join(missing))
@@ -173,6 +221,10 @@ def schema_signature(dump):
     if not tables: raise ValueError('Cannot establish backup schema compatibility')
     return {name:(body,re.sub(r' AUTO_INCREMENT=\d+','',opts)) for name,body,opts in tables}
 
+def verify_application_paths(dest):
+    for p in (dest,dest/'public',dest/'config.php',dest/'realm-binding.json',dest/'installation-identity.json',*(dest/'public').rglob('*')):
+        if p.is_symlink() or p.stat().st_uid!=0 or p.stat().st_mode & 0o022: raise ValueError('Unsafe application path: '+str(p))
+
 def maintain(cfg):
     if os.geteuid()!=0: raise ValueError('Root required')
     dest=i.DEST; op=cfg.get('operation'); binding=i.read_json(dest/'realm-binding.json')
@@ -193,8 +245,7 @@ def maintain(cfg):
     if op=='UPGRADE' and meta['version']==i.VERSION: raise ValueError('Already on this release; use repair')
     for name in ('install-recovery.json','adoption-pending.json','public.previous-r8','public.stage-r8'):
         if os.path.lexists(dest/name): raise ValueError('Pending state: '+name)
-    for p in (dest,dest/'public',dest/'config.php',dest/'realm-binding.json',dest/'installation-identity.json',*(dest/'public').rglob('*')):
-        if p.is_symlink() or p.stat().st_uid!=0 or p.stat().st_mode & 0o022: raise ValueError('Unsafe application path: '+str(p))
+    verify_application_paths(dest)
     suffix=' TO `creationstudio`@`127.0.0.1`'; grants=set(rd.sql("SHOW GRANTS FOR 'creationstudio'@'127.0.0.1'").splitlines())
     publishing.verify(meta, grants)
     if profile=='complete' and not all((dest/'public'/n/'index.html').is_file() for n in ('viewer','item-viewer')): raise ValueError('Viewer repair not supported in R8')
@@ -212,6 +263,11 @@ def maintain(cfg):
         s.run(['php',str(s.BASE.parent/'tests/fixtures/item_creator_layout.php')])
         s.run(['php',str(s.BASE.parent/'tests/fixtures/actor_placement_smoke.php')])
         s.run(['php',str(s.BASE.parent/'tests/fixtures/shared_template_smoke.php')])
+        s.run(['php',str(s.BASE.parent/'tests/fixtures/npc_services_smoke.php')])
+        s.run(['php',str(s.BASE.parent/'tests/fixtures/gps_public_placement_smoke.php')])
+        s.run(['php',str(s.BASE.parent/'tests/fixtures/portal_precision_smoke.php')])
+        s.run(['php',str(s.BASE.parent/'tests/fixtures/form_support_smoke.php')])
+        s.run(['php',str(s.BASE.parent/'tests/fixtures/deployment_drafts_smoke.php')])
         for page in (s.BASE/'public').glob('*.php'): s.run(['php','-l',str(page)],stdout=subprocess.DEVNULL)
     selected=None
     if op=='ROLLBACK':
@@ -226,6 +282,8 @@ def maintain(cfg):
         studio_schema.verify_rollback_public_patrols(meta,selected/'public')
         studio_schema.verify_rollback_poi(meta,selected/'public')
         studio_schema.verify_rollback_collection(meta,selected/'public')
+        if (dest/'public'/'revisions.php').is_file() and 'function deployList(' in (dest/'public'/'revisions.php').read_text() and (not (selected/'public'/'revisions.php').is_file() or 'function deployList(' not in (selected/'public'/'revisions.php').read_text()):
+            raise ValueError('Older application cannot manage staged deployment drafts. Restore coordinated application and Studio backups instead.')
     backup=Path(tempfile.mkdtemp(prefix='creationstudio-maintenance-',dir='/root'))
     with (backup/'studio.sql').open('xb') as f:
         s.run(['mysqldump','--protocol=SOCKET','-u','root','--single-transaction','--no-tablespaces','--databases',db],stdout=f); f.flush(); os.fsync(f.fileno())
@@ -242,7 +300,7 @@ def maintain(cfg):
             shutil.copytree(public,stage)
             for name,p in backup_public_sources(selected/'public',target_meta['version']): shutil.copy2(p,stage/name)
             if profile=='complete': viewer_refresh.restore_bundles(selected/'public',stage)
-            if target_meta['version']!=i.VERSION: (stage/'quest-packages.php').unlink(missing_ok=True)
+            if target_meta['version'] not in ('3.5.0','3.6.0','3.6.1',i.VERSION): (stage/'quest-packages.php').unlink(missing_ok=True)
             if target_meta['version'] not in LOCAL_SCENE_MAP_VERSIONS:
                 for name in LOCAL_SCENE_MAP_PUBLIC_FILES: (stage/name).unlink(missing_ok=True)
             if target_meta['version'] not in OBJECT_VERSIONS:
@@ -251,6 +309,10 @@ def maintain(cfg):
                 for name in SCENE_PUBLIC_FILES: (stage/name).unlink(missing_ok=True)
             if target_meta['version'] not in DISCOVERY_VERSIONS:
                 for name in DISCOVERY_PUBLIC_FILES: (stage/name).unlink(missing_ok=True)
+            if 'login-theme.css' not in (stage/'index.php').read_text():
+                for name in ('login-theme.css','login-landscape.webp','login-divider.webp'): (stage/name).unlink(missing_ok=True)
+            if 'form-support.php' not in (stage/'index.php').read_text():
+                for name in ('form-support.php','form-support.js','form-support.css','field-help.js'): (stage/name).unlink(missing_ok=True)
             if 'spell-preview.js' not in (stage/'index.php').read_text():
                 for name in ('spell-preview.js','spell-preview.css'): (stage/name).unlink(missing_ok=True)
             for p in stage.rglob('*.php'): s.run(['php','-l',str(p)],stdout=subprocess.DEVNULL)

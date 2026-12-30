@@ -10,7 +10,7 @@ class SharedLoot(unittest.TestCase):
         index=Path('source/public/index.php').read_text()
         boss=Path('source/public/worldboss.php').read_text()
         combat=Path('source/public/combat.php').read_text()
-        for token in ('wbLootPosted()', 'wbLootView([])', 'csLootWrite($id,$loot)', 'wbLootApply($id,$drops,$loot,true)', 'wbLootApply($new,$drops,[],false)', "['_studio_loot']", "['creature_loot_template']=q(", "'loot_base'=>$loot"):
+        for token in ('wbLootPosted()', "wbLootView($newDraft??[],$newDraft['row']??[])", 'csLootWrite($id,$loot)', 'wbLootApply($id,$drops,$loot,true)', 'wbLootApply($new,$drops,[],false)', "['_studio_loot']", "['creature_loot_template']=q(", "'loot_base'=>$loot"):
             self.assertIn(token,index)
         self.assertIn('wbLootView(',combat)
         self.assertIn('wbLootView($p,$c)',boss)

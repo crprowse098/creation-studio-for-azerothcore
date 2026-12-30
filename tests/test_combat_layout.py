@@ -28,13 +28,13 @@ class CombatLayout(unittest.TestCase):
         self.assertIn('align-items:flex-end', css)
         self.assertIn('.cs-spell-search>label>input', css)
         self.assertIn('height:44px', css)
-        self.assertIn('studio-layout.css?v=3.6.0',creature)
+        self.assertIn('studio-layout.css?v=3.7.0',creature)
 
     @unittest.skipUnless(shutil.which('node'), 'Node unavailable')
     def test_worldboss_preview_selection(self):
         boss = (PUBLIC / 'worldboss.php').read_text()
         # Execute the production preview controller in a small DOM test double.
-        script = boss.split('<script src="worldboss-tabs.js?v=251" defer></script><script>', 1)[1].split('function pin(){', 1)[0] + '})();'
+        script = boss.split('<script src="worldboss-tabs.js?v=370-fantasy4" defer></script><script>', 1)[1].split('function pin(){', 1)[0] + '})();'
         script = re.sub(r'<\?=json_encode\(\(object\)\$models,.*?\?>',
                         json.dumps({'100': [2468, 2469, 2468], '200': [3579]}), script)
         setup = r"""

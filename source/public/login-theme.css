@@ -1,0 +1,80 @@
+/* Creation Studio 3.7.0 — approved fantasy sign-in layout; real accessible form. */
+body:has(main.login-fantasy) {
+  background:#0c1825;
+  background-image:linear-gradient(180deg,rgba(6,15,27,.27),rgba(6,15,27,.12) 38%,rgba(6,15,27,.55)),url("login-landscape.webp");
+  background-size:cover;background-position:center,center 18%;background-repeat:no-repeat;
+  min-height:100vh;min-height:100svh;
+}
+main.login.login-fantasy {
+  display:flex;flex-direction:column;align-items:center;
+  width:100%;max-width:none;min-height:100vh;min-height:100svh;
+  margin:0;padding:clamp(16px,3vw,44px) clamp(14px,3vw,40px) 20px;
+}
+.login.login-fantasy .login-banner {
+  position:static;left:auto;transform:none;width:min(1100px,100%);margin:0 auto clamp(22px,4vh,44px);
+}
+.login-fantasy .login-banner .cs-brand-banner {box-shadow:0 10px 36px #02081291;border-color:#a88349}
+.login-fantasy .login-banner .cs-brand-banner img {width:100%;height:auto;border-radius:0}
+.login-fantasy .login-center {
+  flex:1 0 auto;display:flex;align-items:center;justify-content:center;width:100%;
+}
+.login-fantasy section.login-card {
+  width:min(100%,520px);margin:0;padding:clamp(24px,3.5vw,42px);
+  border:1px solid #c7a15d;border-radius:20px;
+  background:linear-gradient(150deg,rgba(17,35,52,.98),rgba(9,21,34,.98));
+  box-shadow:0 20px 70px #02070bd9,inset 0 0 0 1px #e3bb6f22;
+}
+.login-fantasy .login-card h1 {
+  margin:0;text-align:center;font:700 clamp(30px,4vw,43px)/1.16 Georgia,serif;color:#fff8e9;
+  text-shadow:0 2px 4px #07111e;
+}
+.login-fantasy .login-ornament {
+  display:block;width:100%;height:auto;margin:8px auto 12px;
+  mask-image:linear-gradient(180deg,transparent,#000 8%,#000 92%,transparent);
+  mix-blend-mode:screen;
+}
+.login-fantasy .login-intro {margin:0 0 28px;text-align:center;color:#d8e0eb;font-size:15px;line-height:1.5}
+.login-fantasy .login-card form {margin:0}
+.login-fantasy .login-card label {display:block;margin:0;color:#f2eadb;font-size:15px;font-weight:600}
+.login-fantasy .login-card input[type=password] {
+  display:block;width:100%;margin:9px 0 0;min-height:48px;padding:12px 14px;
+  background:#0a1522;border:1px solid #8d7952;border-radius:7px;color:#fff8e9;
+}
+.login-fantasy .login-card input[type=password]:focus {outline:2px solid #f0cc81;outline-offset:2px}
+.login-fantasy .login-card .field-help button.help-icon {
+  width:auto;margin:0;padding:0 4px;color:#f1c779;box-shadow:none;
+}
+.login-fantasy .help-tip {font-weight:400}
+.login-fantasy .login-card .error {padding:12px;border-radius:7px;border:1px solid #a4514d;background:#2e1920;color:#ffd4ce}
+.login-fantasy button.cs-login-submit.primary {
+  position:relative;display:block;isolation:isolate;width:100%;margin:24px 0 0;padding:14px 24px;
+  color:#261405;border:1px solid #eccc83;border-radius:5px;
+  background:linear-gradient(180deg,#f7d992 0%,#e6b55e 16%,#b97a2b 52%,#f2c772 92%,#925a20 100%);
+  box-shadow:0 3px 8px #0009,inset 0 0 0 2px #744a1c,inset 0 0 0 4px #f8db98;
+  font:700 19px/1.3 Georgia,serif;text-shadow:0 1px #ffe9ad;min-height:53px;
+}
+.login-fantasy .cs-login-submit::before,.login-fantasy .cs-login-submit::after {
+  content:"";position:absolute;top:50%;width:12px;height:12px;
+  background:linear-gradient(135deg,#ffebb2,#9e6725);border:1px solid #67420f;
+  box-shadow:0 0 0 1px #f4d592;transform:translateY(-50%) rotate(45deg);pointer-events:none;
+}
+.login-fantasy .cs-login-submit::before {left:12px}
+.login-fantasy .cs-login-submit::after {right:12px}
+.login-fantasy .cs-login-submit:hover {filter:brightness(1.11)}
+.login-fantasy .cs-login-submit:focus-visible {outline:3px solid #fff1bc;outline-offset:4px}
+.login.login-fantasy .studio-credit {
+  flex:none;margin:24px 0 0;text-align:center;color:#eef0f4;
+  text-shadow:0 1px 5px #000,0 0 12px #000;font-size:13px;
+}
+.login-fantasy .studio-credit a {color:#ffe2a3}
+@media(max-width:560px) {
+  main.login.login-fantasy {padding:16px 13px 18px}
+  .login.login-fantasy .login-banner {margin-bottom:22px}
+  .login-fantasy section.login-card {padding:25px 20px;border-radius:15px}
+  body:has(main.login-fantasy) {background-position:center,63% 22%}
+  .login-fantasy .login-intro {margin-bottom:21px;font-size:14px}
+  .login-fantasy .help-tip {left:auto;right:-12px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .login-fantasy * {transition:none!important;animation:none!important}
+}

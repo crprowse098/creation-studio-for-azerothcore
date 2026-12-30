@@ -28,3 +28,15 @@
 .ref-item-preview p{margin:4px 0 8px}
 .ref-item-preview button{margin:4px 0 0}
 .ref-item-preview [hidden],.ref-item-result [hidden],.ref-item-model-pane[hidden]{display:none!important}
+
+/* 3.7.0: preserve the documented preview-first DOM and lay out adjacent details when space permits. */
+@container studio-workspace (min-width:1320px){
+ .ref-detail:has(>.ref-creature-model),.ref-detail:has(>.ref-item-model-pane:not([hidden])){display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px 18px;align-items:start}
+ .ref-detail:has(>.ref-creature-model)>h2,.ref-detail:has(>.ref-creature-model)>.ref-abilities{grid-column:1/-1}
+ .ref-detail:has(>.ref-creature-model)>.ref-creature-model-select{grid-column:1;grid-row:2}
+ .ref-detail:has(>.ref-creature-model)>.ref-creature-model{grid-column:1;grid-row:3}
+ .ref-detail:has(>.ref-creature-model)>dl.ref-creature-facts{grid-column:2;grid-row:2/span 2;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ref-detail:has(>.ref-item-model-pane:not([hidden]))>h2,.ref-detail:has(>.ref-item-model-pane:not([hidden]))>.ref-item-preview{grid-column:1/-1}
+ .ref-detail:has(>.ref-item-model-pane:not([hidden]))>.ref-item-model-pane{grid-column:1;grid-row:3/span 3;min-width:0}
+ .ref-detail:has(>.ref-item-model-pane:not([hidden]))>dl,.ref-detail:has(>.ref-item-model-pane:not([hidden]))>button,.ref-detail:has(>.ref-item-model-pane:not([hidden]))>p{grid-column:2}
+}

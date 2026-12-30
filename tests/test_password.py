@@ -13,8 +13,9 @@ class PasswordTest(unittest.TestCase):
   with server.ThreadingHTTPServer(('127.0.0.1',0),server.Handler) as httpd, patch.object(server,'inspect',return_value={'status':'none'}), patch.object(server,'worker') as worker, patch.object(server.standalone,'preflight',side_effect=lambda c: validate_admin(c.get('admin'))), patch.object(server,'installation_lock',side_effect=__import__('contextlib').nullcontext):
    t=threading.Thread(target=httpd.serve_forever,daemon=True); t.start()
    try:
-    def post(p):
-     c=http.client.HTTPConnection('127.0.0.1',httpd.server_port); c.request('POST','/api/workflow',json.dumps({'admin':p}),{'Host':server.HOST,'Origin':'http://'+server.HOST,'Cookie':'cs_session='+server.SESSION}); r=c.getresponse(); result=(r.status,json.loads(r.read())); c.close(); return result
+    def post(p,profile="complete"):
+     c=http.client.HTTPConnection('127.0.0.1',httpd.server_port); c.request('POST','/api/workflow',json.dumps({'admin':p,'profile':profile}),{'Host':server.HOST,'Origin':'http://'+server.HOST,'Cookie':'cs_session='+server.SESSION}); r=c.getresponse(); result=(r.status,json.loads(r.read())); c.close(); return result
+    self.assertEqual(post('a'*12,'standard')[0],400); self.assertEqual(server.job['status'],'idle'); worker.assert_not_called()
     self.assertEqual(post('')[0],400); self.assertEqual(server.job['status'],'idle'); worker.assert_not_called()
     self.assertEqual(post('a'*12)[0],200); self.assertEqual(server.job['status'],'running')
    finally: httpd.shutdown(); t.join(); server.job.update(status='idle')

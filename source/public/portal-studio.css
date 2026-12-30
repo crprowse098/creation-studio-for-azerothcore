@@ -1,0 +1,37 @@
+/* Copyright (C) 2026 Christopher R. Prowse. GPL-3.0-only. */
+#cp-editor .cp-points{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:16px;align-items:start}
+#cp-editor .cp-point{min-width:0;margin:12px 0;display:grid;gap:10px}
+#cp-editor [hidden]{display:none!important}
+#cp-editor .cp-selects,#cp-editor .cp-coords{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#cp-editor .cp-selects label:first-child{grid-column:1/-1}
+#cp-editor input,#cp-editor select,#cp-editor textarea{max-width:100%;min-width:0}
+#cp-editor .cp-selects label,#cp-editor .cp-coords label{margin:0;min-width:0}
+#cp-editor .cp-toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#cp-editor .cp-toolbar button{margin:0;white-space:nowrap}
+#cp-editor .cp-map-frame{background:#111a27;border:1px solid #435361;border-radius:8px;overflow:hidden;padding:8px;min-width:0}
+#cp-editor .cp-canvas{display:block;width:100%;aspect-ratio:1002/668;background:#0a101a;border-radius:4px;touch-action:none;cursor:crosshair;user-select:none;margin:8px 0}
+#cp-editor [data-cp-pin]{cursor:grab}
+#cp-editor .cp-status{margin:0;min-height:1.5em;overflow-wrap:anywhere}
+#cp-editor .cp-arrivals{margin:14px 0}
+#cp-editor .cp-arrivals summary{cursor:pointer;font-weight:600}
+#cp-editor .cp-expanded{position:fixed;inset:12px;z-index:9999;display:flex;flex-direction:column;box-shadow:0 0 0 40px rgba(0,0,0,.8)}
+#cp-editor .cp-expanded .cp-canvas{flex:1;min-height:0;height:100%;width:100%;aspect-ratio:auto}
+body.cp-expanded-page{overflow:hidden}
+@media(max-width:560px){#cp-editor .cp-selects,#cp-editor .cp-coords{grid-template-columns:minmax(0,1fr)}#cp-editor .cp-expanded{inset:4px}}
+
+#cp-editor [data-cp-reference-status]:empty{display:none}
+#cp-editor .cp-toolbar label{display:flex;align-items:center;gap:6px;margin:0}
+#cp-editor .cp-landing-tools{padding:12px;background:#111a27;border:1px solid #435361;border-radius:8px;margin:12px 0}
+#cp-editor .cp-landing-tools label{margin:0 0 8px}
+#cp-editor .cp-landing-review{display:grid;grid-template-columns:minmax(0,1fr) 118px;gap:8px 12px;align-items:center;background:#111a27;border:1px solid #435361;border-radius:8px;padding:10px;margin:8px 0}
+#cp-editor .cp-landing-review svg{grid-column:2;grid-row:1/3;width:100%;background:#0a101a;border-radius:6px}
+#cp-editor .cp-landing-review p{margin:0}
+#cp-editor .cp-landing-review button{justify-self:start;margin:0}
+#cp-editor [data-cp-conflicts] p{overflow-wrap:anywhere}
+
+.cp-route{font-size:1.1rem;font-weight:700;color:#e8bd75;padding:12px 0;overflow-wrap:anywhere}
+.cp-appearance{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.cp-appearance-preview{text-align:center;min-height:220px;display:grid;align-content:center}
+.cp-preview-symbol{font-size:72px;color:#d0ad71;line-height:1}
+.cp-arrivals .cp-points>[data-cp-return-arrival]{order:-1}
+@media(max-width:850px){.cp-appearance{grid-template-columns:1fr}}

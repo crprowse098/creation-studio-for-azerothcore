@@ -27,7 +27,7 @@ check(str_contains($html,'Create Item')&&str_contains($html,'1. Choose an appear
 check(str_contains($html,'id="ic-source"')&&str_contains($html,'id="ic-preview-frame"'),'Missing selectable preview');
 check(str_contains($html,'Chest &lt;Test&gt; (900001)'),'Missing escaped source');
 check(str_contains($html,'name="base" value="0"'),'Scratch template should not inherit source');
-check(str_contains($html,'value="ic_create"')&&str_contains($html,'name="offline" value="1" required'),'Missing publish safeguards');
+check(str_contains($html,'value="ic_create"')&&!str_contains($html,'name="offline" value="1" required')&&str_contains($html,'Save draft'),'New item should save a draft without offline confirmation');
 $html=render(['base'=>'900001']);
 check(str_contains($html,'name="base" value="900001"')&&str_contains($html,'name="clear_links" value="1" checked'),'Clone context lost');
 check(str_contains($html,'Cloning item #900001 — Chest &lt;Test&gt;.'),'Clone title not escaped');

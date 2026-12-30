@@ -207,19 +207,19 @@ function csPoiView(){
     $r=q('SELECT status,payload FROM drafts WHERE id=?',[$id])->fetch(PDO::FETCH_ASSOC);
     if(!$r){echo '<h1>Quest not found</h1>';return;}
     $live=json_decode($r['payload'],true,512,JSON_THROW_ON_ERROR);$d=$live['_pending_revision']??$live;
-    echo '<div class="top"><h1>Quest Map Markers</h1><a href="?view=dashboard">← Quest Dashboard</a></div><p>'.h($d['LogTitle']).' · #'.h($id).'</p>';
+    echo '<div class="top"><h1>Quest Map Markers</h1><a class="cs-action cs-action-secondary" href="?view=dashboard">← Quest Dashboard</a></div><p>'.h($d['LogTitle']).' · #'.h($id).'</p>';
     if(isset($_SESSION['poi_notice'])){echo '<p class="panel">'.h($_SESSION['poi_notice']).'</p>';unset($_SESSION['poi_notice']);}
     try{$zones=csPoiZones();}catch(Throwable $e){echo '<p class="panel">'.h($e->getMessage()).'</p>';return;}
     try{$suggested=csPoiSuggestedZone($d,$zones);}catch(Throwable $e){$suggested=isset($zones[12])?12:(int)(array_key_first($zones)??0);}
-    $data=['zones'=>$zones,'objectives'=>csPoiObjectives($d),'markers'=>$d['_poi']??[],'quest'=>$id,'suggestedZone'=>$suggested,'collectionMarkers'=>function_exists('ccMarkers')?ccMarkers($d['_collections']??[],$zones):[]];
+    $data=['zones'=>csZoneNamed($zones),'objectives'=>csPoiObjectives($d),'markers'=>$d['_poi']??[],'quest'=>$id,'suggestedZone'=>$suggested,'collectionMarkers'=>function_exists('ccMarkers')?ccMarkers($d['_collections']??[],$zones):[]];
     $dataJson=json_encode($data,JSON_THROW_ON_ERROR|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT);
     ?>
     <link rel="stylesheet" href="quest-poi.css?v=360-test2">
     <section class="panel" id="quest-poi-editor">
-      <div class="poi-editor-head"><h2>Marker layout</h2><button type="button" id="poi-expand">Full screen</button></div>
+      <div class="poi-editor-head"><h2 class="cs-section-title" data-art="map">Marker layout</h2><button type="button" id="poi-expand">Full screen</button></div>
       <div class="poi-fields">
         <label>Objective<select id="poi-objective"></select></label>
-        <label>Zone<select id="poi-zone"></select></label>
+        <label>Zone<select id="poi-zone" data-cs-zone-search></select></label>
         <label>Marker type<select id="poi-kind"><option value="point">Single point</option><option value="area">Search area</option></select></label>
       </div>
       <div class="poi-map-tools">
@@ -269,11 +269,11 @@ function csPoiView(){
       <h3>Saved marker layout</h3><div id="poi-list"></div>
       <form method="post" id="poi-form">
         <?php token();?><input type="hidden" name="quest_id" value="<?=h($id)?>"><input type="hidden" name="marker_token" value="<?=h(hash('sha256',$r['payload']))?>"><input type="hidden" name="markers" id="poi-json">
-        <button name="action" value="poi_save" class="primary">Save marker layout</button> <a href="?view=dashboard">Return to Quest Dashboard</a>
+        <button name="action" value="poi_save" class="primary">Save marker layout</button> <a class="cs-action cs-action-secondary" href="?view=dashboard">Return to Quest Dashboard</a>
       </form>
       <p class="muted">Publish from Quest Dashboard with the worldserver stopped and backups taken. Restart worldserver and check the quest on the original client map.</p>
     </section>
     <script type="application/json" id="poi-data"><?= $dataJson ?></script>
-    <script src="quest-poi.js?v=360-test2"></script>
+    <script src="quest-poi.js?v=370p2"></script>
     <?php
 }

@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class SceneDeletion(unittest.TestCase):
     def test_upgrade(self):
-        self.assertEqual(release.VERSION, '3.6.0')
+        self.assertEqual(release.VERSION, '3.7.0')
         self.assertIn('3.3.1', release.LOCAL_SCENE_MAP_VERSIONS)
         self.assertIn('3.3.1', release.WRITE_VERSIONS)
 
@@ -19,7 +19,7 @@ class SceneDeletion(unittest.TestCase):
         self.assertIn('<th>Assigned quest</th>', index)
         self.assertIn('creatureAssignments($cid,$refs,$csQuestTitles)', index)
         self.assertIn("if(creatureQuestRefs($id))throw new Exception('Quest dependencies block removal.')", index)
-        deletion = index[index.index('function deleteQuests()'):index.index('function bossCreate()')]
+        deletion = index[index.index('function deleteQuests()'):index.index('function bossCreate(')]
         self.assertLess(deletion.index('csSceneDeletionPlan('), deletion.index('csSceneApplyDeletion('))
         self.assertLess(deletion.index('Deleted quest snapshot:'), deletion.index('csSceneApplyDeletion('))
         apply = scene[scene.index('function csSceneApplyDeletion('):scene.index('function csSceneView(')]

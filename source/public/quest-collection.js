@@ -26,7 +26,7 @@
     sources.clear();el('appearance').replaceChildren(new Option('Choose an appearance',''));savedAppearance();
   }
   for(const o of objectives)addOption(obj,`Item ${o.slot}: ${o.name} (#${o.item}) · need ${o.count}`,o.slot);
-  for(const [id,v] of Object.entries(zones).sort((a,b)=>String(a[1].texture).localeCompare(b[1].texture)))addOption(zone,v.texture+' (map '+v.map_id+')',id);
+  window.CSZoneSelector.populate(zone,zones);
   if(zones[data.suggestedZone])zone.value=data.suggestedZone;
   if(!z()){say('No outdoor zone maps.');return;}
   const toScreen=v=>[W*(v.y-z().y1)/(z().y2-z().y1),H*(v.x-z().x1)/(z().x2-z().x1)];
@@ -186,6 +186,12 @@
   const editor=el('editor');function expand(on){editor.classList.toggle('cc-expanded',on);document.body.classList.toggle('cc-expanded-body',on);el('expand').textContent=on?'Exit full screen':'Full screen';requestAnimationFrame(render);}
   el('expand').onclick=()=>expand(!editor.classList.contains('cc-expanded'));document.addEventListener('keydown',e=>{if(e.key==='Escape'&&editor.classList.contains('cc-expanded'))expand(false);});
   if(window.ResizeObserver)new ResizeObserver(render).observe(map);
+  el('form').addEventListener('cs:recover-finish',e=>{
+    const r=e.detail.rows.find(r=>r.key==='collections'&&r.type==='hidden');if(!r)return;
+    try{const a=JSON.parse(r.value);if(!Array.isArray(a)||!a.every(v=>v&&Array.isArray(v.fields)&&v.fields.every(f=>f&&Array.isArray(f.polygon)&&Array.isArray(f.spawns))))return;
+      collections.splice(0,collections.length,...a);draw=null;choose(a.length?0:-1);e.detail.restored.add(r);
+    }catch{}
+  });
   el('form').addEventListener('submit',e=>{if(draw||collections.some(v=>!v.fields.length||v.fields.some(f=>!f.spawns.length))){e.preventDefault();say('Finish drawing and place at least one object inside every field, or remove empty fields.');return;}el('json').value=JSON.stringify(collections);});
   loadZone();if(collections.length)choose(0);else{choose(-1);el('name').value=objectives[0]?.name||'';}
 })();

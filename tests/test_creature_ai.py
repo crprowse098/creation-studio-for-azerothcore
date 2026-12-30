@@ -20,7 +20,7 @@ class CreatureAI(unittest.TestCase):
    publishing.validate_world(new,lambda q:'MyISAM' if 'creature_text' in q else 'InnoDB')
  def test_wiring(self):
   index=Path('source/public/index.php').read_text()
-  for part in ("wbAiView([],false)","wbAiPosted()","'ai_base'=>$ai","wbAiApply($id,0,$rules,$ai)","['_studio_ai']","wbAiApply($new,0,$rules,[])"):
+  for part in ("wbAiView($newDraft??[],false)","wbAiPosted()","'ai_base'=>$ai","wbAiApply($id,0,$rules,$ai)","['_studio_ai']","wbAiApply($new,0,$rules,[])"):
    self.assertIn(part,index)
   self.assertIn('wbAiView(',Path('source/public/combat.php').read_text())
   self.assertIn('ai_revision=2',Path('standalone.py').read_text())

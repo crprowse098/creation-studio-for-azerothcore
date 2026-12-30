@@ -1,0 +1,51 @@
+/* Creation Studio for AzerothCore — compact vendor tables. GPL-3.0-only. */
+main .cs-npc-role .cs-vendor-workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-top:18px}
+main .cs-npc-role [data-npc-panel="vendor"]{container:cs-vendor/inline-size}
+@container cs-vendor (min-width:1280px){
+ main .cs-npc-role .cs-vendor-workspace{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ main .cs-npc-role .cs-vendor-pane > .cs-vendor-status{min-height:60px;margin:0 0 10px}
+}
+main .cs-npc-role .cs-vendor-pane{min-width:0;padding:14px;border:1px solid #435365;background:#141e2b;border-radius:8px}
+main .cs-npc-role .cs-vendor-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+main .cs-npc-role .cs-vendor-heading h4{font-size:16px;margin:0;color:#e6ebf3}
+main .cs-npc-role .cs-vendor-count{color:#e6b96e;font-variant-numeric:tabular-nums;white-space:nowrap}
+main .cs-npc-role .cs-vendor-filter{margin:0 0 10px}
+main .cs-npc-role .cs-vendor-filter input{padding:7px 10px;min-height:34px}
+main .cs-npc-role .cs-vendor-status{min-height:20px;margin:10px 0;overflow-wrap:anywhere}
+/* Exactly ten 40px rows plus a 40px sticky header; keep the outer editor compact. */
+main .cs-npc-role .cs-vendor-scroll{--vendor-row:40px;overflow:auto;max-height:calc(11 * var(--vendor-row) + 2px);border:1px solid #435365;border-radius:6px;scrollbar-gutter:stable;background:#121a27}
+main .cs-npc-role .cs-vendor-scroll:focus-visible{outline:2px solid #e6b96e;outline-offset:2px}
+main .cs-npc-role .cs-vendor-table{display:table!important;width:100%;min-width:555px;max-width:none;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:13px;margin:0;overflow:visible}
+main .cs-npc-role .cs-vendor-table th,main .cs-npc-role .cs-vendor-table td{box-sizing:border-box;height:var(--vendor-row);padding:0 8px;border:0;border-bottom:1px solid #303e51;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:18px}
+main .cs-npc-role .cs-vendor-table th{position:sticky;top:0;z-index:2;background:#243244;color:#cbd5e1;font-weight:600;text-align:left}
+main .cs-npc-role .cs-vendor-table th:nth-child(1){width:36px;text-align:center}
+main .cs-npc-role .cs-vendor-table th:nth-child(2){width:39px;text-align:center}
+main .cs-npc-role .cs-vendor-table th:nth-child(4){width:84px}
+main .cs-npc-role .cs-vendor-table th:nth-child(5){width:80px}
+main .cs-npc-role .cs-vendor-table th:nth-child(6){width:112px;text-align:right}
+main .cs-npc-role .cs-vendor-table td:nth-child(1),main .cs-npc-role .cs-vendor-table td:nth-child(2){text-align:center;padding:0 4px}
+main .cs-npc-role .cs-vendor-table td:nth-child(n+4){font-variant-numeric:tabular-nums}
+main .cs-npc-role .cs-vendor-table td:last-child{text-align:right}
+main .cs-npc-role .cs-vendor-table td.cs-vendor-empty{text-align:left;color:#93a3ba;white-space:normal;padding:0 12px}
+main .cs-npc-role .cs-vendor-table tbody tr:nth-child(even){background:#182332}
+main .cs-npc-role .cs-vendor-table tbody tr[data-selectable="true"]{cursor:pointer}
+main .cs-npc-role .cs-vendor-table tbody tr[data-selectable="true"]:hover{background:#29384a}
+main .cs-npc-role .cs-vendor-table tbody tr[data-selected="true"]{background:#344252}
+main .cs-npc-role .cs-vendor-table tbody tr[data-stocked="true"]{color:#93a3ba;cursor:default}
+main .cs-npc-role .cs-vendor-table tbody tr:last-child td{border-bottom:0}
+main .cs-npc-role .cs-vendor-table img{display:block;width:26px;height:26px;object-fit:contain;border-radius:4px;margin:auto}
+main .cs-npc-role .cs-vendor-table th button{display:block;width:100%;min-height:0;height:36px;padding:0;border:0;border-radius:0;background:transparent;text-align:inherit;font-size:inherit;color:inherit;white-space:nowrap}
+main .cs-npc-role .cs-vendor-table th[aria-sort="ascending"] button,main .cs-npc-role .cs-vendor-table th[aria-sort="descending"] button{color:#e6b96e}
+main .cs-npc-role .cs-vendor-table th button:focus-visible{outline:2px solid #e6b96e;outline-offset:-2px}
+main .cs-npc-role .cs-vendor-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px}
+main .cs-npc-role .cs-vendor-actions>span{margin-right:auto}
+main .cs-npc-role .cs-vendor-actions button{margin:0;min-height:34px;padding:6px 10px;font-size:13px}
+main .cs-npc-role .cs-vendor-actions .cs-vendor-danger{border-color:#98545a;color:#ffc0c0;background:#35252e}
+main .cs-npc-role .cs-vendor-table .cs-quality-0{color:#b0b0b0}
+main .cs-npc-role .cs-vendor-table .cs-quality-1{color:#e6ebf3}
+main .cs-npc-role .cs-vendor-table .cs-quality-2{color:#49ce65}
+main .cs-npc-role .cs-vendor-table .cs-quality-3{color:#4aabff}
+main .cs-npc-role .cs-vendor-table .cs-quality-4{color:#c18aff}
+main .cs-npc-role .cs-vendor-table .cs-quality-5{color:#ffad56}
+main .cs-npc-role .cs-vendor-table .cs-quality-6,main .cs-npc-role .cs-vendor-table .cs-quality-7{color:#e5cc80}
+main .cs-npc-role .cs-vendor-table .cs-vendor-item-name{font-weight:600}

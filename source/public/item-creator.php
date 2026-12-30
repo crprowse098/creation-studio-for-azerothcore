@@ -14,19 +14,27 @@ return $k==='subclass'?($subs[$class]??[]):($all[preg_match('/^stat_type[0-9]+$/
 function icPendingChanges($pending){$changes=$pending['changes']??[];unset($changes['StatsCount']);$allowed=icFields();if(!$changes||array_diff_key($changes,$allowed))throw new Exception('Pending revision contains unsupported fields. Open the item and save again; your supported changes are retained.');return $changes;}
 function icOwned($id){return (bool)q('SELECT 1 FROM audit WHERE message LIKE ? LIMIT 1',["Created custom item $id from source %"])->fetchColumn();}
 function icRow($id){return q('SELECT * FROM acore_world.item_template WHERE entry=?',[$id])->fetch(PDO::FETCH_ASSOC);}
-function icAction($action){global $db;$id=num($_POST['item_id']??0,900000,999999);$db->beginTransaction();$old=q('SELECT * FROM acore_world.item_template WHERE entry=? FOR UPDATE',[$id])->fetch(PDO::FETCH_ASSOC);
- if(in_array($action,['ic_edit','ic_export','ic_publish','ic_discard'],true)){if(!$old||!icOwned($id))throw new Exception('Only Studio-created items may be managed.');$r=$old;}else{if($old||icOwned($id))throw new Exception('Custom item ID already used.');$base=num($_POST['base']??0,0);$r=$base?icRow($base):[];if($base&&!$r)throw new Exception('Source item not found.');$r['entry']=$id;if(!$base&&isset(icColumns()['VerifiedBuild']))$r['VerifiedBuild']=12340;}
+function icAction($action,$publish=false,$draftId=0){global $db;$db->beginTransaction();
+ if($publish&&($_POST['offline']??'')!=='1')throw new Exception('Stop worldserver before publishing an item.');
+ if($publish){$draft=deployRequire('item',$draftId);$_POST=$draft['post']+['offline'=>'1'];}
+ elseif(!empty($_POST['deploy_token'])){$draftId=num($_POST['item_id']??0,900000,999999);deployRequire('item',$draftId);}
+ $id=csFieldNum('item_id',$_POST['item_id']??0,900000,999999);$old=q('SELECT * FROM acore_world.item_template WHERE entry=? FOR UPDATE',[$id])->fetch(PDO::FETCH_ASSOC);
+ if(in_array($action,['ic_edit','ic_export','ic_publish','ic_discard'],true)){if(!$old||!icOwned($id))throw new Exception('Only Studio-created items may be managed.');$r=$old;}else{if($old||icOwned($id)||($draftId!==$id&&(!csContentIdFree('item',$id)||deployRead('item',$id,true))))csFieldFail('item_id','Custom item ID already used or reserved.');$base=num($_POST['base']??0,0);$r=$base?icRow($base):[];if($base&&!$r)throw new Exception('Source item not found.');$r['entry']=$id;if(!$base&&isset(icColumns()['VerifiedBuild']))$r['VerifiedBuild']=12340;}
  if($action==='ic_export'){$db->rollBack();header('Content-Type: text/plain');header('Content-Disposition: attachment; filename="item-'.$id.'.sql"');echo 'START TRANSACTION;'."\n".'INSERT INTO `acore_world`.`item_template` (`'.implode('`,`',array_keys($r)).'`) VALUES ('.implode(',',array_map(fn($v)=>$v===null?'NULL':"CONVERT(X'".bin2hex((string)$v)."' USING utf8mb4)",array_values($r))).');'."\nCOMMIT;\n";exit;}
  if($action==='ic_discard'){revWrite('item',$id,null);$db->commit();return;}
  if($action==='ic_publish'){ $pending=revRead('item',$id); if(!$pending||!revBaseMatches($pending['base'],$old))throw new Exception('Live item changed or no pending revision. Discard and edit again.'); $changes=icPendingChanges($pending); if(isset($changes['displayid'])&&!q('SELECT 1 FROM acore_world.item_template WHERE displayid=? LIMIT 1',[$changes['displayid']])->fetchColumn())throw new Exception('Choose an existing display ID.'); q('UPDATE acore_world.item_template SET '.implode(',',array_map(fn($k)=>'`'.$k.'`=?',array_keys($changes))).' WHERE entry=?',array_merge(array_values($changes),[$id])); q('INSERT INTO audit(message) VALUES (?)',["Edited custom item $id: ".json_encode($old,JSON_THROW_ON_ERROR)]);revWrite('item',$id,null);$db->commit();return;}
- foreach(icFields() as $k=>$f){if(!array_key_exists($k,$_POST))throw new Exception('Missing item field: '.$k);$v=$_POST[$k];if($f[1]==='text'){if(!is_string($v)||strlen($v)>$f[3]||($k==='name'&&trim($v)===''))throw new Exception('Invalid '.$k);$r[$k]=$v;}else $r[$k]=num($v,$f[2],$f[3]);}
+ foreach(icFields() as $k=>$f){if(!array_key_exists($k,$_POST))throw new Exception('Missing item field: '.$k);$v=$_POST[$k];if($f[1]==='text'){if(!is_string($v)||strlen($v)>$f[3]||($k==='name'&&trim($v)===''))throw new Exception('Invalid '.$k);$r[$k]=$v;}else $r[$k]=csFieldNum($k,$v,$f[2],$f[3]);}
  if(($r['maxcount']??0)&&($r['stackable']??1)>$r['maxcount'])throw new Exception('Stack size exceeds maximum count.');if(!isset($r['displayid'])||!q('SELECT 1 FROM acore_world.item_template WHERE displayid=? LIMIT 1',[$r['displayid']])->fetchColumn())throw new Exception('Choose an existing display ID.');
  if($action==='ic_create'&&!empty($_POST['clear_links'])){foreach(array_keys($r) as $k)if(preg_match('/^(spellid_[1-5]|spelltrigger_[1-5]|spellcharges_[1-5]|spellppmRate_[1-5]|spellcooldown_[1-5]|spellcategory_[1-5]|spellcategorycooldown_[1-5]|ScriptName)$/i',$k))$r[$k]=strcasecmp($k,'ScriptName')===0?'':(stripos($k,'cooldown')!==false?-1:0);foreach(['startquest','PageText'] as $link)if(isset(icColumns()[$link]))$r[$link]=0;}
- if($action==='ic_edit'){$pending=revRead('item',$id);if($pending&&!revBaseMatches($pending['base'],$old))throw new Exception('Live item changed; discard pending revision first.');revWrite('item',$id,['base'=>$old,'changes'=>array_intersect_key($r,icFields())]);$db->commit();$_SESSION['item_notice']='Changes saved; live item unchanged.';return;}else {$r=array_intersect_key($r,icColumns());q(insertSql('item_template',$r),array_values($r));}
- q('INSERT INTO audit(message) VALUES (?)',[$action==='ic_create'?"Created custom item $id from source $base":"Edited custom item $id: ".json_encode($old,JSON_THROW_ON_ERROR)]);$db->commit();$_SESSION['item_notice']='Item published. Restart worldserver before testing.';}
+ if($action==='ic_edit'){$pending=revRead('item',$id);if($pending&&!revBaseMatches($pending['base'],$old))throw new Exception('Live item changed; discard pending revision first.');revWrite('item',$id,['base'=>$old,'changes'=>array_intersect_key($r,icFields())]);$db->commit();$_SESSION['item_notice']='Changes saved; live item unchanged.';return;}else {
+ if(!$publish){$post=deployPost(array_merge(['item_id','base','clear_links'],array_keys(icFields())));deployWrite('item',$id,['name'=>$r['name'],'post'=>$post,'row'=>$r]);$db->commit();$_SESSION['item_notice']='Item draft saved. Publish from the Item Library.';return;}
+ if($draftId!==$id)throw new Exception('Draft identity mismatch.');
+ $r=array_intersect_key($r,icColumns());q(insertSql('item_template',$r),array_values($r));}
+ q('INSERT INTO audit(message) VALUES (?)',[$action==='ic_create'?"Created custom item $id from source $base":"Edited custom item $id: ".json_encode($old,JSON_THROW_ON_ERROR)]);deployWrite('item',$id,null);$db->commit();$_SESSION['item_notice']='Item published. Restart worldserver before testing.';}
 function icTabs($item=false){?><nav class="panel" style="display:flex;gap:24px"><a href="?view=creatures" <?=!$item?'aria-current="page" style="font-weight:bold"':''?>>Creature</a><a href="?view=items" <?=$item?'aria-current="page" style="font-weight:bold"':''?>>Item</a></nav><?php }
 function icView(){
-    $base=num($_GET['base']??0,0);
+    $draftId=num($_GET['item_draft']??0,0,999999);$draft=$draftId?deployRead('item',$draftId):null;
+    $base=num($draft['post']['base']??$_GET['base']??0,0);
     $edit=num($_GET['item_edit']??0,0);
     $r=$edit?icRow($edit):($base?icRow($base):[]);
     $missing=false;
@@ -34,6 +42,7 @@ function icView(){
     elseif($edit){$base=0;}
     elseif($base&&!$r){$base=0;$r=[];$missing=true;}
     if($edit&&($pending=revRead('item',$edit)))$r=array_replace($r,array_intersect_key($pending['changes'],icFields()));
+    if($draft)$r=$draft['row'];
     $rawTerm=$_GET['item_find']??'';
     $term=is_string($rawTerm)?trim(substr($rawTerm,0,100)):'';
     $rows=[];
@@ -63,7 +72,7 @@ function icView(){
     $cloneUrl=fn($entry)=>'?view=items&base='.$entry.($term!==''?'&item_find='.rawurlencode($term):'');
     icTabs(true);
     ?>
-    <div class="top"><h1><?=$edit?'Edit Item':'Create Item'?></h1><a href="?view=creatures&amp;kind=item">← Item Library</a></div>
+    <div class="top"><h1><?=$edit?'Edit Item':'Create Item'?></h1><a class="cs-action cs-action-secondary" href="?view=creatures&amp;kind=item">← Item Library</a></div>
     <p class="muted">Create an independent item, clone an existing template, or use only its appearance. Original items remain unchanged.</p>
     <?php if(isset($_SESSION['item_notice'])){echo '<p class="panel">'.h($_SESSION['item_notice']).'</p>';unset($_SESSION['item_notice']);} ?>
     <?php if($missing):?><p class="error">The requested source or managed item is no longer available. Choose another item.</p><?php endif;?>
@@ -89,10 +98,10 @@ function icView(){
       #ic-preview-note{margin:0;font-size:13px;color:#aebed1}
     </style>
     <section class="panel boss-workspace item-workspace">
-      <h2>1. Choose an appearance</h2>
+      <div class="cs-subject-lead" data-art="item"><h2 class="cs-section-title">1. Choose an appearance</h2></div>
       <form method="get" class="boss-search" id="ic-search">
         <input type="hidden" name="view" value="items">
-        <?php if($edit):?><input type="hidden" name="item_edit" value="<?=$edit?>"><?php elseif($base):?><input type="hidden" name="base" value="<?=$base?>"><?php endif;?>
+        <?php if($draft):?><input type="hidden" name="item_draft" value="<?=h($draftId)?>"><?php elseif($edit):?><input type="hidden" name="item_edit" value="<?=$edit?>"><?php elseif($base):?><input type="hidden" name="base" value="<?=$base?>"><?php endif;?>
         <label>Find an item by name, entry or display ID<input name="item_find" maxlength="100" value="<?=h($term)?>" placeholder="Search items"></label>
         <button type="submit">Find appearances</button>
       </form>
@@ -107,13 +116,13 @@ function icView(){
           </button><?php endforeach;?></div><?php endif;?>
           <label>Display model<select id="ic-model" disabled><option value="">Choose an item first</option></select></label>
           <p class="muted" id="ic-source-status" role="status">Choose an item to preview.</p>
-          <a id="ic-preview-open" target="_blank" rel="noopener" hidden>Open full viewer ↗</a>
+          <a class="cs-action cs-action-secondary" id="ic-preview-open" target="_blank" rel="noopener" hidden>Open full viewer ↗</a>
           <button id="ic-preview-toggle" type="button" hidden>Show icon preview</button>
           <div class="ic-source-actions">
-            <a id="ic-clone" class="primary" <?=$edit?'style="display:none"':''?> <?=$selected?'href="'.h($cloneUrl($selected)).'"':'hidden'?>>Clone selected item</a>
+            <a id="ic-clone" class="primary cs-action cs-action-primary" <?=$edit?'style="display:none"':''?> <?=$selected?'href="'.h($cloneUrl($selected)).'"':'hidden'?>>Clone selected item</a>
             <button type="button" id="ic-use-appearance" disabled>Use appearance only</button>
           </div>
-          <?php if(!$edit):?><a href="?view=items">Create from scratch</a><?php endif;?>
+          <?php if(!$edit):?><a class="cs-action cs-action-primary" href="?view=items">Create from scratch</a><?php endif;?>
           <p id="ic-applied-status" class="muted" role="status"><?=$edit?'Use appearance only changes the Display ID below.':'Clone copies the source template. Use appearance only changes the Display ID below.'?></p>
         </div>
         <div class="creature-preview-stage ic-icon-stage">
@@ -127,13 +136,13 @@ function icView(){
           <iframe id="ic-preview-frame" title="Selected item 3D preview" allowfullscreen hidden></iframe>
         </div>
       </div>
-      <form method="post" id="ic-design"><?php token();?>
+      <form method="post" id="ic-design"><?php token();?><?php if($draft):?><input type="hidden" name="deploy_token" value="<?=h(pkHash($draft))?>"><?php endif;?>
         <input type="hidden" name="base" value="<?=$base?>">
-        <section class="boss-step" id="ic-design-step">
-          <h2>2. <?=$edit?'Edit your item':'Design your item'?></h2>
+        <section class="boss-step" id="ic-design-step"><div class="cs-illustrated-form"><div class="cs-form-fields">
+          <h2 class="cs-section-title" data-art="item">2. <?=$edit?'Edit your item':'Design your item'?></h2>
           <p class="muted ic-design-text"><?=h($edit?'Changes are staged until you publish them from the Item Library.':($base?'Cloning item #'.$base.' — '.$r['name'].'. Source properties are copied; adjust the fields below.':'Creating from scratch. Select an appearance above or enter an existing display ID.'))?></p>
           <div class="boss-fields">
-          <label>Custom item ID (900000–999999)<input type="number" name="item_id" min="900000" max="999999" required value="<?=$edit?:''?>" <?=$edit?'readonly':''?>></label>
+          <label>Custom item ID (900000–999999)<input type="number" name="item_id" data-cs-id="item" min="900000" max="999999" required value="<?=$edit?:($draft?$draftId:'')?>" <?=$edit||$draft?'readonly':''?>></label>
           <?php
           $defaults=['class'=>12,'Quality'=>1,'bonding'=>4,'ItemLevel'=>1,'maxcount'=>1,'stackable'=>1];
           $fields=icFields();$statFields=[];foreach($fields as $k=>$f)if(preg_match('/^stat_(type|value)[0-9]+$/',$k)){$statFields[$k]=$f;unset($fields[$k]);}
@@ -149,14 +158,15 @@ function icView(){
           foreach($fields as $k=>$f)$renderField($k,$f);
           ?>
           </div>
+          </div><div class="cs-form-art" data-art="item" aria-hidden="true"></div></div>
           <?php if($statFields):?><details class="ic-stat-details" <?=$base||$edit?'open':''?>><summary>Item stats</summary><div class="boss-fields"><?php foreach($statFields as $k=>$f)$renderField($k,$f);?></div></details><?php endif;?>
-          <?php if(!$edit&&$base):?><label class="boss-confirm"><input type="checkbox" name="clear_links" value="1" checked> Clear inherited spells, scripts, quest and page links</label><p class="muted">Other source properties are retained, including stats and restrictions.</p><?php endif;?>
+          <?php if(!$edit&&$base):?><label class="boss-confirm"><input type="checkbox" name="clear_links" value="1" <?=!$draft||!empty($draft['post']['clear_links'])?'checked':''?>> Clear inherited spells, scripts, quest and page links</label><p class="muted">Other source properties are retained, including stats and restrictions.</p><?php endif;?>
         </section>
         <section class="boss-step">
-          <h2>3. <?=$edit?'Save changes':'Publish'?></h2>
+          <h2 class="cs-section-title" data-art="tools">3. <?=$edit?'Save changes':'Save draft'?></h2>
           <p class="muted">Custom item IDs may show a red question mark in the original game client even with a valid display. Studio never modifies client files. Use an existing item ID in the Quest editor for original client icons.</p>
-          <?php if(!$edit):?><label class="boss-confirm"><input type="checkbox" name="offline" value="1" required> Worldserver stopped and world database backed up</label><?php endif;?>
-          <button class="primary" name="action" value="<?=$edit?'ic_edit':'ic_create'?>"><?=$edit?'Save changes':'Publish item'?></button> <a href="?view=creatures&amp;kind=item">Cancel</a>
+          
+          <button class="primary" name="action" value="<?=$edit?'ic_edit':'ic_create'?>"><?=$edit?'Save changes':'Save draft'?></button> <a class="cs-action cs-action-secondary" href="?view=creatures&amp;kind=item">Cancel</a>
         </section>
       </form>
     </section>

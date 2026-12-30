@@ -16,12 +16,13 @@ class PublicCreaturePlacements(unittest.TestCase):
         self.assertIn('Location &amp; spawns',index)
         self.assertIn('psRequirePlacementCreature($entry,0)',p)
         self.assertNotIn('Only rank 3 world bosses may have public placements',p)
-        self.assertIn('VALUES (?,?,0,0,1,1,?,?,?,?,?,?)',p)
+        self.assertIn('VALUES (?,?,?,?,1,1,?,?,?,?,?,?,0,0)',p)
         self.assertIn('if(creatureQuestRefs($entry))throw',p)
         self.assertIn("DELETE FROM acore_world.creature WHERE id=? AND guid=?",p)
         self.assertIn("name=\"action\" value=\"ps_unpublish\"",p)
         self.assertIn("'ps_publish','ps_unpublish'",index)
-        self.assertIn("!wbOwned($entry)&&!csSceneOwner($entry)",p)
+        self.assertIn("if(wbOwned($entry))return",p)
+        self.assertIn("if(csSceneOwner($entry))return",p)
         self.assertIn('name="context_creature"',p)
 
     def test_public_objectives_do_not_need_phasing(self):
