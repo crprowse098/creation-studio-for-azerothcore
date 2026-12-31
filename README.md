@@ -26,6 +26,9 @@ https://github.com/user-attachments/assets/79078ec3-3def-4329-b018-7df71c60a533
 ## Features
 
 - **World Collections** — organize creations by continent, occupied zone and named project; browse quests and quest chains with linked creature, item and object categories, counts, and a collapsible/resizable tree. Search, sort, filter and page through records in the center workspace.
+
+<img width="3338" height="1562" alt="worldbrowser" src="https://github.com/user-attachments/assets/d562d470-9fd3-48a3-9262-4e6f05513337" />
+  
 - **Vendor search and local item tooltips** — choose a compact result limit or All, select items across pages, and inspect item details by hovering or focusing item icons. Native vendor capacity remains 150 distinct stock entries.
 
 - **Portal Studio** — create one-way and linked travel portals, choose click or walk-through activation, set destination and return landings, restrict by level, faction or rewarded quest, and share supported portal packages.
