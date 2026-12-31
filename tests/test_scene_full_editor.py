@@ -1,5 +1,6 @@
 """Exercise the real rendered quest form for a published conversation."""
 from pathlib import Path
+from html.parser import HTMLParser
 import shutil
 import subprocess
 import unittest
@@ -46,7 +47,22 @@ eval('?>'.$form);
             self.assertIn(f'data-tab="{tab}"',r.stdout)
         for field,value in [('RewardMoney',500),('RewardXPDifficulty',3),('RewardItem1',889),('RewardAmount1',2)]:
             self.assertIn(f'name="{field}" type="number" value="{value}"',r.stdout)
-        self.assertIn('name="id" type="number" min="900000" max="999999" value="900000" readonly',r.stdout)
+        # Validate actual field semantics rather than attribute order (the
+        # editable-ID helper adds data-cs-id to both new and existing forms).
+        class QuestIdParser(HTMLParser):
+            fields=[]
+            def handle_starttag(self,tag,attrs):
+                values=dict(attrs)
+                if tag=='input' and values.get('name')=='id':
+                    self.fields.append(values)
+        parser=QuestIdParser()
+        parser.feed(r.stdout)
+        self.assertEqual(len(parser.fields),1)
+        field=parser.fields[0]
+        for key,value in {'type':'number','min':'900000','max':'999999','value':'900000','data-cs-id':'quest'}.items():
+            self.assertEqual(field.get(key),value)
+        self.assertIn('readonly',field)
+        self.assertIn('required',field)
         self.assertIn('name="scene_requested" value="1" checked disabled',r.stdout)
         self.assertIn('Scene &amp; placement →',r.stdout)
         self.assertIn('Save changes</button>',r.stdout)
