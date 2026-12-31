@@ -154,7 +154,7 @@ dashboard, including Worldserver, Authserver, MySQL and
 3D Viewer availability, process uptime, CPU utilization
 and memory usage. Switch between System Status, Overall Dashboard and Logs in the same tabbed workspace.
 
-<img width="3106" height="1946" alt="Dashboard" src="https://github.com/user-attachments/assets/46ed18b6-fe24-4740-bd41-6cd6ecfdadcf" />
+<img width="3446" height="1956" alt="3 8Dashboard" src="https://github.com/user-attachments/assets/e10657c4-7edc-4ccd-87d1-1d56a7a73c45" />
 
 ### Quest Studio
 
