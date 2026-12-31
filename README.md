@@ -39,7 +39,12 @@ https://github.com/user-attachments/assets/79078ec3-3def-4329-b018-7df71c60a533
 - **Create, save, publish** — separate dashboard publication, readable validation and editable available-ID suggestions; supported editor forms retain input after validation failures.
 
 - **Quest Studio** — create, edit, manage and publish quests, including native quest-map markers and multi-field collection objectives.
+
+  <img width="3360" height="1918" alt="QuestCreation" src="https://github.com/user-attachments/assets/9ac62d02-a48d-4ddf-b57f-dd2113439d29" />
+
 - **Quest Package Manager** — export quests, connected chains, standalone creatures and permanent world bosses with supported dependencies; review ID remapping, import drafts and stage revisions, or make independent copies.
+
+  
 - **Creature & Item Studio** — create and manage custom creatures and items, with custom combat AI and loot, permanent public creature spawns, and visual per-spawn patrols.
 - **World Boss Studio** — configure appearances, combat attributes, SmartAI abilities, original dialogue, summons, loot, placement and schedules.
 - **Reference Browser** — inspect game data, discover linked creature abilities with locally available spell descriptions and icons, and explore spawn locations.
