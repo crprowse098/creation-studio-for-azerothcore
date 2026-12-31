@@ -76,20 +76,29 @@ function csNpcValues($id,$old,$new,$r,$values,$abilities,$loot){
  }
  return $values;
 }
+// Search size is independent of the native vendor inventory's 150 slots.
+function csNpcSearchPage(array $request): array{
+ $term=$request['npc_vendor_search']??'';$filter=$request['category']??'all';
+ $classes=['armor'=>[4,null],'cloth'=>[4,1],'leather'=>[4,2],'mail'=>[4,3],'plate'=>[4,4],'shield'=>[4,6],'weapon'=>[2,null],'consumable'=>[0,null],'gem'=>[3,null],'trade'=>[7,null],'recipe'=>[9,null],'glyph'=>[16,null],'mount'=>[15,5]];
+ if(!is_string($term)||strlen($term)>100||!is_string($filter)||($filter!=='all'&&!isset($classes[$filter])))throw new Exception('Invalid search.');
+ $term=trim($term);$limit=$request['limit']??150;$limit=$limit==='all'?16777215:num($limit,1,16777215);
+ $offset=num($request['offset']??0,0,16777215);
+ $where=['entry BETWEEN 1 AND 16777215'];$args=[];
+ if($term!==''){if(ctype_digit($term)){$where[]='entry=?';$args[]=$term;}else{$where[]='name LIKE ?';$args[]='%'.$term.'%';}}
+ if(isset($classes[$filter])){[$class,$sub]=$classes[$filter];$where[]='`class`=?';$args[]=$class;if($sub!==null){$where[]='subclass=?';$args[]=$sub;}}
+ $level=num($request['required_level']??0,0,80);if($level){$where[]='RequiredLevel>=?';$args[]=$level;}
+ $from=' FROM acore_world.item_template WHERE '.implode(' AND ',$where);
+ $total=(int)q('SELECT COUNT(*)'.$from,$args)->fetchColumn();
+ $target=min($total,$limit);$take=min(500,max(0,$target-$offset));
+ $items=$take?q('SELECT entry,name,Quality,ItemLevel,displayid,BuyPrice,RequiredLevel'.$from." ORDER BY name,entry LIMIT $take OFFSET $offset",$args)->fetchAll(PDO::FETCH_ASSOC):[];
+ return ['items'=>$items,'total'=>$total,'target'=>$target,'offset'=>$offset,'has_more'=>$offset+count($items)<$target&&count($items)>0];
+}
 function csNpcSearch(){
  if(empty($_SESSION['admin'])){http_response_code(403);exit;}
+ session_write_close();
  header('Content-Type: application/json');header('Cache-Control: no-store');
- try{
-   $term=is_string($_GET['npc_vendor_search']??null)?trim($_GET['npc_vendor_search']):'';
-   $filter=$_GET['category']??'all';$classes=['armor'=>[4,null],'cloth'=>[4,1],'leather'=>[4,2],'mail'=>[4,3],'plate'=>[4,4],'shield'=>[4,6],'weapon'=>[2,null],'consumable'=>[0,null]];
-   if(strlen($term)>100||($filter!=='all'&&!isset($classes[$filter])))throw new Exception('Invalid search.');
-   $where=['entry BETWEEN 1 AND 16777215'];$args=[];
-   if($term!==''){if(ctype_digit($term)){$where[]='entry=?';$args[]=$term;}else{$where[]='name LIKE ?';$args[]='%'.$term.'%';}}
-   if(isset($classes[$filter])){[$class,$sub]=$classes[$filter];$where[]='`class`=?';$args[]=$class;if($sub!==null){$where[]='subclass=?';$args[]=$sub;}}
-   $level=num($_GET['required_level']??0,0,80);if($level){$where[]='RequiredLevel>=?';$args[]=$level;}
-   if($term===''&&$filter==='all'&&!$level){echo '[]';exit;}
-   echo json_encode(q('SELECT entry,name,Quality,ItemLevel,displayid,BuyPrice,RequiredLevel FROM acore_world.item_template WHERE '.implode(' AND ',$where).' ORDER BY name,entry LIMIT 150',$args)->fetchAll(PDO::FETCH_ASSOC),JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR);
- }catch(Throwable $e){http_response_code(400);echo '[]';}
+ try{echo json_encode(csNpcSearchPage($_GET),JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR);}
+ catch(Throwable $e){error_log($e->getMessage());http_response_code(400);echo '{"error":"Item search failed. Check the search values and try again."}';}
  exit;
 }
 function csNpcForm($d=null){
@@ -103,13 +112,15 @@ function csNpcForm($d=null){
   <p data-npc="explanation" class="muted"></p>
   <div data-npc-panel="vendor" hidden>
    <h3>Vendor inventory</h3>
-   <p class="muted">Select existing items. Stock is unlimited and prices use the items’ existing BuyPrice; the game enforces normal purchase and equip requirements. No original items are changed.</p>
-   <div class="boss-fields"><label>Item name or ID<input data-npc="search" placeholder="Search armor, weapons or supplies"></label><label>Category<select data-npc="category"><?php foreach(['all'=>'All categories','armor'=>'All armor','cloth'=>'Cloth armor','leather'=>'Leather armor','mail'=>'Mail armor','plate'=>'Plate armor','shield'=>'Shields','weapon'=>'Weapons','consumable'=>'Consumables'] as $key=>$label):?><option value="<?=h($key)?>"><?=h($label)?></option><?php endforeach;?></select></label><label>Minimum required level<input data-npc="level" type="number" min="0" max="80" value="0"></label></div><button type="button" data-npc="find">Search items</button>
+   <p class="muted">Select existing items. Each vendor supports up to 150 distinct inventory items (unlimited quantities). Prices use the items’ existing BuyPrice; the game enforces normal purchase and equip requirements. No original items are changed.</p>
+   <div class="boss-fields"><label>Item name or ID<input data-npc="search" placeholder="Search armor, weapons or supplies"></label><label>Category<select data-npc="category"><?php foreach(['all'=>'All categories','armor'=>'All armor','cloth'=>'Cloth armor','leather'=>'Leather armor','mail'=>'Mail armor','plate'=>'Plate armor','shield'=>'Shields','weapon'=>'Weapons','consumable'=>'Consumables','gem'=>'Gems','trade'=>'Trade goods','recipe'=>'Recipes','glyph'=>'Glyphs','mount'=>'Mounts'] as $key=>$label):?><option value="<?=h($key)?>"><?=h($label)?></option><?php endforeach;?></select></label><label>Minimum required level<input data-npc="level" type="number" min="0" max="80" value="0"></label></div>
+   <div class="cs-vendor-search-controls"><label>Maximum results <input data-npc="limit" type="number" min="1" max="16777215" value="150" step="1" aria-label="Maximum search results"></label><label><input data-npc="all" type="checkbox"> All</label><button type="button" data-npc="find">Search items</button></div>
    <div class="cs-vendor-workspace">
     <section class="cs-vendor-pane" aria-label="Search results">
      <div class="cs-vendor-heading"><h4>Search results</h4><span data-npc="result-count" class="muted">0 results</span></div>
      <p data-npc="search-status" class="muted cs-vendor-status" role="status">Search for items to add.</p>
      <div data-npc="results" class="cs-vendor-scroll" tabindex="0" role="region" aria-label="Scrollable search results"></div>
+     <div class="cs-vendor-pagination" data-npc="pagination" hidden><button type="button" data-npc="prev" aria-label="Previous results page">‹ Previous</button><span data-npc="page-status" class="muted" aria-live="polite"></span><button type="button" data-npc="next" aria-label="Next results page">Next ›</button></div>
      <div class="cs-vendor-actions"><span data-npc="result-selected" class="muted">0 selected</span><button type="button" data-npc="add">Add selected</button><button type="button" data-npc="addall">Add all results</button></div>
     </section>
     <section class="cs-vendor-pane" aria-label="Vendor inventory">
@@ -130,7 +141,7 @@ function csNpcForm($d=null){
   </div>
   <div data-npc-panel="public" hidden><p class="error">Services are available to eligible players who reach the NPC. GM Island is a location, not a GM-account access control.</p><label><input type="checkbox" name="npc_public_confirm" value="1"> I understand this service is not GM-account restricted.</label></div>
   <script type="application/json" data-npc="initial"><?=json_encode($stock,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR)?></script>
- </section><link rel="stylesheet" href="npc-services.css?v=370p4"><script src="npc-services.js?v=370p4" defer></script>
+ </section><link rel="stylesheet" href="npc-services.css?v=380p5"><script src="npc-services.js?v=380p5" defer></script>
  <?php
 }
 function csNpcGpsPoint($raw){

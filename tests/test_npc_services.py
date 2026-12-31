@@ -69,8 +69,8 @@ class NpcServices(unittest.TestCase):
         self.assertNotIn('data-npc="results" multiple',n)
         for key in ('results','stock','stock-filter','stock-fields','remove','clear','result-selected'):
             self.assertIn('data-npc="'+key+'"',n)
-        self.assertIn('npc-services.css?v=370p4',n)
-        self.assertIn('npc-services.js?v=370p4',n)
+        self.assertIn('npc-services.css?v=380p5',n)
+        self.assertIn('npc-services.js?v=380p5',n)
         self.assertIn('BuyPrice,RequiredLevel FROM acore_world.item_template WHERE entry=?',n)
         self.assertIn('max-height:calc(11 * var(--vendor-row) + 2px)',css)
         self.assertIn('position:sticky;top:0',css)

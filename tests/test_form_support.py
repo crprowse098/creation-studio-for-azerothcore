@@ -11,6 +11,10 @@ class FormSupport(unittest.TestCase):
             self.assertEqual((ROOT/'installer'/name).read_bytes(),(PUB/name).read_bytes())
             self.assertIn(name,(ROOT/'installer/index.html').read_text())
             self.assertIn(name,(ROOT/'installer-server.py').read_text())
+    def test_named_action_control_cannot_clobber_fetch_url(self):
+        js=(PUB/'form-support.js').read_text()
+        self.assertIn("fetch(s.form.getAttribute('action')||location.href",js)
+        self.assertNotIn("fetch(s.form.action",js)
     def test_id_collision_guards(self):
         for name,marker in [('index.php',"csContentIdFree('quest',$id)"),('index.php',"csContentIdFree('creature',$id)"),('item-creator.php',"csContentIdFree('item',$id)"),('worldboss.php',"csContentIdFree('creature',$id)"),('portal-studio.php',"csContentIdFree('portal',$root,$id)")]:
             self.assertIn(marker,(PUB/name).read_text())

@@ -162,8 +162,8 @@ function cpRows($id,$r,$back=false){
  }
  return ['template'=>$template,'spawn'=>$sp,'script'=>$script,'conditions'=>$conditions];
 }
-function cpAvailable($id,$exceptDraft=0){
- return ccEntryAvailable($id,$exceptDraft)&&!q('SELECT 1 FROM acore_world.smart_scripts WHERE source_type=1 AND entryorguid=? LIMIT 1 FOR UPDATE',[$id])->fetchColumn()&&!q('SELECT 1 FROM acore_world.conditions WHERE (SourceTypeOrReferenceId=22 AND SourceId=1 AND SourceEntry=?) OR (SourceTypeOrReferenceId=30 AND SourceGroup=1 AND SourceEntry=?) LIMIT 1 FOR UPDATE',[$id,$id])->fetchColumn();
+function cpAvailable($id,$exceptDraft=0,$exceptObject=0,$allowUnpublished=false){
+ return ccEntryAvailable($id,$exceptDraft,$exceptObject,$allowUnpublished)&&!q('SELECT 1 FROM acore_world.smart_scripts WHERE source_type=1 AND entryorguid=? LIMIT 1 FOR UPDATE',[$id])->fetchColumn()&&!q('SELECT 1 FROM acore_world.conditions WHERE (SourceTypeOrReferenceId=22 AND SourceId=1 AND SourceEntry=?) OR (SourceTypeOrReferenceId=30 AND SourceGroup=1 AND SourceEntry=?) LIMIT 1 FOR UPDATE',[$id,$id])->fetchColumn();
 }
 function cpAllocate($preferred,$used=[],$exceptDraft=0){
  if($preferred>=900000&&$preferred<=999999&&!in_array($preferred,$used,true)&&cpAvailable($preferred,$exceptDraft))return $preferred;
@@ -434,7 +434,7 @@ function cpPostedPoint($prefix){
  $raw=['gps_confirm'=>$_POST['gps_confirm']??''];
  foreach(['map','zone','area','x','y','z','orientation'] as $key){
   $v=$_POST[$prefix.$key]??null;
-  if(!is_scalar($v)||trim((string)$v)==='')throw new Exception('Select a complete '.(['from_'=>'entrance','to_'=>'destination','arrival_to_'=>'destination landing','arrival_from_'=>'return landing'][$prefix]??'portal location').' ('.$key.').');
+  if(!is_scalar($v)||trim((string)$v)==='')throw new Exception('Select a complete '.(['from_'=>'entrance','to_'=>'destination','arrival_to_'=>'destination landing','arrival_from_'=>'return landing'][$prefix]??(str_starts_with($prefix,'loc')?'object placement '.$prefix:'portal location')).' ('.$key.').');
   $raw['gps_'.$key]=$v;
  }
  $p=array_intersect_key(csNpcGpsPoint($raw),array_flip(['map','zone','area','x','y','z','orientation']));
@@ -535,7 +535,7 @@ function cpAction($a){
   $_SESSION['cp_preview']=['m'=>$m,'ids'=>$ids,'expires'=>time()+900];return;
  }
  if($a==='cp_cancel'){unset($_SESSION['cp_preview']);return;}
- $db->beginTransaction();
+ $db->beginTransaction();if(function_exists('wcLock'))wcLock();
  if($a==='cp_export'){
   $id=num($_POST['portal_id']??0,900000,999999);$group=cpGroup($id);foreach($group as $key=>$rec)cpGuard($key,$rec);
   $r=$group[$id];cpDependencies($r['recipe']);$m=cpManifest(['format'=>cpFormat($r['recipe']),'entries'=>$r['members'],'recipe'=>$r['recipe']]);$db->commit();
@@ -548,6 +548,7 @@ function cpAction($a){
     if(($_POST['offline']??'')!=='1')throw new Exception('Stop worldserver and back up world and Studio databases.');
     $r=cpRecipe($draft['recipe']);$m=cpManifest(['format'=>cpFormat($r),'entries'=>$draft['entries'],'recipe'=>$r]);$ids=cpPlan($m,false,$id);if(!empty($draft['fixed_entries'])&&$ids!==$draft['entries'])csFieldFail('portal_entry','A saved portal ID is now occupied. Discard the draft and create a new one with an available ID.');cpWrite($r,$ids,[],$id);
    }
+   if(function_exists('wcForget')){if($a==='cp_new_discard')wcForget('portal',$id);elseif($ids[0]!==$id){$wcState=wcState();$wcFolder=$wcState['members'][wcKey('portal',$id)]??null;wcForget('portal',$id);wcForget('portal',$ids[0]);if(isset($wcState['folders'][$wcFolder??'']))wcWrite('MEMBER',wcKey('portal',$ids[0]),$wcFolder);}}
    deployWrite('portal',$id,null);$db->commit();$_SESSION['cp_notice']=$a==='cp_new_publish'?'Portal published. Restart worldserver before testing.':'Unpublished portal discarded.';return;
   }
   if($a==='cp_import'){
@@ -596,7 +597,7 @@ function cpAction($a){
    $root=num($_POST['portal_id']??0,900000,999999);$group=cpGroup($root);
    if(cpPending($root,true))throw new Exception('Discard the pending portal draft before deleting the group.');
    foreach($group as $id=>$rec)cpGuard($id,$rec);
-   foreach($group as $id=>$rec)cpRemove($id,$rec);
+   foreach($group as $id=>$rec)cpRemove($id,$rec);if(function_exists('wcForget'))wcForget('portal',$root);
   }else throw new Exception('Unknown portal action.');
  }
  $db->commit();$_SESSION['cp_notice']='Portal group changes committed. Restart the managed worldserver before testing.';
@@ -657,14 +658,14 @@ function cpView(){
  $catalog['other_portals']=[];foreach($roots as $id=>$rec)if($id!==$edit)foreach(cpTravelPoints($rec['recipe'],$id) as $point)$catalog['other_portals'][]=$point;
  $src=$editor?cpAppearanceRows($search):[];
  ?><link rel="stylesheet" href="portal-studio.css?v=370final">
- <?php if(!$editor):?><div class="cs-brand-banner cs-brand-compact"><img src="azerothcore-banner.webp?brand=gold-compact-v3.7.0" alt="Creation Studio for AzerothCore — Community Edition" width="2170" height="364"></div><?php endif;?>
+ 
  <div class="top cs-dashboard-heading"><div><h1><?=$editor?($edit?'Edit Portal':($draft?'Edit portal draft':'Create Portal')):'Portal Dashboard'?></h1></div><?php if($editor):?><a class="cs-action cs-action-secondary" href="?view=portals">← Portal Dashboard</a><?php else:?><div class="cs-dashboard-actions"><a class="primary cs-create-button" href="?view=portals&new=1">+ Create Portal</a></div><?php endif;?></div>
  <?php if(isset($_SESSION['cp_notice'])):?><p class="guide" role="status"><?=h($_SESSION['cp_notice'])?></p><?php unset($_SESSION['cp_notice']);endif;?>
  <?php if(!$editor):?>
  <div class="stats"><div class="stat">Portal groups<strong><?=count($roots)+count($drafts)?></strong></div><div class="stat">Drafts<strong><?=count($drafts)?></strong></div><div class="stat">Published<strong><?=count($roots)?></strong></div></div>
  <section class="panel"><h2 class="cs-section-title" data-art="portal">All portals</h2><table><thead><tr><th>Name</th><th>Route</th><th>Status / access</th><th>Actions</th></tr></thead><tbody>
- <?php foreach($drafts as $id=>$d):$p=$d['recipe'];?><tr><td><?=h($p['name'])?></td><td class="cp-route"><?=h(cpRouteLabel($p,$catalog))?></td><td><span class="cs-status cs-status-draft">Draft</span><?php if($p['quest']):?><p><?=h($p['quest_title'].' #'.$p['quest'])?> · <?=q('SELECT ID FROM acore_world.quest_template WHERE ID=?',[$p['quest']])->fetchColumn()?'Published quest':'Publish quest first'?></p><?php endif;?></td><td><a class="cs-action cs-action-primary" href="?view=portals&amp;draft=<?=h($id)?>">Edit</a><?php cpDraftForm($id,$d);?></td></tr><?php endforeach;?>
- <?php foreach($roots as $id=>$rec):$p=$rec['recipe'];$revision=cpPending($id);?><tr><td><?=h($p['name'].' #'.$id)?></td><td class="cp-route"><?=h(cpRouteLabel($p,$catalog))?></td><td><span class="cs-status cs-status-published">Published</span> <span class="cs-status cs-status-<?=cpEnabled($p)?'neutral':'disabled'?>"><?=cpEnabled($p)?h(cpModeLabel($p)):'Disabled'?></span><?php if($revision):?> <span class="cs-status cs-status-modified">Unpublished changes</span><?php endif;?><p><?=h([0=>'Both factions',469=>'Alliance',67=>'Horde'][$p['team']].' · level '.$p['min_level'].'+')?></p></td><td><a class="cs-action cs-action-primary" href="?view=portals&amp;portal=<?=h($id)?>">Edit</a> · <a class="cs-action cs-action-secondary" href="?view=portals&amp;duplicate=<?=h($id)?>">Duplicate</a><?php cpRevisionForms($id,$rec,$revision);?><details><summary>More</summary><form method="post"><?php token();?><input type="hidden" name="portal_id" value="<?=h($id)?>"><button name="action" value="cp_export">Export published</button><button name="action" value="cp_check">Check ownership</button></form><form method="post"><?php token();?><input type="hidden" name="portal_id" value="<?=h($id)?>"><label>Type DELETE<input name="confirm" required pattern="DELETE"></label><label><input name="offline" type="checkbox" value="1" required> Server stopped and backups taken</label><button name="action" value="cp_delete">Delete group</button></form></details></td></tr><?php endforeach;?>
+ <?php foreach($drafts as $id=>$d):$p=$d['recipe'];?><tr id="wc-portal-<?=h($id)?>"><td><?=h($p['name'])?></td><td class="cp-route"><?=h(cpRouteLabel($p,$catalog))?></td><td><span class="cs-status cs-status-draft">Draft</span><?php if($p['quest']):?><p><?=h($p['quest_title'].' #'.$p['quest'])?> · <?=q('SELECT ID FROM acore_world.quest_template WHERE ID=?',[$p['quest']])->fetchColumn()?'Published quest':'Publish quest first'?></p><?php endif;?></td><td><a class="cs-action cs-action-primary" href="?view=portals&amp;draft=<?=h($id)?>">Edit</a><?php cpDraftForm($id,$d);?></td></tr><?php endforeach;?>
+ <?php foreach($roots as $id=>$rec):$p=$rec['recipe'];$revision=cpPending($id);?><tr id="wc-portal-<?=h($id)?>"><td><?=h($p['name'].' #'.$id)?></td><td class="cp-route"><?=h(cpRouteLabel($p,$catalog))?></td><td><span class="cs-status cs-status-published">Published</span> <span class="cs-status cs-status-<?=cpEnabled($p)?'neutral':'disabled'?>"><?=cpEnabled($p)?h(cpModeLabel($p)):'Disabled'?></span><?php if($revision):?> <span class="cs-status cs-status-modified">Unpublished changes</span><?php endif;?><p><?=h([0=>'Both factions',469=>'Alliance',67=>'Horde'][$p['team']].' · level '.$p['min_level'].'+')?></p></td><td><a class="cs-action cs-action-primary" href="?view=portals&amp;portal=<?=h($id)?>">Edit</a> · <a class="cs-action cs-action-secondary" href="?view=portals&amp;duplicate=<?=h($id)?>">Duplicate</a><?php cpRevisionForms($id,$rec,$revision);?><details><summary>More</summary><form method="post"><?php token();?><input type="hidden" name="portal_id" value="<?=h($id)?>"><button name="action" value="cp_export">Export published</button><button name="action" value="cp_check">Check ownership</button></form><form method="post"><?php token();?><input type="hidden" name="portal_id" value="<?=h($id)?>"><label>Type DELETE<input name="confirm" required pattern="DELETE"></label><label><input name="offline" type="checkbox" value="1" required> Server stopped and backups taken</label><button name="action" value="cp_delete">Delete group</button></form></details></td></tr><?php endforeach;?>
  <?php if(!$roots&&!$drafts):?><tr><td colspan="4">No portals yet.</td></tr><?php endif;?></tbody></table></section>
  <?php else:?>
  <section class="panel">

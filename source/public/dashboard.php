@@ -5,6 +5,12 @@ function studioDashboardLogSummary(string $message): string {
         return $m[1].' — recovery data retained';
     if(preg_match('/^CS PACKAGE (exported|installed) ([0-9a-f-]{36}) /',$message,$m))
         return 'Quest package '.$m[1].' · '.$m[2];
+    if(preg_match('/^WC FOLDER [a-f0-9]{32} /',$message,$m)){
+        $data=json_decode(substr($message,strlen($m[0])),true);
+        return is_array($data)?'World collection saved: '.($data['name']??'Collection'):'World collection removed (folder only)';
+    }
+    if(preg_match('/^WC MEMBER (quest|creature|item|boss|portal|object):([0-9]{6}) /',$message,$m))
+        return 'World collection assignment updated: '.ucfirst($m[1]).' #'.$m[2];
     return explode(': {',$message,2)[0];
 }
 function studio250Dashboard(array $all): void {
@@ -39,10 +45,14 @@ function studio250Dashboard(array $all): void {
     }catch(Throwable $e){error_log('Studio dashboard bosses: '.$e->getMessage());$stats=null;}
     $cards[]=['World Boss Manager','?view=worldboss','?view=worldboss&new=1','Create world boss',$stats];
     try {$stats=[];foreach(['Creatures'=>'creature_template','Items'=>'item_template','Game objects'=>'gameobject_template'] as $label=>$table)$stats[$label]=(int)q("SELECT COUNT(*) FROM acore_world.`$table`")->fetchColumn();}catch(Throwable $e){error_log('Studio dashboard references: '.$e->getMessage());$stats=null;}
+    if(function_exists('goBuilderEnabled')&&goBuilderEnabled()){
+      try{$objectStats=['Published'=>count(goBuilderOwned()),'Drafts / changes'=>count(deployList('object'))];}catch(Throwable $e){$objectStats=null;}
+      $cards[]=['Game Object Studio','?view=objects','?view=objects&new=1','Create object',$objectStats];
+    }
     $cards[]=['Reference Browser','?view=browser','?view=browser&tab=item','Browse items',$stats];
     }
     ?>
-    <div class="cs-brand-banner cs-brand-spaced"><img src="azerothcore-banner.webp?brand=gold-compact-v3.7.0" alt="Creation Studio for AzerothCore — Community Edition" width="2170" height="364"></div>
+    <div class="cs-brand-banner cs-brand-compact"><img src="azerothcore-banner.webp?brand=gold-compact-v3.8.0" alt="Creation Studio for AzerothCore — Community Edition" width="2170" height="364"></div>
     <div class="top"><div><h1>Creation Studio Dashboard</h1><p class="muted">Your AzerothCore content management workspace.</p></div><a class="cs-action cs-action-secondary" href="<?=h($refreshUrl)?>">Refresh</a></div>
     <section class="panel cs-dashboard-panel">
       <nav class="cs-dashboard-tabs" aria-label="Dashboard sections">
@@ -61,7 +71,7 @@ function studio250Dashboard(array $all): void {
     <?php elseif($active==='overview'): ?>
     <div class="cs-dashboard-content"><div class="cs250-grid">
     <?php foreach($cards as [$name,$url,$action,$label,$stats]): ?>
-    <section class="panel cs250-card"><h2 class="cs-section-title" data-art="<?=h(['Quest Studio'=>'quest','Creature Studio'=>'creature','World Boss Manager'=>'boss','Reference Browser'=>'reference'][$name]??'tools')?>"><a href="<?=h($url)?>"><?=h($name)?> →</a></h2>
+    <section class="panel cs250-card"><h2 class="cs-section-title" data-art="<?=h(['Quest Studio'=>'quest','Creature Studio'=>'creature','World Boss Manager'=>'boss','Reference Browser'=>'reference','Game Object Studio'=>'item'][$name]??'tools')?>"><a href="<?=h($url)?>"><?=h($name)?> →</a></h2>
     <?php if($stats===null): ?><p class="muted">Summary unavailable. Check server logs.</p><?php else: ?><div class="cs250-metrics"><?php foreach($stats as $key=>$value):?><div><strong><?=number_format($value)?></strong><small><?=h($key)?></small></div><?php endforeach;?></div><?php endif;?>
     <div class="cs250-links"><a class="cs-action cs-action-secondary" href="<?=h($url)?>">Open workspace</a><a class="primary<?=str_starts_with($label,'Create')?' cs-create-button':''?>" href="<?=h($action)?>"><?=h($label)?></a></div></section>
     <?php endforeach;?>

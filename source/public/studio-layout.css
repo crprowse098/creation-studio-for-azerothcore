@@ -165,9 +165,9 @@ main .cs-spell-search>button:not(.help-icon),main .cs-appearance-search>button:n
 
 
 /* Live version label for the retained original banner artwork. */
-.cs-brand-banner::after{content:"Community Edition v3.7.0";position:absolute;left:50%;top:85.4%;width:min(21.1cqw,276.6px,28.49vh);height:10%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;white-space:nowrap;background:linear-gradient(180deg,#092e54,#104879 50%,#061b36);font:700 min(1.53cqw,20.06px,2.0655vh)/1 Georgia,serif;color:#fff6dd;text-shadow:0 1px 2px #08121f;pointer-events:none}
+.cs-brand-banner::after{content:"Community Edition v3.8.0";position:absolute;left:50%;top:85.4%;width:min(21.1cqw,276.6px,28.49vh);height:10%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;white-space:nowrap;background:linear-gradient(180deg,#092e54,#104879 50%,#061b36);font:700 min(1.53cqw,20.06px,2.0655vh)/1 Georgia,serif;color:#fff6dd;text-shadow:0 1px 2px #08121f;pointer-events:none}
 
-/* 3.7.0: use the available workspace rather than a fixed-width content column. */
+/* 3.8.0: use the available workspace rather than a fixed-width content column. */
 .shell > main{max-width:none;width:100%;min-width:0;padding:clamp(14px,1.65vw,32px);container-type:inline-size;container-name:studio-workspace}
 .shell{grid-template-areas:"sidebar toolbar" "sidebar content";grid-template-rows:auto 1fr}
 .shell.studio-nav-collapsed{grid-template-columns:minmax(0,1fr);grid-template-areas:"toolbar" "content"}

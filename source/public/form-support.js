@@ -1,7 +1,7 @@
 /* Original Creation Studio contributions: Copyright (C) 2026 Christopher R. Prowse. GPL-3.0-only. */
 (() => {
  'use strict';
- const actions=new Set(['save','boss_create','cm_edit','ic_create','ic_edit','wb_save','cp_create','cp_stage','ps_save','ps_movement_save','ps_actor_layout','scene_save','scene_story_save','scene_move','cc_save','poi_save','chain_visual']);
+ const actions=new Set(['save','boss_create','cm_edit','ic_create','ic_edit','wb_save','cp_create','cp_stage','gob_save','ps_save','ps_movement_save','ps_actor_layout','scene_save','scene_story_save','scene_move','cc_save','poi_save','chain_visual']);
  const scope=document.querySelector('meta[name=cs-recovery-scope]')?.content;
  if(!scope)return;
  const states=new Map(), suggestions=new WeakMap(), prefix='cs-form-v1:', lifetime=86400000;
@@ -179,7 +179,7 @@
     const fd=new FormData(s.form);if(b?.name)fd.append(b.name,b.value);else if(!fd.has('action'))fd.append('action',a);
     s.busy=true;s.form.setAttribute('aria-busy','true');s.form.inert=true;
     try{
-       const response=await fetch(s.form.action||location.href,{method:'POST',body:fd,credentials:'same-origin',redirect:'error',cache:'no-store',headers:{'X-CS-Form':'1','Accept':'application/json'}});
+       const response=await fetch(s.form.getAttribute('action')||location.href,{method:'POST',body:fd,credentials:'same-origin',redirect:'error',cache:'no-store',headers:{'X-CS-Form':'1','Accept':'application/json'}});
        if(!(response.headers.get('Content-Type')||'').includes('application/json'))throw Error('Unexpected server response.');
        const data=await response.json();
        s.form.inert=false;

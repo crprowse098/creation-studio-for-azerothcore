@@ -207,9 +207,10 @@ function ccRepairAction(){
     $db->commit();
     $_SESSION['cc_notice']=$n?"Repaired $n collection interaction profile(s), keeping all placements. Restart worldserver.":'No collection interaction repair needed.';
 }
-function ccEntryAvailable($id,$exceptPortal=0){
+function ccEntryAvailable($id,$exceptPortal=0,$exceptObject=0,$allowUnpublished=false){
+    if(function_exists('deployRead')&&$id!==$exceptObject&&deployRead('object',$id))return false;
     if(function_exists('csPortalDraftReserved')&&(csPortalDraftReserved($id,$exceptPortal)||csIdPackageReserved('object',$id)))return false;
-    if(goStudioRecord($id)||q('SELECT 1 FROM acore_world.gameobject_template WHERE entry=? OR (type=3 AND data1=?) LIMIT 1 FOR UPDATE',[$id,$id])->fetchColumn())return false;
+    if((($record=goStudioRecord($id))&&!($allowUnpublished&&$id===$exceptObject&&!empty($record['builder'])&&!empty($record['unpublished'])))||q('SELECT 1 FROM acore_world.gameobject_template WHERE entry=? OR (type=3 AND data1=?) LIMIT 1 FOR UPDATE',[$id,$id])->fetchColumn())return false;
     foreach(['gameobject'=>'id','gameobject_loot_template'=>'Entry'] as $t=>$col)if(q("SELECT 1 FROM acore_world.`$t` WHERE `$col`=? LIMIT 1 FOR UPDATE",[$id])->fetchColumn())return false;
     if(q('SELECT 1 FROM acore_world.conditions WHERE SourceTypeOrReferenceId=4 AND SourceGroup=? LIMIT 1 FOR UPDATE',[$id])->fetchColumn())return false;
     foreach(['gameobject_queststarter'=>'id','gameobject_questender'=>'id','gameobject_questitem'=>'GameObjectEntry','gameobject_template_addon'=>'entry','gameobject_template_locale'=>'entry'] as $t=>$col)

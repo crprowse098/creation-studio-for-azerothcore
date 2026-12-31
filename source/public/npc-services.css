@@ -49,3 +49,11 @@ main .cs-npc-role .cs-vendor-table .cs-quality-4{color:#c18aff}
 main .cs-npc-role .cs-vendor-table .cs-quality-5{color:#ffad56}
 main .cs-npc-role .cs-vendor-table .cs-quality-6,main .cs-npc-role .cs-vendor-table .cs-quality-7{color:#e5cc80}
 main .cs-npc-role .cs-vendor-table .cs-vendor-item-name{font-weight:600}
+/* Search size is independent of native inventory capacity; keep the numeric input compact. */
+main .cs-npc-role .cs-vendor-search-controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px}
+main .cs-npc-role .cs-vendor-search-controls label{display:inline-flex;align-items:center;gap:8px;width:auto;margin:0;white-space:nowrap}
+main .cs-npc-role .cs-vendor-search-controls input[data-npc="limit"]{width:92px;max-width:92px;min-width:0;flex:0 0 92px;margin:0}
+main .cs-npc-role .cs-vendor-search-controls input[type="checkbox"]{width:auto;margin:0}
+main .cs-npc-role .cs-vendor-search-controls button{margin:0}
+main .cs-npc-role .cs-vendor-pagination:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+main .cs-npc-role .cs-vendor-pagination button{margin:0;padding:5px 10px;min-height:32px;font-size:13px}

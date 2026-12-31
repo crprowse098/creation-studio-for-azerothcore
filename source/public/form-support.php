@@ -9,7 +9,7 @@ function csFieldNum($field,$v,$min=0,$max=2147483647){
     try{return num($v,$min,$max);}catch(Exception $e){csFieldFail($field,"Enter a whole number between $min and $max.");}
 }
 function csFormAction($a){
-    return in_array($a,['save','boss_create','cm_edit','ic_create','ic_edit','wb_save','cp_create','cp_stage','ps_save','ps_movement_save','ps_actor_layout','scene_save','scene_story_save','scene_move','cc_save','poi_save','chain_visual'],true);
+    return in_array($a,['save','boss_create','cm_edit','ic_create','ic_edit','wb_save','cp_create','cp_stage','gob_save','ps_save','ps_movement_save','ps_actor_layout','scene_save','scene_story_save','scene_move','cc_save','poi_save','chain_visual'],true);
 }
 function csFormRequest(){return ($_SERVER['HTTP_X_CS_FORM']??'')==='1'&&csFormAction($_POST['action']??'');}
 function csFormReply($data,$status=200){
@@ -17,6 +17,7 @@ function csFormReply($data,$status=200){
     echo json_encode($data,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE);exit;
 }
 function csFormRedirect($location){
+    if(function_exists('wcAfterSave')&&!empty($_SESSION['admin']))$location=wcAfterSave($location);
     if(csFormRequest()&&!empty($_SESSION['admin']))csFormReply(['ok'=>true,'location'=>$location]);
     header('Location: '.$location);exit;
 }
@@ -26,12 +27,13 @@ function csFormFields($e,$action){
     if($e instanceof CsFieldException)return $e->fields;
     if($e instanceof PDOException)return [];
     $m=$e->getMessage();
-    $id=['save'=>'id','boss_create'=>'boss_id','ic_create'=>'item_id','wb_save'=>'id','cp_create'=>'portal_entry','cm_duplicate'=>'new_id'][$action]??null;
+    $id=['save'=>'id','boss_create'=>'boss_id','ic_create'=>'item_id','wb_save'=>'id','cp_create'=>'portal_entry','gob_save'=>'object_id','cm_duplicate'=>'new_id'][$action]??null;
     if($id&&preg_match('/(?:\bID\b.*(?:exists|already used|reserved|collision)|range exhausted|no free custom .*entry)/i',$m))return [$id];
     if(preg_match('/^Invalid ([a-zA-Z_][a-zA-Z_0-9]*): expected /',$m,$f))return [$f[1]];
     if(preg_match('/^Invalid (name|description|displayid)$|^Missing item field: ([A-Za-z0-9_]+)$/',$m,$f))return [$f[1]?:$f[2]];
     if(preg_match('/^Select a complete (entrance|destination|destination landing|return landing) \((map|zone|area|x|y|z|orientation)\)/',$m,$f))
         return [(['entrance'=>'from_','destination'=>'to_','destination landing'=>'arrival_to_','return landing'=>'arrival_from_'][$f[1]]).$f[2]];
+    if(preg_match('/^Select a complete object placement (loc[0-9]+_) \((map|zone|area|x|y|z|orientation)\)/',$m,$f))return [$f[1].$f[2]];
     if(str_contains($m,'creature name'))return ['boss_name'];
     if(str_contains($m,'Multipliers must'))return ['health','damage'];
     if(str_contains($m,'Appearance source')||str_contains($m,'Source has no display'))return ['base'];
@@ -64,7 +66,7 @@ function csContentIdFree($kind,$id,$exceptPortal=0){
     if(!in_array($kind,['quest','creature','item','object'],true))throw new Exception('Unknown ID type.');
     if(csIdPackageReserved($kind,$id)||pkOccupied($kind,$id))return false;
     if($kind==='creature'&&q('SELECT 1 FROM audit WHERE message=?',['wb_delete world boss '.$id])->fetchColumn())return false;
-    if($kind==='object'&&csPortalDraftReserved($id))return false;
+    if($kind==='object'&&!goBuilderAvailable($id))return false;
     return true;
 }
 function csNextContentId($kind,$start=null,$exceptPortal=0,$used=[]){
@@ -79,6 +81,7 @@ function csSuggestIdApi(){
     try{
         $kind=$_GET['suggest_id'];
         if(!is_string($kind)||!in_array($kind,['quest','creature','item','portal','object'],true))throw new Exception('Invalid ID type.');
+        if($kind==='object'&&!goBuilderEnabled())csFormReply(['ok'=>false,'error'=>'Standalone Game Object Studio is deferred.'],403);
         $start=isset($_GET['after'])?num($_GET['after'],899999,999999)+1:null;
         if($start===1000000)$start=900000;
         // Advisory only. The normal transactional save checks availability again.

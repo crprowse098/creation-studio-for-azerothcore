@@ -170,7 +170,7 @@ def run(cfg):
     verify_db(j); d.verify(meta,binding); account(j); m.health(meta['profile'])
     reset_confirmation=cfg.get('reset_confirmation')
     if reset_confirmation is not None:
-        if op!='PURGE' or meta['version'] not in ('3.6.0','3.6.1',VERSION) or reset_confirmation!='WORLD RESET '+meta['world']:
+        if op!='PURGE' or meta['version'] not in ('3.6.0','3.6.1','3.7.0',VERSION) or reset_confirmation!='WORLD RESET '+meta['world']:
             raise ValueError('Incorrect world reset confirmation or unsupported version')
         reset_recovery.verify(meta)
         j['world_reset']=True
@@ -192,7 +192,7 @@ def run(cfg):
             for table,col in (('gameobject_template','entry'),('gameobject','id'),('page_text','ID'),('gameobject_loot_template','Entry')):
                 query=f"SELECT COUNT(*) FROM {world}.{rd.ident(table)} g WHERE g.{rd.ident(col)} BETWEEN 900000 AND 999999 AND EXISTS (SELECT 1 FROM {studio}.audit a WHERE a.message LIKE CONCAT('GO STUDIO ',g.{rd.ident(col)},' %'))"
                 if rd.sql(query)!='0': raise ValueError('Published Game Object Studio content remains; preserve its ownership records or restore the clean world backup before purging.')
-        if op=='PURGE' and meta['version']=='3.7.0':
+        if op=='PURGE' and meta['version'] in publishing.NPC_SERVICE_VERSIONS:
             world=rd.ident(meta['world']); studio=rd.ident(db)
             for table, col, where in (('smart_scripts','entryorguid','g.source_type=1'),('conditions','SourceEntry','g.SourceTypeOrReferenceId=22 AND g.SourceId=1')):
                 query=f"SELECT COUNT(*) FROM {world}.{rd.ident(table)} g WHERE {where} AND EXISTS (SELECT 1 FROM {studio}.audit a WHERE a.message LIKE CONCAT('GO STUDIO ',g.{rd.ident(col)},' %'))"

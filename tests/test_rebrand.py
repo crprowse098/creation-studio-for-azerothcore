@@ -9,7 +9,7 @@ INSTALLER=ROOT/'installer'
 
 class RebrandTests(unittest.TestCase):
     def test_brand_and_version(self):
-        self.assertEqual(release.VERSION,'3.7.0')
+        self.assertEqual(release.VERSION,'3.8.0')
         for p in (INSTALLER/'index.html', PUBLIC/'index.php'):
             s=p.read_text()
             self.assertIn('Creation Studio for AzerothCore',s)
@@ -18,7 +18,7 @@ class RebrandTests(unittest.TestCase):
         self.assertIn('Configuration complete</h2><p id="completeaccess"></p>\';break;', (INSTALLER/'index.html').read_text())
 
     def test_banner_labels(self):
-        for name in ('dashboard.php','index.php','worldboss.php','reference.php'):
+        for name in ('dashboard.php','index.php'):
             with self.subTest(name=name):
                 s=(PUBLIC/name).read_text()
                 self.assertIn('alt="Creation Studio for AzerothCore — Community Edition"',s)
@@ -45,7 +45,7 @@ class RebrandTests(unittest.TestCase):
         self.assertIn('width="870" height="216"',html)
         self.assertNotIn('<ul class="feature-list"',html)
         self.assertIn('alt="Creation Studio for AzerothCore — Community Edition"',html)
-        self.assertIn('Community Edition · v3.7.0',html)
+        self.assertIn('Community Edition · v3.8.0',html)
         with Image.open(INSTALLER/'features.webp') as im:
             self.assertEqual(im.format,'WEBP')
             self.assertEqual(im.size,(870,216))

@@ -7,12 +7,12 @@ PUBLIC=ROOT/'source/public'
 class Preview7(unittest.TestCase):
     def test_portal_routes_and_isolation(self):
         index=(PUBLIC/'index.php').read_text()
-        self.assertIn("'collections','portals','deployment']))", index)
+        self.assertIn("'collections','portals','deployment','worldcollections']))", index)
         self.assertIn("cpAction($a)", index)
         self.assertIn("cpView();", index)
         self.assertIn("cpQuestGuard($id)", index)
         self.assertIn("cpQuestGuard($qid)", index)
-        self.assertIn("empty($r['portal'])",(PUBLIC/'gameobject-studio.php').read_text())
+        self.assertIn("empty($rec['portal'])",(PUBLIC/'gameobject-studio.php').read_text())
         self.assertIn("!empty($r['portal'])",(PUBLIC/'quest-packages.php').read_text())
     def test_precision_example(self):
         f32=lambda x:struct.unpack('f',struct.pack('f',x))[0]

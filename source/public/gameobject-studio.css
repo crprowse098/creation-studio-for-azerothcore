@@ -1,0 +1,13 @@
+/* Creation Studio Game Object Studio. GPL-3.0-only. */
+.go-table{overflow-x:auto;border:1px solid #415163;border-radius:7px}
+.go-table table{margin:0;min-width:520px;width:100%}
+.go-table th{background:#14202e;white-space:nowrap}
+.go-table td{vertical-align:top}
+.go-table td small{display:block;color:#a9b6c5;margin-top:4px}
+.go-table details form{padding:8px;border:1px solid #536477;margin:6px 0;border-radius:6px}
+.go-placement{border:1px solid #42566a;border-radius:8px;margin:10px 0;padding:10px;background:#152232}
+.go-placement summary{cursor:pointer;color:#edc17b;font-weight:650}
+.go-placement .cp-point{margin-top:10px}
+#go-add-placement,#go-add-loot{margin-top:12px}
+#go-source-status{overflow-wrap:anywhere}
+[data-object-editor] [hidden],.go-placement[hidden]{display:none!important}

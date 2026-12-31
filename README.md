@@ -1,8 +1,10 @@
 # Creation Studio for AzerothCore
 
-![Creation Studio for AzerothCore — Community Edition v3.7.0](docs/creation-studio-banner-3.7.0.webp)
+![Creation Studio for AzerothCore — original Community Edition banner](docs/creation-studio-banner-3.7.0.webp)
 
-**Community Edition · v3.7.0**
+**Community Edition · v3.8.0**
+
+Version 3.8.0 introduces [World Collections, improved vendor search and local item tooltips](RELEASE-3.8.0.md), plus the NPC service save fix and a streamlined dashboard layout.
 
 See [3.7.0 release notes](RELEASE-3.7.0.md) for Portal Studio, NPC services, exact GPS placement and patrols, dashboard publishing, a fantasy interface, contextual help, editable ID suggestions and form recovery.
 
@@ -10,7 +12,7 @@ See [3.7.0 release notes](RELEASE-3.7.0.md) for Portal Studio, NPC services, exa
 [![Build Status](https://github.com/crprowse098/creation-studio-for-azerothcore/actions/workflows/creation-studio-ci.yml/badge.svg?branch=main)](https://github.com/crprowse098/creation-studio-for-azerothcore/actions)
 [![License: GPLv3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/Platform-Debian%2013-red)
-[![Release](https://img.shields.io/badge/Release-v3.7.0-gold)](https://github.com/crprowse098/creation-studio-for-azerothcore/releases/latest)
+[![Release](https://img.shields.io/badge/Release-v3.8.0-gold)](https://github.com/crprowse098/creation-studio-for-azerothcore/releases/latest)
 
 [![Download Latest Release](https://img.shields.io/badge/Download-Latest%20Release-success?style=for-the-badge&logo=github)](https://github.com/crprowse098/creation-studio-for-azerothcore/releases/latest)
 
@@ -22,6 +24,9 @@ https://github.com/user-attachments/assets/79078ec3-3def-4329-b018-7df71c60a533
 [Download the sample quest (.csquest)](https://github.com/crprowse098/creation-studio-for-azerothcore/releases/download/v3.5.0/quest-900000-a32f0f33-f3f2-45c4-8ccc-72761a9a0897-r1.csquest) to explore how a scene is constructed.
 
 ## Features
+
+- **World Collections** — organize creations by continent, occupied zone and named project; browse quests and quest chains with linked creature, item and object categories, counts, and a collapsible/resizable tree. Search, sort, filter and page through records in the center workspace.
+- **Vendor search and local item tooltips** — choose a compact result limit or All, select items across pages, and inspect item details by hovering or focusing item icons. Native vendor capacity remains 150 distinct stock entries.
 
 - **Portal Studio** — create one-way and linked travel portals, choose click or walk-through activation, set destination and return landings, restrict by level, faction or rewarded quest, and share supported portal packages.
 - **NPC services and public placement** — manage vendors, trainers, bankers and civilian roles, exact GPS placement, reviewed relocation and visual patrols.
@@ -53,7 +58,7 @@ Quest package format 6 preserves collection fields, placements, orientation, res
 
 Creature editing opens a dedicated tabbed workspace, with shared-template warnings only when multiple uses exist. Item searches prioritize locally extracted icons, with optional 3D previews where supported. Find Existing Creature Abilities and the shared creature/world boss combat editor display available local spell icons, descriptions, aura text, cast times, cooldowns, ranges and costs as baseline information (not live combat simulation). The installer builds the optional local asset index and preserves existing client extraction on repair or upgrade.
 
-Standalone Game Object Studio creation/relocation is deferred; the read-only reference catalog, existing ownership records, collection fields and map markers remain available.
+Standalone Game Object Studio (decorations and treasure chests) is deferred in the public 3.8.0 release. The experimental code and existing preview records are preserved, but standalone authoring and publishing are disabled. The reference catalog, quest collection fields, map markers and Portal Studio remain available.
 
 ### Quest Package Manager (3.5.0)
 
@@ -121,14 +126,14 @@ The Creature Preview now reads native WotLK NPC appearance records and existing 
 ### World-building tools
 - **Quest Scene Director:** native gestures, facing, timed waits and short actor movement in the existing scene editor.
 - **Objective Planner:** delivery, interaction, investigation, proximity scenes, and explicitly limited rescue/defense/route/wait recipes.
-- **Game objects:** browse existing world objects in Reference Browser; create quest-owned collectibles using Quest Studio Collection Fields. Standalone Game Object Studio editing is deferred.
+- **Game objects:** browse existing world objects in Reference Browser; create quest-owned collectibles using Quest Studio Collection Fields. Standalone decorations, treasure chests and construction tools remain deferred.
 - **Visual Quest Chain Designer:** build ordered linear chains from saved drafts with protection for external links.
 
 See [Preview 4 release notes and testing guide](RELEASE-3.3.0-PREVIEW4.md) for limits, upgrade instructions and in-game test steps. True escort/survival/failure tracking, triggered combat summoning, portals and branching remain planned.
 
 ### Future development
 
-True escort quests, rescue/defense survival tracking, scripted ambushes and branching stories are planned for a later release. They are not implemented in 3.7.0.
+True escort quests, rescue/defense survival tracking, scripted ambushes and branching stories are planned for a later release. They are not implemented in 3.8.0.
 
 ## Application Overview
 
@@ -321,10 +326,10 @@ Created and maintained by Christopher R. Prowse. Original copyrightable project 
 Download the installer archive and its .sha256 companion (or SHA256SUMS.txt) from the [latest release](https://github.com/crprowse098/creation-studio-for-azerothcore/releases/latest). On Debian or Linux, place both in the same directory and run:
 
 ```sh
-sha256sum -c creation-studio-for-azerothcore-3.7.0-community-edition.tar.gz.sha256
+sha256sum -c creation-studio-for-azerothcore-3.8.0-community-edition.tar.gz.sha256
 ```
 
-On macOS use `shasum -a 256 -c creation-studio-for-azerothcore-3.7.0-community-edition.tar.gz.sha256`. On Windows PowerShell use `Get-FileHash -Algorithm SHA256 creation-studio-for-azerothcore-3.7.0-community-edition.tar.gz` and compare with the published checksum. Do not install if the checksum differs.
+On macOS use `shasum -a 256 -c creation-studio-for-azerothcore-3.8.0-community-edition.tar.gz.sha256`. On Windows PowerShell use `Get-FileHash -Algorithm SHA256 creation-studio-for-azerothcore-3.8.0-community-edition.tar.gz` and compare with the published checksum. Do not install if the checksum differs.
 
 On a compatible Debian 13 x86-64 AzerothCore host, extract the archive into its own directory and run as root:
 
@@ -345,7 +350,7 @@ Storage checked on /opt: 2 GiB for Standard, 60 GiB for fresh or partial asset e
 
 ## Upgrading an existing installation
 
-Back up the Studio installation and both the managed world and Studio databases before upgrading. Extract this release separately; do not overwrite the installed application manually. Run `./install.sh`, then select **Repair installation** if already on 3.7.0, or **Upgrade installation** from an older supported release, for the verified registered realm in Maintenance Center. From an older version, alternatively, run `/usr/bin/python3 apply-patch.py` as root from the extracted installer directory, and confirm the displayed Studio database. The existing journaled maintenance routine preserves realm identity and grants, retains generated assets and viewer bundles, creates a protected backup, expands the Studio audit column if necessary, and checks Apache/application health. Once upgraded, Maintenance Center offers **Repair installation** instead.
+Back up the Studio installation and both the managed world and Studio databases before upgrading. Extract this release separately; do not overwrite the installed application manually. Run `./install.sh`, then select **Repair installation** if already on 3.8.0, or **Upgrade installation** from an older supported release, for the verified registered realm in Maintenance Center. From an older version, alternatively, run `/usr/bin/python3 apply-patch.py` as root from the extracted installer directory, and confirm the displayed Studio database. The existing journaled maintenance routine preserves realm identity and grants, retains generated assets and viewer bundles, creates a protected backup, expands the Studio audit column if necessary, and checks Apache/application health. Once upgraded, Maintenance Center offers **Repair installation** instead.
 
 The explicit supported-version rules include 3.5.0, 3.4.0, 3.3.2, 3.3.1, 3.3.0 and all 3.3.0 previews through Preview 4.3, 3.2.0, 3.2.0-preview1, 3.1.0, 3.0.0, RC12 Preview 6.9.1 and the earlier supported releases. Unknown or conflicting identities remain blocked. Never manually change database grants or identity metadata just to bypass these checks.
 
@@ -353,4 +358,4 @@ The explicit supported-version rules include 3.5.0, 3.4.0, 3.3.2, 3.3.1, 3.3.0 a
 
 Retain extracted assets with their matching checkpoint; do not remove game client data or server databases. Restart the installer to inspect recovery or maintenance status after failure. The root-only install log is `/var/log/creationstudio-install.log`. Follow the on-screen recovery guidance; recovery of some partially completed stages still requires manual diagnosis. Publishing is scoped to the verified realm and retains existing publishing safeguards, including world database backups and worldserver safety checks where required.
 
-See [RELEASE-3.7.0.md](RELEASE-3.7.0.md) for current instructions and limits, [RELEASE-3.6.0.md](RELEASE-3.6.0.md) for collection fields and quest markers, [RELEASE-3.5.0.md](RELEASE-3.5.0.md) for package and patrol details, [RELEASE-3.3.0-PREVIEW3.md](RELEASE-3.3.0-PREVIEW3.md) for historical revision instructions, [RELEASE-3.3.0-PREVIEW2.md](RELEASE-3.3.0-PREVIEW2.md) for historical revision and phase provisioning details, [RELEASE-3.3.0-PREVIEW1.md](RELEASE-3.3.0-PREVIEW1.md) for historical preview changes, [RELEASE-3.2.0.md](RELEASE-3.2.0.md) for the previous release, [RELEASE-3.1.0.md](RELEASE-3.1.0.md) for the previous release and [RELEASE-3.0.0.md](RELEASE-3.0.0.md) for release changes, [RC12-PREVIEW6.9.md](docs/history/RC12-PREVIEW6.9.md) for dependency provisioning details, and [README-HISTORY.md](docs/history/README-HISTORY.md) for historical development notes. Historical release instructions may no longer apply.
+See [RELEASE-3.8.0.md](RELEASE-3.8.0.md) for current instructions and limits, [RELEASE-3.7.0.md](RELEASE-3.7.0.md) for portals and NPC services, [RELEASE-3.6.0.md](RELEASE-3.6.0.md) for collection fields and quest markers, [RELEASE-3.5.0.md](RELEASE-3.5.0.md) for package and patrol details, [RELEASE-3.3.0-PREVIEW3.md](RELEASE-3.3.0-PREVIEW3.md) for historical revision instructions, [RELEASE-3.3.0-PREVIEW2.md](RELEASE-3.3.0-PREVIEW2.md) for historical revision and phase provisioning details, [RELEASE-3.3.0-PREVIEW1.md](RELEASE-3.3.0-PREVIEW1.md) for historical preview changes, [RELEASE-3.2.0.md](RELEASE-3.2.0.md) for the previous release, [RELEASE-3.1.0.md](RELEASE-3.1.0.md) for the previous release and [RELEASE-3.0.0.md](RELEASE-3.0.0.md) for release changes, [RC12-PREVIEW6.9.md](docs/history/RC12-PREVIEW6.9.md) for dependency provisioning details, and [README-HISTORY.md](docs/history/README-HISTORY.md) for historical development notes. Historical release instructions may no longer apply.

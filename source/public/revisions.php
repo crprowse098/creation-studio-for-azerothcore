@@ -9,7 +9,7 @@ function revButtons($kind,$id){if(!revRead($kind,$id))return;$prefix=$kind==='it
 // Drafts for new templates, portals and reviewed package uploads are Studio-only.
 // Append-only audit storage avoids new world tables and retains revision history.
 function deployList($kind){
- if(!in_array($kind,['creature','item','portal','package'],true))throw new Exception('Unknown draft kind.');
+ if(!in_array($kind,['creature','item','portal','package','object'],true))throw new Exception('Unknown draft kind.');
  $out=[];$seen=[];$prefix="DEPLOY DRAFT $kind ";
  foreach(q('SELECT message FROM audit WHERE message LIKE ? ORDER BY id DESC',[$prefix.'%'])->fetchAll(PDO::FETCH_COLUMN) as $raw){
   if(!preg_match('/^'.preg_quote($prefix,'/').'([0-9]{6}) /D',$raw,$m))continue;$id=(int)$m[1];if(isset($seen[$id]))continue;$seen[$id]=true;
@@ -21,7 +21,8 @@ function deployRead($kind,$id,$lock=false){
  return $raw===false?null:json_decode(substr($raw,strlen($prefix)),true,64,JSON_THROW_ON_ERROR);
 }
 function deployWrite($kind,$id,$d){
- if(!in_array($kind,['creature','item','portal','package'],true)||$id<900000||$id>999999)throw new Exception('Invalid draft identity.');
+ if(!in_array($kind,['creature','item','portal','package','object'],true)||$id<900000||$id>999999)throw new Exception('Invalid draft identity.');
+ if($kind!=='package'&&$d!==null&&function_exists('wcForget')&&!deployRead($kind,$id)&&!($kind==='object'&&goStudioRecord($id)))wcForget($kind,$id);
  $raw=json_encode($d,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE|JSON_PRESERVE_ZERO_FRACTION);
  if(strlen($raw)>4*1024*1024)throw new Exception('Draft too large.');
  q('INSERT INTO audit(message) VALUES (?)',["DEPLOY DRAFT $kind $id ".$raw]);
@@ -42,16 +43,16 @@ function deployTemplateForms($kind,$id,$d){?>
 function deployTemplateAction($a){
  global $db;$kind=$_POST['deploy_kind']??'';$id=num($_POST['deploy_id']??0,900000,999999);
  if(!in_array($kind,['creature','item'],true))throw new Exception('Invalid template type.');
- if($a==='deploy_template_discard'){$db->beginTransaction();deployRequire($kind,$id);deployWrite($kind,$id,null);$db->commit();return;}
+ if($a==='deploy_template_discard'){$db->beginTransaction();deployRequire($kind,$id);deployWrite($kind,$id,null);if(function_exists('wcForget'))wcForget($kind,$id);$db->commit();return;}
  if(($_POST['offline']??'')!=='1')throw new Exception('Stop worldserver and take backups first.');
  if($kind==='creature')bossCreate(true,$id);else icAction('ic_create',true,$id);
 }
 
 function deployCenter($all){
- $packages=deployList('package');$creatures=deployList('creature');$items=deployList('item');$portals=deployList('portal');
+ $packages=deployList('package');$creatures=deployList('creature');$items=deployList('item');$portals=deployList('portal');$objects=deployList('object');
  $quests=array_filter($all,fn($r)=>$r['status']==='draft'||questPending(json_decode($r['payload'],true)));
  $bosses=array_filter(q('SELECT * FROM world_bosses ORDER BY id')->fetchAll(),fn($b)=>!$b['guid']||revRead('worldboss',(int)$b['id']));
- ?><div class="cs-brand-banner cs-brand-compact"><img src="azerothcore-banner.webp?brand=gold-compact-v3.7.0" alt="Creation Studio for AzerothCore — Community Edition" width="2170" height="364"></div><div class="top"><h1>Deployment Center</h1></div>
+ ?><div class="top"><h1>Deployment Center</h1></div>
  <p>Prepare changes while the realm is online. During a maintenance window, stop the managed worldserver and back up both world and Studio databases before applying changes.</p>
  <section class="panel"><h2 class="cs-section-title" data-art="reference">1. Reviewed package imports</h2>
  <?php if(isset($_SESSION['package_notice'])):?><p role="status"><?=h($_SESSION['package_notice'])?></p><?php unset($_SESSION['package_notice']);endif;?>
@@ -60,7 +61,7 @@ function deployCenter($all){
  <form method="post"><?php token();?><input type="hidden" name="deploy_id" value="<?=h($id)?>"><input type="hidden" name="deploy_token" value="<?=h(pkHash($p))?>"><label><input type="checkbox" name="offline" value="1"> Worldserver stopped; world and Studio backups taken (required to install)</label><button class="primary" name="action" value="pk_deploy">Install reviewed dependencies</button> <button name="action" value="pk_recheck">Recheck mapping</button> <button name="action" value="pk_discard_staged">Discard package</button></form></div><?php endforeach;?></section>
  <section class="panel"><h2 class="cs-section-title" data-art="deployment">2. Publish staged creations</h2><p class="muted">Publish items and creatures first, then quest chains and portal prerequisites. Each existing guarded operation is committed separately; if one fails, earlier successful changes remain committed.</p>
  <table><thead><tr><th>Workspace</th><th>New drafts / changes</th><th>Review and publish</th></tr></thead><tbody>
- <?php foreach([['Items',count($items)+count(array_filter(array_keys(icLibrary()),fn($id)=>revRead('item',$id))),'?view=creatures&kind=item'],['Creatures',count($creatures),'?view=creatures&kind=creature'],['World bosses',count($bosses),'?view=worldboss'],['Quests',count($quests),'?view=dashboard'],['Portals',count($portals)+count(array_filter(array_keys(cpRoots()),fn($id)=>cpPending($id))),'?view=portals']] as [$name,$n,$url]):?><tr><td><?=h($name)?></td><td><?=h($n)?></td><td><a class="cs-action cs-action-primary" href="<?=h($url)?>">Open dashboard →</a></td></tr><?php endforeach;?></tbody></table><p><a class="cs-action cs-action-primary" href="?view=chains">Publish a linked quest chain together →</a></p></section>
+ <?php foreach([['Items',count($items)+count(array_filter(array_keys(icLibrary()),fn($id)=>revRead('item',$id))),'?view=creatures&kind=item'],['Creatures',count($creatures),'?view=creatures&kind=creature'],['World bosses',count($bosses),'?view=worldboss'],['Quests',count($quests),'?view=dashboard'],['Game objects',count($objects),'?view=objects'],['Portals',count($portals)+count(array_filter(array_keys(cpRoots()),fn($id)=>cpPending($id))),'?view=portals']] as [$name,$n,$url]):if($name==='Game objects'&&!goBuilderEnabled())continue;?><tr><td><?=h($name)?></td><td><?=h($n)?></td><td><a class="cs-action cs-action-primary" href="<?=h($url)?>">Open dashboard →</a></td></tr><?php endforeach;?></tbody></table><?php if($objects&&!goBuilderEnabled()):?><p class="muted"><?=count($objects)?> preserved standalone object draft(s). Editing and publishing deferred.</p><?php endif;?><p><a class="cs-action cs-action-primary" href="?view=chains">Publish a linked quest chain together →</a></p></section>
  <section class="panel"><h2 class="cs-section-title" data-art="tools">3. Remove unused content</h2><p>Review assignments and remove dependent quests and placements before deleting creatures or bosses. Existing ownership and player-progress protections remain in effect. Published items cannot be deleted here because player inventory is not verified.</p><p><a class="cs-action cs-action-danger" href="?view=delete">Delete quests</a> · <a class="cs-action cs-action-secondary" href="?view=creatures">Creature library</a> · <a class="cs-action cs-action-secondary" href="?view=worldboss">World bosses</a> · <a class="cs-action cs-action-secondary" href="?view=portals">Portals</a></p></section>
  <p class="guide">After verifying successful changes, restart the managed worldserver and test the affected content in game.</p><?php
 }

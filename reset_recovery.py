@@ -33,6 +33,12 @@ def audit_references(studio, sql):
                 if type(guid) is not int or not 1 <= guid <= 4294967295:
                     raise ValueError()
                 objects.add(guid)
+                guids = record.get("guids", [guid])
+                if (not isinstance(guids, list) or not 1 <= len(guids) <= 12
+                        or any(type(x) is not int or not 1 <= x <= 4294967295 for x in guids)
+                        or guids[0] != guid or len(set(guids)) != len(guids)):
+                    raise ValueError()
+                objects.update(guids)
                 trigger = record.get("trigger")
                 if trigger is not None:
                     if not isinstance(trigger, dict) or type(trigger.get("entry")) is not int or trigger["entry"] != int(match[1])+300000:
@@ -95,7 +101,7 @@ def verify(meta, sql=None):
             predicate += f" OR (w.type IN (3,10) AND w.Data1 {RANGE}) OR (w.type=9 AND w.Data0 {RANGE})"
         probe(table, table, predicate)
 
-    if meta.get("version") in ("3.7.0",):
+    if meta.get("version") in publishing.NPC_SERVICE_VERSIONS:
         probe("npc_vendor", "npc_vendor", in_range("entry"))
         probe("creature_default_trainer", "creature_default_trainer", in_range("CreatureId"))
         for table,col in (("creature_template","entry"),("creature","id"),("creature_template_model","CreatureID"),("creature_template_addon","entry"),("creature_loot_template","Entry"),("creature_text","CreatureID"),("npc_vendor","entry"),("creature_default_trainer","CreatureId"),("creature_queststarter","id"),("creature_questender","id")):

@@ -1,19 +1,19 @@
 # Creation Studio for AzerothCore
-## Debian 13 installation guide — 3.7.0 Community Edition
+## Debian 13 installation guide — 3.8.0 Community Edition
 
-Read [3.7.0 release notes](RELEASE-3.7.0.md), [3.6.1 preview notes](RELEASE-3.6.1-PREVIEW.md) and [3.6.0 release notes](RELEASE-3.6.0.md) before installing or upgrading, including collection and map-marker requirements, scope of grants, asset-index behavior, and recovery limitations.
+Read [3.8.0 release notes](RELEASE-3.8.0.md), [3.7.0 release notes](RELEASE-3.7.0.md), [3.6.1 preview notes](RELEASE-3.6.1-PREVIEW.md) and [3.6.0 release notes](RELEASE-3.6.0.md) before installing or upgrading, including collection and map-marker requirements, scope of grants, asset-index behavior, and recovery limitations.
 
 See [3.5.0 release notes](RELEASE-3.5.0.md) for package sharing, public spawns, patrols and compatibility limits.
 
-For the complete 3.3.0 feature list, local maps, mounted scenes, and safe upgrade instructions, see [3.3.0 release notes](RELEASE-3.3.0.md). See [3.3.1 release notes](RELEASE-3.3.1.md) for the compact timeline editor. See [3.4.0 release notes](RELEASE-3.4.0.md) for the four-tab Scene & Placement workspace, visual actor placement, the 48-step timeline and the Studio audit capacity fix. In Maintenance Center, choose Upgrade installation from an older version or Repair installation if already running 3.7.0; do not uninstall or reset the realm. The installer runs database-free PHP mounted-scene, scene-deletion, dashboard and item-creator checks and lints staged PHP before deployment. The database-free 48-step compiler and scene actor reservation tests are also required. Published scenes can reserve new eligible actors using the placement dropdown and attach them to the original phase during publication. After the existing Studio database backup succeeds, upgrade or repair expands audit.message from TEXT to MEDIUMTEXT when needed. An already expanded column is retained. This is a one-way capacity increase: application rollback does not shrink the column. Older editors are not restored over longer saved timelines. Existing Complete installations receive the verified precompiled viewer; no client re-extraction is needed. Scene placement, native map markers and collection fields require a Maps or Complete profile. Standalone Game Object Studio editing is deferred.
+For the complete 3.3.0 feature list, local maps, mounted scenes, and safe upgrade instructions, see [3.3.0 release notes](RELEASE-3.3.0.md). See [3.3.1 release notes](RELEASE-3.3.1.md) for the compact timeline editor. See [3.4.0 release notes](RELEASE-3.4.0.md) for the four-tab Scene & Placement workspace, visual actor placement, the 48-step timeline and the Studio audit capacity fix. In Maintenance Center, choose Upgrade installation from an older version or Repair installation if already running 3.8.0; do not uninstall or reset the realm. The installer runs database-free PHP mounted-scene, scene-deletion, dashboard and item-creator checks and lints staged PHP before deployment. The database-free 48-step compiler and scene actor reservation tests are also required. Published scenes can reserve new eligible actors using the placement dropdown and attach them to the original phase during publication. After the existing Studio database backup succeeds, upgrade or repair expands audit.message from TEXT to MEDIUMTEXT when needed. An already expanded column is retained. This is a one-way capacity increase: application rollback does not shrink the column. Older editors are not restored over longer saved timelines. Existing Complete installations receive the verified precompiled viewer; no client re-extraction is needed. Scene placement, native map markers and collection fields require a Maps or Complete profile. Standalone Game Object Studio authoring and publication are deferred. Existing preview drafts, world rows and ownership records remain preserved; do not use an older application rollback over them.
 
-For an existing 3.6.1, 3.6.0 or 3.5.0 installation, choose **Upgrade installation**; use **Repair installation** only on 3.7.0. The upgrade adds realm-scoped INSERT, UPDATE, DELETE privileges on npc_vendor and creature_default_trainer; older releases also receive the existing quest POI privileges. Trainer curricula are read-only. If a realm administrator temporarily granted UPDATE on the world database's creature_template_addon table during patrol testing, remove only that temporary grant before maintenance; see the release notes. Installers validate the actual realm identity and grants, and the worldserver must be stopped before publishing movement or importing packages. Back up both databases first.
+For an existing 3.7.0, 3.6.1, 3.6.0 or 3.5.0 installation, choose **Upgrade installation**; use **Repair installation** only on 3.8.0. There are no new grants from 3.7.0 to 3.8.0. Upgrades from earlier supported versions retain the existing realm-scoped NPC service and quest POI privilege checks. Trainer curricula are read-only. If a realm administrator temporarily granted UPDATE on the world database's creature_template_addon table during patrol testing, remove only that temporary grant before maintenance; see the release notes. Installers validate the actual realm identity and grants, and the worldserver must be stopped before publishing movement or importing packages. Back up both databases first.
 
 Historical development walkthroughs: [mounted scenes](RELEASE-3.3.0-PREVIEW4.2.md), [local scene maps](RELEASE-3.3.0-PREVIEW4.3.md), [humanoid rendering](RELEASE-3.3.0-PREVIEW4.1.md), and [published quest revisions](RELEASE-3.3.0-PREVIEW3.md).
 
 Created and maintained by Christopher R. Prowse.
 
-This guide walks through a fresh AzerothCore installation with the optional Playerbots module, followed by Creation Studio 3.7.0. If you already have a working AzerothCore server, skip to **Part 2**, after verifying the prerequisites.
+This guide walks through a fresh AzerothCore installation with the optional Playerbots module, followed by Creation Studio 3.8.0. If you already have a working AzerothCore server, skip to **Part 2**, after verifying the prerequisites.
 
 Creation Studio is an independent community project, not an official AzerothCore release. Playerbots is optional for Creation Studio. No modifications to the game client are required.
 
@@ -452,15 +452,15 @@ Do not enter `/opt/wotlk-client/Data` as the client root. No game-client executa
 
 ## 13. Download and extract the installer
 
-Download the 3.7.0 Community Edition archive and its SHA-256 file from the GitHub release. Verify its SHA-256 checksum before extracting. Transfer the archive to your server, for example into your administrative SSH user's home directory.
+Download the 3.8.0 Community Edition archive and its SHA-256 file from the GitHub release page. Verify its SHA-256 checksum before extracting. Transfer the archive to your server, for example into your administrative SSH user's home directory.
 
 On the server:
 
 ```bash
-sudo mkdir -p /opt/creation-studio-3.7.0
-sudo tar -xzf ~/creation-studio-for-azerothcore-3.7.0-community-edition.tar.gz \
-  -C /opt/creation-studio-3.7.0
-cd /opt/creation-studio-3.7.0/creation-studio-installer
+sudo mkdir -p /opt/creation-studio-3.8.0
+sudo tar -xzf ~/creation-studio-for-azerothcore-3.8.0-community-edition.tar.gz \
+  -C /opt/creation-studio-3.8.0
+cd /opt/creation-studio-3.8.0/creation-studio-installer
 sudo ./install.sh
 ```
 

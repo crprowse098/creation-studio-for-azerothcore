@@ -269,6 +269,21 @@
   return {get,setEnabled,initFrom,setAuto,sourceMode:()=>mode.value,setOverlay:o=>{overlay=o;drawTravel();},isPending:()=>enabled&&pending};
  }
  for(const panel of form.querySelectorAll('[data-cp-point]'))panels[panel.dataset.cpPoint]=editor(panel);
+ if(form.dataset.objectEditor==='1'){
+  const sync=()=>{for(const [key,panel] of Object.entries(panels)){
+   const control=form.elements['use_'+key],enabled=!control||control.checked;
+   panel.setEnabled(enabled);form.elements[key+'_respawn'].disabled=!enabled;
+  }};
+  for(const c of form.querySelectorAll('[data-go-use]'))c.addEventListener('change',()=>{unconfirm();sync();});
+  const add=form.querySelector('#go-add-placement');
+  add.addEventListener('click',()=>{
+   const detail=[...form.querySelectorAll('[data-go-placement]')].find(d=>d.hidden||!form.elements['use_'+d.dataset.goPlacement]?.checked&&d.dataset.goPlacement!=='loc0');
+   if(!detail)return;detail.hidden=false;detail.open=true;form.elements['use_'+detail.dataset.goPlacement].checked=true;sync();unconfirm();
+  });
+  form.addEventListener('invalid',e=>{const d=e.target.closest('details');if(d)d.open=true;},true);
+  form.addEventListener('submit',e=>{if(Object.values(panels).some(p=>p.isPending())){e.preventDefault();unconfirm();}},true);
+  sync();return;
+ }
  const el=form.elements,$=s=>form.querySelector(s),auto=el.automatic_arrivals,clearances=catalog.landing_clearances||{};
  const other=(catalog.other_portals||[]).map(p=>({...p,current:false}));
  const activeWalk=()=>!!el.activation&&el.activation.value!=='click'&&!el.portal_disabled?.checked;

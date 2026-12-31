@@ -28,8 +28,8 @@ const controls={};
 const make=(name,tag,parent=root)=>{const e=new Element(tag);e.dataset.npc=name;controls[name]=e;parent.append(e);return e;};
 const role=make('role','select');role.value='vendor';make('explanation','p');
 const vendor=new Element('div');vendor.dataset.npcPanel='vendor';root.append(vendor);
-for(const [name,tag] of Object.entries({'search':'input','category':'select','level':'input','find':'button','results':'div','result-count':'span','search-status':'p','result-selected':'span','add':'button','addall':'button','stock':'div','stock-fields':'div','stock-filter':'input','count':'strong','stock-selected':'span','remove':'button','clear':'button','status':'p'}))make(name,tag,vendor);
-controls.category.value='all';controls.level.value='0';
+for(const [name,tag] of Object.entries({'search':'input','category':'select','level':'input','limit':'input','all':'input','pagination':'div','prev':'button','next':'button','page-status':'span','find':'button','results':'div','result-count':'span','search-status':'p','result-selected':'span','add':'button','addall':'button','stock':'div','stock-fields':'div','stock-filter':'input','count':'strong','stock-selected':'span','remove':'button','clear':'button','status':'p'}))make(name,tag,vendor);
+controls.category.value='all';controls.level.value='0';controls.limit.value='150';
 const repair=new Element('input');repair.name='npc_role[repair]';vendor.append(repair);
 const trainer=new Element('div');trainer.dataset.npcPanel='trainer';root.append(trainer);trainer.append(new Element('select'));
 const publicPanel=new Element('div');publicPanel.dataset.npcPanel='public';root.append(publicPanel);
@@ -40,7 +40,8 @@ const document={querySelectorAll:s=>form.querySelectorAll(s),createElement:t=>ne
 global.document=document;
 let data=[];let allowClear=false;
 global.window={confirm:()=>allowClear};
-global.fetch=async()=>({ok:true,json:async()=>data});
+const requests=[];global.fetch=async url=>{const q=new URLSearchParams(String(url).slice(1));requests.push(q);const offset=+q.get('offset'),target=Math.min(data.length,q.get('limit')==='all'?data.length:+q.get('limit'));const items=data.slice(offset,Math.min(offset+500,target));return {ok:true,json:async()=>({items,total:data.length,target,offset,has_more:offset+items.length<target})};};
+const preferences=new Map();global.localStorage={getItem:k=>preferences.get(k),setItem:(k,v)=>preferences.set(k,v)};
 require('../../source/public/npc-services.js');
 const $=k=>controls[k];
 const rows=k=>$(k).querySelectorAll('tbody tr').filter(x=>x.dataset.entry);
@@ -83,7 +84,7 @@ const head=k=>$(k).querySelector('thead input');
  assert.equal($('addall').disabled,true);
  // Cap is enforced even when adding all, and the user's existing slots are preserved.
  data=[...Array(150)].map((_,i)=>({entry:1000+i,name:'Bulk '+i,BuyPrice:i}));
- await $('find').click();$('addall').click();assert.equal(posted().length,150);
+ await $('find').click();$('addall').click();assert.equal(posted().length,13);allowClear=true;$('addall').click();allowClear=false;assert.equal(posted().length,150);
  assert.deepEqual(posted().slice(0,13),[...originalIds.slice(1),'300','301']);
  assert.match($('status').textContent,/not added: inventory limit reached/);
  // Role changes must not submit hidden vendor IDs, nor erase them from the editor.
@@ -93,5 +94,20 @@ const head=k=>$(k).querySelector('thead input');
  $('stock-filter').value='1000';$('stock-filter').oninput();assert.equal(rows('stock').length,1);
  $('clear').click();assert.equal(posted().length,150);allowClear=true;$('clear').click();assert.deepEqual(posted(),[]);
  assert.equal($('count').textContent,'0 / 150');assert.equal($('clear').disabled,true);
+ // User-defined limits and all results are independent of the 150 slot stock cap.
+ data=[...Array(622)].map((_,i)=>({entry:1000+i,name:'Bulk '+String(i).padStart(4,'0'),displayid:99}));
+ $('limit').value='322';$('limit').onchange();await $('find').click();
+ assert.equal($('result-count').textContent,'322 / 622 matching');
+ assert.equal(rows('results').length,150);head('results').click();assert.equal($('result-selected').textContent,'322 selected');
+ $('next').click();assert.equal(rows('results').length,150);assert.equal(head('results').checked,true);
+ check('results')[0].click();assert.equal($('result-selected').textContent,'321 selected');
+ $('next').click();assert.equal(rows('results').length,22);
+ assert.equal(rows('results')[0].children[1].children[0].dataset.csItem,'1300');
+ assert.equal(JSON.parse(preferences.get('cs.vendor.search.v1')).limit,322);
+ $('all').checked=true;$('all').onchange();assert.equal($('limit').disabled,true);
+ await $('find').click();assert.equal($('result-count').textContent,'622 / 622 matching');assert.equal(requests.at(-1).get('offset'),'500');
+ assert.equal(requests.at(-1).get('limit'),'all');assert.equal(rows('results').length,150);assert.equal(posted().length,0);
+ $('addall').click();assert.equal(posted().length,150);assert.match($('status').textContent,/472 not added/);
+ 
  console.log('Vendor table: sorted display, stock ordering, filtered select-all, row selection, multi-add/remove, deduplication, limit, role switch and confirmed clear passed.');
 })().catch(e=>{console.error(e);process.exit(1);});

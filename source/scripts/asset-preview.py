@@ -15,7 +15,8 @@ import sys
 import tempfile
 
 SCHEMA = {'ItemDisplayInfo': 25, 'Spell': 234, 'SpellIcon': 2,
-          'SpellCastTimes': 4, 'SpellDuration': 4, 'SpellRange': 40}
+          'SpellCastTimes': 4, 'SpellDuration': 4, 'SpellRange': 40,
+          'SpellItemEnchantment': 38, 'GemProperties': 5}
 BASE = Path(__file__).resolve().parent
 LIMIT = 200
 
@@ -160,7 +161,7 @@ def build(root, locale, server, dest):
     os.close(fd)
     try:
         with closing(sqlite3.connect(tmp)) as conn, conn:
-            conn.executescript('CREATE TABLE items(id INTEGER PRIMARY KEY, icon TEXT); CREATE TABLE spells(id INTEGER PRIMARY KEY, icon TEXT, details TEXT); CREATE TABLE textures(icon TEXT,path TEXT,priority INTEGER,PRIMARY KEY(icon,path));')
+            conn.executescript('CREATE TABLE items(id INTEGER PRIMARY KEY, icon TEXT); CREATE TABLE spells(id INTEGER PRIMARY KEY, icon TEXT, details TEXT); CREATE TABLE textures(icon TEXT,path TEXT,priority INTEGER,PRIMARY KEY(icon,path)); CREATE TABLE enchantments(id INTEGER PRIMARY KEY, name TEXT); CREATE TABLE gems(id INTEGER PRIMARY KEY, enchant INTEGER, color INTEGER);')
             priority = 0
             seen_dirs = set()
             for p in locations:
@@ -197,6 +198,13 @@ def build(root, locale, server, dest):
                     detail['source'] = source
                     yield r[0],iconmap.get(r[133],''),json.dumps(detail,ensure_ascii=False,separators=(',',':'))
             conn.executemany('INSERT OR IGNORE INTO spells VALUES(?,?,?)',spellrows())
+            # Verified 3.3.5a DBC schemas. Missing or incompatible tables remain empty.
+            (records,pool),_ = table('SpellItemEnchantment')
+            conn.executemany('INSERT OR IGNORE INTO enchantments VALUES(?,?)',
+                ((r[0],next((v for off in r[14:30] if (v:=string(pool,off))),'')) for r in records if r[0]))
+            (records,_),_ = table('GemProperties')
+            conn.executemany('INSERT OR IGNORE INTO gems VALUES(?,?,?)',
+                ((r[0],r[1],r[4]) for r in records if r[0]))
             counts = {t:conn.execute('SELECT count(*) FROM '+t).fetchone()[0] for t in ('items','spells','textures')}
         os.replace(tmp,dest)
         return counts
@@ -218,6 +226,17 @@ def details(conn, ids):
             out[str(id)] = json.loads(row[0])
             out[str(id)]['icon'] = bool(row[1])
     return out
+
+
+def item_effects(conn, gem, bonus):
+    # Older index files can still serve basic item tooltips.
+    try:
+        row = conn.execute('SELECT g.color,e.name FROM gems g LEFT JOIN enchantments e ON e.id=g.enchant WHERE g.id=?',(gem,)).fetchone()
+        enchant = conn.execute('SELECT name FROM enchantments WHERE id=?',(bonus,)).fetchone()
+    except sqlite3.OperationalError:
+        return {}
+    return {'gem_color':row[0] if row else None, 'gem_effect':row[1] if row else None,
+            'socket_bonus':enchant[0] if enchant else None}
 
 
 def png(conn, kind, id, root, cache):
@@ -271,6 +290,9 @@ def main(args):
             if len(values)>LIMIT or not all(re.fullmatch(r'[0-9]{1,10}',v) and 0<int(v)<=2147483647 for v in values):
                 return 1
             print(json.dumps(details(conn,[int(v) for v in values]),ensure_ascii=False))
+            return 0
+        if len(args)==3 and args[0]=='item-effects' and all(re.fullmatch(r'[0-9]{1,10}',v) and int(v)<=2147483647 for v in args[1:]):
+            print(json.dumps(item_effects(conn,int(args[1]),int(args[2])),ensure_ascii=False))
             return 0
         if len(args)==3 and args[0]=='icon' and args[1] in ('item','spell') and re.fullmatch(r'[0-9]{1,10}',args[2]) and 0<int(args[2])<=2147483647:
             data = png(conn,args[1],int(args[2]),'/opt/wotlk-assets',BASE/'icon-cache')

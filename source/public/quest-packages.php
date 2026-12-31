@@ -294,7 +294,7 @@ function pkOccupied($kind,$id){
  if($kind==='quest'){if(retiredId($id)||q('SELECT 1 FROM drafts WHERE id=?',[$id])->fetchColumn())return true;foreach(['quest_template_addon'=>'ID','quest_offer_reward'=>'ID','quest_request_items'=>'ID','creature_queststarter'=>'quest','creature_questender'=>'quest','quest_poi'=>'QuestID','quest_poi_points'=>'QuestID'] as $t=>$c)if(existsId($t,$c,$id))return true;}
  elseif($kind==='creature'){if(managedCreature($id)||wbOwned($id)||existsId('npc_vendor','entry',$id)||existsId('creature_default_trainer','CreatureId',$id)||existsId('creature_template_model','CreatureID',$id)||existsId('creature_loot_template','Entry',$id)||existsId('creature_text','CreatureID',$id)||existsId('creature_template_addon','entry',$id)||existsId('smart_scripts','entryorguid',$id)||existsId('creature','id',$id)||q("SELECT 1 FROM placement_drafts WHERE CAST(JSON_UNQUOTE(JSON_EXTRACT(payload,'$.entry')) AS UNSIGNED)=? LIMIT 1",[$id])->fetchColumn())return true;}
  elseif($kind==='item'){if(icOwned($id))return true;}
- elseif(goStudioRecord($id)||existsId('gameobject','id',$id)||(function_exists('csPortalDraftReserved')&&csPortalDraftReserved($id)))return true;
+ elseif((function_exists('deployRead')&&deployRead('object',$id))||goStudioRecord($id)||existsId('gameobject','id',$id)||(function_exists('csPortalDraftReserved')&&csPortalDraftReserved($id)))return true;
  return false;
 }
 function pkAssign($source,$reserved,$occupied){
@@ -339,6 +339,7 @@ function pkPatrolTerrain($pt){
 }
 function pkTerrain($p){$t=csSceneTerrainPoint($p['zone'],$p['map'],$p['x'],$p['y']);if(abs($t['z']-$p['z'])>0.05||isset($p['area'])&&$p['area']!==$t['area'])throw new Exception('Imported position differs from local terrain. Rescout the original location before importing.');return $t;}
 function pkApplyItem($id,$r){
+ if(function_exists('wcForget'))wcForget('item',$id);
  $f=$r['fields'];if(!empty($f['displayid'])&&!q('SELECT 1 FROM acore_world.item_template WHERE displayid=? LIMIT 1',[$f['displayid']])->fetchColumn())throw new Exception('Item display missing on destination.');
  $base=pkItemBase($r['source'],$r['clear_links']);if(!empty($base['ScriptName']))throw new Exception('External item script cannot be imported.');
  $base=array_replace($base,$f,['entry'=>$id]);if(!$r['source']&&isset(icColumns()['VerifiedBuild']))$base['VerifiedBuild']=12340;
@@ -360,6 +361,7 @@ function pkApplyCreature($id,$r,$update,$packageQuests){
   $set=implode(',',array_map(fn($k)=>"`$k`=?",array_keys($fields)));q("UPDATE acore_world.creature_template SET $set WHERE entry=?",[...array_values($fields),$id]);
   q('DELETE FROM acore_world.creature_template_model WHERE CreatureID=?',[$id]);
  }else{
+  if(function_exists('wcForget'))wcForget(isset($r['boss'])?'boss':'creature',$id);
   $oldAi=[];$oldLoot=[];$npc=isset($r['npc'])?csNpcDefinition($r['npc']):csNpcDefault();csNpcGuard($id,csNpcDefault());$row=['entry'=>$id,'npcflag'=>csNpcFlag($npc),'AIName'=>'','ScriptName'=>'','lootid'=>0,'VerifiedBuild'=>12340]+$fields;
   q(insertSql('creature_template',$row),array_values($row));
  }
@@ -396,7 +398,7 @@ function pkApply($m,$plan,$copy=false){
   }
  }
  foreach($m['entities']['creature'] as $src=>$r)if(in_array($actions['creature'][$src],['Create','Update'],true))pkApplyCreature($map['creature'][$src],pkTransform('creature',$r,$map),$actions['creature'][$src]==='Update',array_values($map['quest']));
- foreach($m['entities']['quest'] as $src=>$r)if($actions['quest'][$src]==='Create')q('INSERT INTO drafts(id,payload) VALUES (?,?)',[$map['quest'][$src],pkJson(pkRemapQuest($r['fields'],$map))]);
+ foreach($m['entities']['quest'] as $src=>$r)if($actions['quest'][$src]==='Create'){if(function_exists('wcForget'))wcForget('quest',$map['quest'][$src]);q('INSERT INTO drafts(id,payload) VALUES (?,?)',[$map['quest'][$src],pkJson(pkRemapQuest($r['fields'],$map))]);}
  foreach($m['entities']['object'] as $src=>$r)if($actions['object'][$src]==='Create')pkApplyObject($map['object'][$src],pkTransform('object',$r,$map));
  $batch=[];$staged=[];
  foreach($m['entities']['quest'] as $src=>$r){
@@ -500,7 +502,7 @@ function pkExport($root,$name,$author,$description,$fork=false,$rootKind='quest'
 function pkTransaction($fn){
  global $db;
  if((int)q("SELECT GET_LOCK('creation_studio_quest_package_v1',10)")->fetchColumn()!==1)throw new Exception('Another package operation is in progress.');
- try{$db->beginTransaction();$r=$fn();$db->commit();return $r;}
+ try{$db->beginTransaction();if(function_exists('wcLock'))wcLock();$r=$fn();$db->commit();return $r;}
  catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
  finally{q("SELECT RELEASE_LOCK('creation_studio_quest_package_v1')");}
 }
@@ -543,7 +545,7 @@ function pkAction($action){
 }
 function pkView($all){
  $tab=$_GET['pk_tab']??'export';if(!in_array($tab,['export','import','installed'],true))$tab='export';
- ?><div class="cs-brand-banner cs-brand-compact"><img src="azerothcore-banner.webp?brand=gold-compact-v3.7.0" alt="Creation Studio for AzerothCore — Community Edition" width="2170" height="364"></div><div class="top"><div><h1>Quest Package Manager</h1><p class="muted">Share original quests and connected storylines as data-only .csquest packages. <a class="cs-action cs-action-primary" href="?view=deployment">Review staged imports in Deployment Center →</a></p></div></div>
+ ?><div class="top"><div><h1>Quest Package Manager</h1><p class="muted">Share original quests and connected storylines as data-only .csquest packages. <a class="cs-action cs-action-primary" href="?view=deployment">Review staged imports in Deployment Center →</a></p></div></div>
  <?php if(isset($_SESSION['package_notice'])):?><p class="panel" role="status"><?=h($_SESSION['package_notice'])?></p><?php unset($_SESSION['package_notice']);endif;?>
  <div class="panel"><nav class="tabs" aria-label="Quest package tasks"><?php foreach(['export'=>'Export','import'=>'Import','installed'=>'Installed packages'] as $k=>$label):?><a href="?view=packages&amp;pk_tab=<?=$k?>" style="padding:12px 16px;<?=$tab===$k?'border-bottom:2px solid #e6b96e;color:#f4c77c':''?>" <?=$tab===$k?'aria-current="page"':''?>><?=h($label)?></a><?php endforeach;?></nav>
  <?php if($tab==='export'):?><h2 class="cs-section-title" data-art="quest">Export quest or connected chain</h2><p class="muted">Includes linked Studio quests, their actors, encounter placement, scenes, rewards and supported creature/object dependencies. Items are references only and must already exist on the destination. Existing client assets are referenced, not bundled. Publish or discard pending revisions first.</p>

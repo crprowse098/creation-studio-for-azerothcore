@@ -92,11 +92,15 @@ def backup_public_sources(public, version=None):
     # Never skip a missing dependency declared by the backed-up application.
     feature_files={
         'portal-studio.php':('index.php',),
+        'gameobject-studio.css':('gameobject-studio.php',),
         'portal-studio.js':('index.php','portal-studio.php'),
         'portal-studio.css':('portal-studio.php',),
         'spawn-precision.php':('placement.php','worldboss-movement.php'),
         'spawn-recovery.php':('placement.php',),
         'npc-services.css':('npc-services.php',),
+        'item-tooltip.php':('index.php',),
+        'item-tooltip.js':('index.php',),
+        'item-tooltip.css':('index.php',),
         'gps-patrol.js':('worldboss-movement.php',),
         'fantasy-theme.css':('index.php',),
         'fantasy-art.webp':('fantasy-theme.css',),
@@ -106,6 +110,9 @@ def backup_public_sources(public, version=None):
         'form-support.css':('index.php',),
         'field-help.js':('index.php',),
         'login-theme.css':('index.php',),
+        'world-collections.php':('index.php',),
+        'world-collections.js':('index.php',),
+        'world-collections.css':('index.php',),
         'login-landscape.webp':('login-theme.css',),
         'login-divider.webp':('index.php',),
     }
@@ -132,9 +139,9 @@ def backup_public_sources(public, version=None):
             continue
         if version in ROLLBACK_VERSIONS and version not in publishing.POI_VERSIONS and p.name in ('quest-poi.php','quest-poi.js'):
             continue
-        if version in ROLLBACK_VERSIONS and version not in ('3.5.0','3.6.0','3.6.1',i.VERSION) and p.name=='quest-packages.php':
+        if version in ROLLBACK_VERSIONS and version not in ('3.5.0','3.6.0','3.6.1','3.7.0',i.VERSION) and p.name=='quest-packages.php':
             continue
-        if version in ROLLBACK_VERSIONS and version not in ('3.4.0','3.5.0','3.6.0','3.6.1',i.VERSION) and p.name in ACTOR_LAYOUT_PUBLIC_FILES:
+        if version in ROLLBACK_VERSIONS and version not in ('3.4.0','3.5.0','3.6.0','3.6.1','3.7.0',i.VERSION) and p.name in ACTOR_LAYOUT_PUBLIC_FILES:
             continue
         if version in ROLLBACK_VERSIONS and version not in LOCAL_SCENE_MAP_VERSIONS and p.name in LOCAL_SCENE_MAP_PUBLIC_FILES:
             continue
@@ -148,6 +155,14 @@ def backup_public_sources(public, version=None):
             continue
         candidate=public/p.name
         yield p.name, p if legacy and p.name in LEGAL_PUBLIC_FILES else candidate
+
+def verify_object_builder_rollback(installed, backup):
+    # Capability marker, not the authoring flag: the final release preserves
+    # standalone object data and therefore needs the same rollback restriction.
+    def supports(p):
+        return p.is_file() and any(f'const CS_OBJECT_BUILDER={flag};' in p.read_text() for flag in (0,1))
+    if supports(installed) and not supports(backup):
+        raise ValueError('Older application cannot manage standalone object drafts or ownership. Restore coordinated application and database backups.')
 
 def verify_portal_arrival_rollback(installed_portal, backup_portal):
     if installed_portal.is_file() and 'CS_PORTAL_FORMAT_ARRIVALS' in installed_portal.read_text() and (not backup_portal.is_file() or 'CS_PORTAL_FORMAT_ARRIVALS' not in backup_portal.read_text()):
@@ -192,6 +207,7 @@ def validate_backup(path, meta, binding):
     if installed.is_file() and (public/'index.php').is_file() and 'portal-studio.php' in installed.read_text() and 'portal-studio.php' not in (public/'index.php').read_text():
         raise ValueError('Older previews cannot manage portal ownership. Restore coordinated application and database backups.')
     verify_portal_arrival_rollback(i.DEST/'public/portal-studio.php',public/'portal-studio.php')
+    verify_object_builder_rollback(i.DEST/'public/gameobject-studio.php',public/'gameobject-studio.php')
     missing=[name for name,p in backup_public_sources(public,old['version']) if not p.is_file()]
     if meta['profile']=='complete': missing += [n+'/index.html' for n in ('viewer','item-viewer') if not (public/n/'index.html').is_file()]
     if missing: raise ValueError('Missing files: '+', '.join(missing))
@@ -264,8 +280,11 @@ def maintain(cfg):
         s.run(['php',str(s.BASE.parent/'tests/fixtures/actor_placement_smoke.php')])
         s.run(['php',str(s.BASE.parent/'tests/fixtures/shared_template_smoke.php')])
         s.run(['php',str(s.BASE.parent/'tests/fixtures/npc_services_smoke.php')])
+        s.run(['php',str(s.BASE.parent/'tests/fixtures/vendor_tooltip_smoke.php')])
         s.run(['php',str(s.BASE.parent/'tests/fixtures/gps_public_placement_smoke.php')])
         s.run(['php',str(s.BASE.parent/'tests/fixtures/portal_precision_smoke.php')])
+        s.run(['php',str(s.BASE.parent/'tests/fixtures/world_collections_smoke.php')])
+        s.run(['php',str(s.BASE.parent/'tests/fixtures/gameobject_builder_smoke.php')])
         s.run(['php',str(s.BASE.parent/'tests/fixtures/form_support_smoke.php')])
         s.run(['php',str(s.BASE.parent/'tests/fixtures/deployment_drafts_smoke.php')])
         for page in (s.BASE/'public').glob('*.php'): s.run(['php','-l',str(page)],stdout=subprocess.DEVNULL)
@@ -300,7 +319,7 @@ def maintain(cfg):
             shutil.copytree(public,stage)
             for name,p in backup_public_sources(selected/'public',target_meta['version']): shutil.copy2(p,stage/name)
             if profile=='complete': viewer_refresh.restore_bundles(selected/'public',stage)
-            if target_meta['version'] not in ('3.5.0','3.6.0','3.6.1',i.VERSION): (stage/'quest-packages.php').unlink(missing_ok=True)
+            if target_meta['version'] not in ('3.5.0','3.6.0','3.6.1','3.7.0',i.VERSION): (stage/'quest-packages.php').unlink(missing_ok=True)
             if target_meta['version'] not in LOCAL_SCENE_MAP_VERSIONS:
                 for name in LOCAL_SCENE_MAP_PUBLIC_FILES: (stage/name).unlink(missing_ok=True)
             if target_meta['version'] not in OBJECT_VERSIONS:
@@ -309,6 +328,10 @@ def maintain(cfg):
                 for name in SCENE_PUBLIC_FILES: (stage/name).unlink(missing_ok=True)
             if target_meta['version'] not in DISCOVERY_VERSIONS:
                 for name in DISCOVERY_PUBLIC_FILES: (stage/name).unlink(missing_ok=True)
+            if 'item-tooltip.php' not in (stage/'index.php').read_text():
+                for name in ('item-tooltip.php','item-tooltip.js','item-tooltip.css'): (stage/name).unlink(missing_ok=True)
+            if 'world-collections.php' not in (stage/'index.php').read_text():
+                for name in ('world-collections.php','world-collections.js','world-collections.css'): (stage/name).unlink(missing_ok=True)
             if 'login-theme.css' not in (stage/'index.php').read_text():
                 for name in ('login-theme.css','login-landscape.webp','login-divider.webp'): (stage/name).unlink(missing_ok=True)
             if 'form-support.php' not in (stage/'index.php').read_text():

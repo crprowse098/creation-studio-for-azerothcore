@@ -17,7 +17,7 @@ class PreviewCompatibility(unittest.TestCase):
     def test_previous_release_grants(self):
         def grants(version):
             return publishing.expected(dict(world='acore_world',database='acore_creationstudio',version=version,ai_revision=2,loot_revision=1))
-        self.assertEqual(release.VERSION,'3.7.0')
+        self.assertEqual(release.VERSION,'3.8.0')
         self.assertIn('3.6.0', release.POI_VERSIONS)
         self.assertEqual(grants('3.6.0'),grants('3.6.1'))
         self.assertEqual(grants(release.VERSION)-grants('3.6.1'),{f'GRANT INSERT, UPDATE, DELETE ON `acore_world`.`{t}`'+publishing.SUFFIX for t in publishing.NPC_SERVICE_TABLES})

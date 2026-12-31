@@ -2,6 +2,13 @@
 (() => {
  'use strict';
  const help={
+ folder_name:'A descriptive project name within the selected zone. Renaming only changes organization, not game content.',
+ folder_zone:'The continent and zone used for the collection folder. It does not relocate published or draft content.',
+ folder:'Assign the selected creations to a project folder, or remove their assignment. Actual spawn and quest information is unchanged.',
+ wc_find:'Search names, custom IDs or creation types within the current collection or zone.',
+ wc_status:'Show drafts, published creations, or both. Publishing remains on the original dashboards.',
+ wc_sort:'Sort the current view by name, entry ID, content type or status.',
+ wc_size:'Choose how many creations to display per page.',
  realmselect:'Select the verified existing AzerothCore realm. The installer binds to this realm and its database.',
  dbpass:'Password for the MySQL account requested by the installer. Do not share it; it is never kept in form recovery.',
  adminpass:'Choose a strong local Studio administrator password of at least 12 characters.',
@@ -144,6 +151,8 @@
  function description(f){
     const n=f.name||f.id||f.dataset.key||'',title=caption(f);
     let text=f.getAttribute('data-help')||f.title||help[n];
+    if(!text&&/^loc[0-9]+_/.test(n))text=help[n.replace(/^loc[0-9]+_/,'')];
+    if(!text&&/^loot_(item|chance|min|max)_[0-9]+$/.test(n))text=({item:'Existing item entry ID; search for an item above.',chance:'Independent chance that the loot drops, as a percentage.',min:'Minimum count per successful roll.',max:'Maximum count per successful roll.'})[n.split('_')[1]];
     const match=n.match(/\[([^\]]+)\]$/);
     if(!text&&match)text=nested[match[1]];
     if(!text&&/^(gps_|from_|to_|arrival_to_|arrival_from_)/.test(n))text=help[n.replace(/^(gps_|from_|to_|arrival_to_|arrival_from_)/,'')];

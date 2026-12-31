@@ -11,10 +11,10 @@ PUBLIC=ROOT/'source/public'
 class FantasyRefreshTests(unittest.TestCase):
     def test_brand_sizes_and_aligned_dashboard_actions(self):
         main=(PUBLIC/'dashboard.php').read_text()
-        self.assertIn('cs-brand-banner cs-brand-spaced',main)
-        self.assertNotIn('cs-brand-compact',main)
+        self.assertIn('cs-brand-banner cs-brand-compact',main)
+        self.assertNotIn('cs-brand-spaced',main)
         for file in ('index.php','worldboss.php','portal-studio.php','reference.php','revisions.php','quest-packages.php','placement.php'):
-            self.assertIn('cs-brand-banner cs-brand-compact',(PUBLIC/file).read_text(),file)
+            self.assertNotIn('cs-brand-banner cs-brand-compact',(PUBLIC/file).read_text(),file)
         for file,button in [('index.php','+ Create Quest'),('index.php','+ Create Creature'),('index.php','+ Create Item'),('worldboss.php','+ Create World Boss'),('portal-studio.php','+ Create Portal')]:
             contents=(PUBLIC/file).read_text()
             self.assertIn('class="top cs-dashboard-heading"',contents)

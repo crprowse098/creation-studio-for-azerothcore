@@ -4,11 +4,11 @@
 const qualities=['Poor','Common','Uncommon','Rare','Epic','Legendary','Artifact','Heirloom'], colors=['#9d9d9d','#ffffff','#1eff00','#0070dd','#a335ee','#ff8000','#e6cc80','#e6cc80'], categories=['Consumable','Container','Weapon','Gem','Armor','Reagent','Projectile','Trade Goods','Generic','Recipe','Money','Quiver','Quest','Key','Permanent','Miscellaneous','Glyph'];
 const stats={0:'Mana',1:'Health',3:'Agility',4:'Strength',5:'Intellect',6:'Spirit',7:'Stamina',12:'Defense rating',13:'Dodge rating',14:'Parry rating',15:'Block rating',16:'Melee hit rating',17:'Ranged hit rating',18:'Spell hit rating',19:'Melee crit rating',20:'Ranged crit rating',21:'Spell crit rating',28:'Melee haste rating',29:'Ranged haste rating',30:'Spell haste rating',31:'Hit rating',32:'Critical strike rating',35:'Resilience rating',36:'Haste rating',37:'Expertise rating',38:'Attack power',39:'Ranged attack power',43:'Mana per 5 sec',44:'Armor penetration rating',45:'Spell power',46:'Health per 5 sec',47:'Spell penetration',48:'Block value'};
 function el(tag,text,parent){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(parent)parent.append(e);return e;}
-function itemIcon(parent,id,large=false){
+function itemIcon(parent,id,large=false,entry=0){
     const wrap=el('span',undefined,parent);wrap.className=large?'ref-item-icon-large':'ref-item-thumb';
     const placeholder=el('span',large?'No local icon':'—',wrap);placeholder.className='ref-icon-placeholder';
     const n=Number(id);if(!Number.isInteger(n)||n<=0||n>2147483647)return wrap;
-    const img=el('img',undefined,wrap);img.alt=large?'Item icon':'';img.loading=large?'eager':'lazy';img.style.opacity='0';
+    const img=el('img',undefined,wrap);img.alt=large?'Item icon':'Item details';if(entry){img.dataset.csItem=String(entry);img.tabIndex=0;}img.loading=large?'eager':'lazy';img.style.opacity='0';
     img.onload=()=>{img.hidden=false;img.style.opacity='1';placeholder.hidden=true;};
     img.onerror=()=>{img.hidden=true;placeholder.hidden=false;};
     img.src='?ic_icon='+encodeURIComponent(n);return wrap;
@@ -16,7 +16,7 @@ function itemIcon(parent,id,large=false){
 for(const [id,arr] of [['ref-quality',qualities],['ref-category',categories]])arr.forEach((n,i)=>{const o=el('option',n,$(id));o.value=i;});
 async function api(params){const r=await fetch('?'+new URLSearchParams(params),{cache:'no-store'});if(!r.ok)throw Error('Request failed');return r.json();}
 function reset(){detailSeq++;detail.replaceChildren(el('p','Select a search result to view its details.'));}
-async function search(){const seq=++searchSeq;reset();results.replaceChildren();status.textContent='Searching…';try{const d=await api({ref_api:'search',kind,term:$('ref-term').value,quality:$('ref-quality').value,category:$('ref-category').value});if(seq!==searchSeq)return;status.textContent=d.rows.length+(d.more?'+':'')+' results'+(d.more?' — refine your search.':'');for(const r of d.rows){const b=el('button',undefined,results);b.type='button';b.className='ref-result';if(kind==='item'){b.className+=' ref-item-result';itemIcon(b,r.displayid);const label=el('span',undefined,b);el('span',r.entry+' — '+r.name,label).style.color=colors[r.Quality]||'';el('small',(qualities[r.Quality]||'Unknown')+' · Item level '+r.ItemLevel,label).style.display='block';}else b.textContent=r.entry+' — '+r.name;b.onclick=()=>{results.querySelectorAll('button').forEach(x=>x.classList.remove('active'));b.classList.add('active');show(r.entry);};}}catch(e){if(seq===searchSeq)status.textContent='Search failed.';}}
+async function search(){const seq=++searchSeq;reset();results.replaceChildren();status.textContent='Searching…';try{const d=await api({ref_api:'search',kind,term:$('ref-term').value,quality:$('ref-quality').value,category:$('ref-category').value});if(seq!==searchSeq)return;status.textContent=d.rows.length+(d.more?'+':'')+' results'+(d.more?' — refine your search.':'');for(const r of d.rows){const b=el('button',undefined,results);b.type='button';b.className='ref-result';if(kind==='item'){b.className+=' ref-item-result';itemIcon(b,r.displayid,false,r.entry);const label=el('span',undefined,b);el('span',r.entry+' — '+r.name,label).style.color=colors[r.Quality]||'';el('small',(qualities[r.Quality]||'Unknown')+' · Item level '+r.ItemLevel,label).style.display='block';}else b.textContent=r.entry+' — '+r.name;b.onclick=()=>{results.querySelectorAll('button').forEach(x=>x.classList.remove('active'));b.classList.add('active');show(r.entry);};}}catch(e){if(seq===searchSeq)status.textContent='Search failed.';}}
 function abilityLookup(id,seq){
     const section=el('section',undefined,detail);section.className='ref-abilities';
     const button=el('button','Find Existing Creature Abilities',section);button.type='button';
@@ -61,7 +61,7 @@ async function show(id){const seq=++detailSeq,k=kind;detail.replaceChildren(el('
 }
 if(k==='item'){
     const preview=el('div',undefined,detail);preview.className='ref-item-preview';
-    itemIcon(preview,r.displayid,true);
+    itemIcon(preview,r.displayid,true,r.entry);
     const info=el('div',undefined,preview);el('strong','Item icon',info);
     el('p','Display #'+r.displayid,info).className='muted';
     const mounts=Array.isArray(r.mount_models)?r.mount_models:[];

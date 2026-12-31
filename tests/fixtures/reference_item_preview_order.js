@@ -6,7 +6,7 @@ const path = require('node:path');
 const source = fs.readFileSync(process.argv[2] || path.join(__dirname,'../../source/public/reference.js'),'utf8');
 class Element {
     constructor(tag) {
-        this.tagName=tag; this.children=[]; this.style={}; this.textContent='';
+        this.tagName=tag; this.children=[]; this.style={}; this.dataset={}; this.textContent='';
         this.classList={add:()=>{}}; this.value='';
     }
     append(child) { if(child.parentElement) child.parentElement.children.splice(child.parentElement.children.indexOf(child),1); this.children.push(child); child.parentElement=this; }
@@ -37,7 +37,7 @@ async function render(record,kind='item'){context.record=record;context.kind=kin
     assert.deepEqual(tags(),['h2','div','div','dl','button','p']);
     assert.equal(detail.children[1].className,'ref-item-preview');
     const icon=descendants(detail.children[1]).find(e=>e.tagName==='img');
-    assert.equal(icon.src,'?ic_icon=24011');icon.onload();assert.equal(icon.hidden,false);icon.onerror();assert.equal(icon.hidden,true);
+    assert.equal(icon.src,'?ic_icon=24011');assert.equal(icon.dataset.csItem,'13335');icon.onload();assert.equal(icon.hidden,false);icon.onerror();assert.equal(icon.hidden,true);
     assert.equal(findFrame(),undefined,'no automatic iframe');
     assert.equal(detail.children[2].hidden,true);
     const toggle=button();toggle.onclick();

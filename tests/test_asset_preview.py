@@ -77,6 +77,14 @@ class AssetPreviewTests(unittest.TestCase):
             self.assertEqual(s['description'],'Conditional $?x[$s1]')
             self.assertFalse(s['icon'])
             self.assertNotIn('Range',s['stats'])
+    def test_item_gem_and_socket_effects(self):
+        dbc=self.loc/'DBFilesClient'
+        write_dbc(dbc/'SpellItemEnchantment.dbc',38,[{0:41,14:'+20 Example Stat'},{0:42,14:'+5 Socket Stat'}])
+        write_dbc(dbc/'GemProperties.dbc',5,[{0:7,1:41,4:10}])
+        A.build(self.assets,'enUS',self.server,self.index)
+        with A.open_index(self.index) as conn:
+            self.assertEqual(A.item_effects(conn,7,42),{'gem_color':10,'gem_effect':'+20 Example Stat','socket_bonus':'+5 Socket Stat'})
+            self.assertEqual(A.item_effects(conn,99,99),{'gem_color':None,'gem_effect':None,'socket_bonus':None})
     def test_empty_assets_graceful(self):
         self.assertEqual(A.build(self.assets,'enUS',self.server,self.index),{'items':0,'spells':0,'textures':0})
         with A.open_index(self.index) as conn:self.assertEqual(A.details(conn,[929]),{})

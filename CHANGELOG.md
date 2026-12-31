@@ -1,5 +1,45 @@
 # Changelog
 
+## 3.8.0 — Community Edition — December 31, 2026
+
+- Release World Collections with geographic and project grouping, quest dependencies, compact hierarchy, adjustable sidebar, record counts and center-pane lists.
+- Keep the original title artwork on the main dashboard and login/installer, with fantasy icons throughout the application.
+- Include icon-hover local item tooltips, paged vendor searches with configurable limits, vendor capacity protections and the NPC save hotfix.
+- Defer standalone Game Object Studio authoring and publishing while preserving experimental code, preview data, ID reservations and rollback safety. Quest collection fields, reference browsing and portals remain available.
+- No new world schema, phase allocation, publishing grants, client modifications or package formats. See [release notes](RELEASE-3.8.0.md).
+
+## 3.8.0 — Community Edition Preview 5
+
+- Permanently fix AJAX saves on NPC forms whose submit button is named action; preserve the recovery and validation workflow.
+- Add compact remembered vendor search size (default 150 or All), matching result totals, bounded server batches and paged result tables. Preserve the native 150 distinct-item inventory limit, confirm over-capacity additions and show exact skipped counts.
+- Show local, entry-specific item tooltips when hovering or focusing item icons across vendor search/stock, reference browser, loot and item appearance lists. Extend the optional local DBC index for gems and socket bonuses.
+- No changes to world tables, publishing grants, package formats or client files.
+
+## 3.8.0 — Community Edition Preview 4
+
+- Keep thin rounded borders around continent heading rows only, whether expanded or collapsed. Remove inherited framed-details styling and excess open-row spacing from the nested Collections tree.
+- Preserve hierarchy guides, fantasy icons, gold selection, category counts and collapse/resize controls. No changes to realm data, object builders or publishing.
+
+## 3.8.0 — Community Edition Preview 3
+
+- Simplify the collections tree to geographic branches, project folders, named quests/chains, and category counts; keep individual records in the center workspace.
+- Keep the original title image only on the compact main dashboard (and unchanged login and installer screens); retain the fantasy artwork and icons.
+- Enable a native Game Object Studio foundation for decorations and ordinary treasure chests, with separate drafts/dashboard publication, exact or map placements, multiple spawns, existing item loot, and guarded removal.
+- Reserve object IDs across workflows and protect legacy rollback and reset recovery. No new database tables or grants.
+
+## 3.8.0 — Community Edition Preview 2
+
+- Show occupied geographic branches and nonempty content types only; retain intentionally created empty folders.
+- Group quest chains and display saved quest dependencies beneath each quest without duplicating records. Distinguish independently placed/shared creations and read-only existing references.
+- Align the collection tree with the content pane, remove its independent fixed-height scrollbar and anchor New collection at the bottom.
+- Extend World Collections installation smoke tests, and retain the 3.8.0 repair/upgrade version and existing publication safeguards.
+
+## 3.8.0 — Community Edition Preview
+
+- Add World Collections, an independent collapsible/resizable collection tree, automatic geographic grouping, named project folders, type counts, filtering, sorting, and pagination.
+- Reuse the existing editor and publishing routes; successful creation in a named collection assigns it and returns to the collection. Organization is Studio-only.
+- Preserve 3.7.0 content, artwork, existing privileges, and unmodified client support.
+
 ## 3.7.0 — Community Edition — December 30, 2026
 
 - Final release combines Portal Studio, NPC services, exact GPS placement and public movement, staged dashboard publishing, artwork and responsive interface, input assistance, editable IDs, and supported form recovery.

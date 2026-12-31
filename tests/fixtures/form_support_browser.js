@@ -14,6 +14,7 @@ const html=`<!doctype html><meta name="cs-recovery-scope" content="test-session"
 let posted='',count=0;
 const server=http.createServer((req,res)=>{
  const u=new URL(req.url,'http://localhost');
+ if(req.method==='POST'&&u.pathname!=='/'){res.writeHead(404);res.end('Wrong save URL');return;}
  if(req.method==='POST'){let b='';req.on('data',d=>b+=d);req.on('end',()=>{posted=b;count++;const ok=count>1;res.writeHead(ok?200:422,{'Content-Type':'application/json'});res.end(JSON.stringify(ok?{ok:true,location:'?view=dashboard'}:{ok:false,error:'Reward needs review.',fields:['RewardMoney']}));});return;}
  if(u.searchParams.has('suggest_id')){setTimeout(()=>{res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,id:u.searchParams.has('after')?901008:900005}));},180);return;}
  if(u.searchParams.get('view')==='dashboard'){res.end('Saved dashboard');return;}

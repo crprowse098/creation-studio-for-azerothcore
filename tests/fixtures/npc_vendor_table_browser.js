@@ -20,7 +20,7 @@ const js=fs.readFileSync(path.join(pub,'npc-services.js'),'utf8');
   const page=await browser.newPage({viewport:{width:1920,height:1080}});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('http://studio.test/**',async r=>{
-   if(r.request().url().includes('npc_vendor_search'))await r.fulfill({json:initial.map(x=>({...x,entry:x.entry+1000}))});
+   if(r.request().url().includes('npc_vendor_search'))await r.fulfill({json:{items:initial.map(x=>({...x,entry:x.entry+1000})),total:initial.length,target:initial.length,offset:0,has_more:false}});
    else if(r.request().url().includes('ic_icon'))await r.fulfill({status:404});
    else await r.fulfill({body:'<!doctype html><style>'+css+'</style><main><form>'+markup+'</form></main><script>'+js+'</script>',contentType:'text/html'});
   });

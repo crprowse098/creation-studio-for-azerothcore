@@ -111,7 +111,7 @@ function icView(){
           <label>Appearance source<select id="ic-source"><option value="">Choose an item</option><?php foreach($sources as $entry=>$source):?><option value="<?=$entry?>" <?=$entry===$selected?'selected':''?>><?=h($source['name'].' ('.$entry.')')?></option><?php endforeach;?></select></label>
           <?php if($sources):?><div class="ic-source-list" id="ic-source-list" aria-label="Matching item appearances">
           <?php foreach($sources as $entry=>$source):?><button class="ic-source-row" type="button" data-entry="<?=$entry?>" aria-pressed="<?=$entry===$selected?'true':'false'?>">
-            <?php if($source['display']>0):?><img class="ic-thumb" alt="" loading="lazy" width="36" height="36" src="?ic_icon=<?=$source['display']?>" onerror="this.style.visibility='hidden'"><?php endif;?>
+            <?php if($source['display']>0):?><img class="ic-thumb" data-cs-item="<?=$entry?>" tabindex="0" alt="Item details" loading="lazy" width="36" height="36" src="?ic_icon=<?=$source['display']?>" onerror="this.style.visibility='hidden'"><?php endif;?>
             <span><?=h($source['name'])?><small><?=h('#'.$entry.' · '.$source['quality'])?></small></span>
           </button><?php endforeach;?></div><?php endif;?>
           <label>Display model<select id="ic-model" disabled><option value="">Choose an item first</option></select></label>

@@ -17,11 +17,12 @@ class FinalPreviewUI(unittest.TestCase):
             self.assertIn('id="ce-panel-'+name+'"',combat)
         self.assertIn('wbAiView(',combat);self.assertIn('wbLootView(',combat)
         self.assertIn("revButtons('creature',$cid)",index)
-    def test_go_actions_deferred_without_removing_quest_validation(self):
+    def test_object_drafts_without_removing_quest_validation(self):
         index=(P/'index.php').read_text(); planner=(P/'quest-planner.php').read_text()
-        self.assertNotIn("'Game Object Studio',",index)
-        self.assertNotIn('goStudioView();',index)
+        self.assertIn("'Game Object Studio',",index)
+        self.assertIn('goStudioView();',index)
         self.assertNotIn('goStudioAction($a)',index)
+        self.assertIn('goBuilderAction($a)',index)
         self.assertIn("['go_create','go_move'],true))throw",index)
         self.assertIn('goStudioValidateQuest(',index)
         self.assertNotIn('?view=objects',planner)

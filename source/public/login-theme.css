@@ -1,4 +1,4 @@
-/* Creation Studio 3.7.0 — approved fantasy sign-in layout; real accessible form. */
+/* Creation Studio 3.8.0 — approved fantasy sign-in layout; real accessible form. */
 body:has(main.login-fantasy) {
   background:#0c1825;
   background-image:linear-gradient(180deg,rgba(6,15,27,.27),rgba(6,15,27,.12) 38%,rgba(6,15,27,.55)),url("login-landscape.webp");
