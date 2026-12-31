@@ -40,7 +40,7 @@ https://github.com/user-attachments/assets/79078ec3-3def-4329-b018-7df71c60a533
 
 - **Quest Studio** — create, edit, manage and publish quests, including native quest-map markers and multi-field collection objectives.
 
-  <img width="3360" height="1918" alt="QuestCreation" src="https://github.com/user-attachments/assets/9ac62d02-a48d-4ddf-b57f-dd2113439d29" />
+<img width="3360" height="1918" alt="QuestCreation" src="https://github.com/user-attachments/assets/9ac62d02-a48d-4ddf-b57f-dd2113439d29" />
 
 - **Quest Package Manager** — export quests, connected chains, standalone creatures and permanent world bosses with supported dependencies; review ID remapping, import drafts and stage revisions, or make independent copies.
 
