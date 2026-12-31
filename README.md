@@ -44,6 +44,7 @@ https://github.com/user-attachments/assets/79078ec3-3def-4329-b018-7df71c60a533
 
 - **Quest Package Manager** — export quests, connected chains, standalone creatures and permanent world bosses with supported dependencies; review ID remapping, import drafts and stage revisions, or make independent copies.
 
+<img width="3350" height="1922" alt="QuestExport" src="https://github.com/user-attachments/assets/4e1520cf-a3de-46b5-8a4b-7dab70fbfa2c" />
   
 - **Creature & Item Studio** — create and manage custom creatures and items, with custom combat AI and loot, permanent public creature spawns, and visual per-spawn patrols.
 - **World Boss Studio** — configure appearances, combat attributes, SmartAI abilities, original dialogue, summons, loot, placement and schedules.
@@ -81,8 +82,6 @@ Share your own quests and connected quest chains as portable, data-only `.csques
 - Import as an independent copy to create new IDs, or retain the package identity to support compatible subsequent revisions. Re-importing an unchanged revision is a no-op.
 - Stop the managed worldserver and back up both databases before importing. Review imported drafts and publish through the existing publishing workflow; import does not publish quests automatically.
 - Existing game assets are referenced rather than redistributed. Unsupported or conflicting dependencies are blocked.
-
-<img width="3054" height="1792" alt="Export" src="https://github.com/user-attachments/assets/cfca4e5c-1141-4652-918d-c453b138c783" />
 
 [3.5.0 release notes, import workflow and compatibility limits](RELEASE-3.5.0.md).
 
