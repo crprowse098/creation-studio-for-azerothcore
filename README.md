@@ -32,6 +32,9 @@ https://github.com/user-attachments/assets/79078ec3-3def-4329-b018-7df71c60a533
 - **Vendor search and local item tooltips** — choose a compact result limit or All, select items across pages, and inspect item details by hovering or focusing item icons. Native vendor capacity remains 150 distinct stock entries.
 
 - **Portal Studio** — create one-way and linked travel portals, choose click or walk-through activation, set destination and return landings, restrict by level, faction or rewarded quest, and share supported portal packages.
+
+<img width="3330" height="1760" alt="PortalCreation" src="https://github.com/user-attachments/assets/5f3234fa-82bc-4f50-a60c-4f684aa8e4af" />
+  
 - **NPC services and public placement** — manage vendors, trainers, bankers and civilian roles, exact GPS placement, reviewed relocation and visual patrols.
 - **Create, save, publish** — separate dashboard publication, readable validation and editable available-ID suggestions; supported editor forms retain input after validation failures.
 
