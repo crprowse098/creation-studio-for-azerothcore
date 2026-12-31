@@ -1,6 +1,6 @@
 # Creation Studio for AzerothCore
 
-![Creation Studio for AzerothCore — original Community Edition banner](docs/creation-studio-banner-3.7.0.webp)
+![Creation Studio for AzerothCore — Community Edition v3.8.0](docs/creation-studio-banner-3.8.0.webp)
 
 **Community Edition · v3.8.0**
 
