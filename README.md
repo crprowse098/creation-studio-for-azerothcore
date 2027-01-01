@@ -1,13 +1,14 @@
 # Creation Studio for AzerothCore
 
-![Creation Studio for AzerothCore — Community Edition v3.8.0](docs/creation-studio-banner-3.8.0.webp)
+<p align="center">
+  <img src="docs/creation-studio-banner-3.8.0.webp" alt="Creation Studio for AzerothCore — Community Edition v3.8.0" width="100%">
+</p>
 
 **Community Edition · v3.8.0**
 
 Version 3.8.0 introduces [World Collections, improved vendor search and local item tooltips](RELEASE-3.8.0.md), plus the NPC service save fix and a streamlined dashboard layout.
 
 See [3.7.0 release notes](RELEASE-3.7.0.md) for Portal Studio, NPC services, exact GPS placement and patrols, dashboard publishing, a fantasy interface, contextual help, editable ID suggestions and form recovery.
-
 
 [![Build Status](https://github.com/crprowse098/creation-studio-for-azerothcore/actions/workflows/creation-studio-ci.yml/badge.svg?branch=main)](https://github.com/crprowse098/creation-studio-for-azerothcore/actions)
 [![License: GPLv3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
@@ -18,7 +19,9 @@ See [3.7.0 release notes](RELEASE-3.7.0.md) for Portal Studio, NPC services, exa
 
 ## Login Screen
 
-<img width="3450" height="1994" alt="QuestLogin" src="https://github.com/user-attachments/assets/c40370f6-859d-4825-ac5a-0bdb3b2295c7" />
+<p align="center">
+  <img alt="QuestLogin" src="https://github.com/user-attachments/assets/c40370f6-859d-4825-ac5a-0bdb3b2295c7" width="100%">
+</p>
 
 Login screen to keep your designs safe.
 
@@ -32,26 +35,33 @@ A web-based toolkit for creating and managing custom content on an existing Azer
 
 - **World Collections** — organize creations by continent, occupied zone and named project; browse quests and quest chains with linked creature, item and object categories, counts, and a collapsible/resizable tree. Search, sort, filter and page through records in the center workspace.
 
-<img width="3338" height="1562" alt="worldbrowser" src="https://github.com/user-attachments/assets/d562d470-9fd3-48a3-9262-4e6f05513337" />
-  
+<p align="center">
+  <img alt="worldbrowser" src="https://github.com/user-attachments/assets/d562d470-9fd3-48a3-9262-4e6f05513337" width="100%">
+</p>
+
 - **Vendor search and local item tooltips** — choose a compact result limit or All, select items across pages, and inspect item details by hovering or focusing item icons. Native vendor capacity remains 150 distinct stock entries.
 
 - **Portal Studio** — create one-way and linked travel portals, choose click or walk-through activation, set destination and return landings, restrict by level, faction or rewarded quest, and share supported portal packages.
 
-<img width="3330" height="1760" alt="PortalCreation" src="https://github.com/user-attachments/assets/5f3234fa-82bc-4f50-a60c-4f684aa8e4af" />
-  
+<p align="center">
+  <img alt="PortalCreation" src="https://github.com/user-attachments/assets/5f3234fa-82bc-4f50-a60c-4f684aa8e4af" width="100%">
+</p>
+
 - **NPC services and public placement** — manage vendors, trainers, bankers and civilian roles, exact GPS placement, reviewed relocation and visual patrols.
 - **Create, save, publish** — separate dashboard publication, readable validation and editable available-ID suggestions; supported editor forms retain input after validation failures.
 
 - **Quest Studio** — create, edit, manage and publish quests, including native quest-map markers and multi-field collection objectives.
 
-<img width="3360" height="1918" alt="QuestCreation" src="https://github.com/user-attachments/assets/9ac62d02-a48d-4ddf-b57f-dd2113439d29" />
+<p align="center">
+  <img alt="QuestCreation" src="https://github.com/user-attachments/assets/9ac62d02-a48d-4ddf-b57f-dd2113439d29" width="100%">
+</p>
 
 - **Quest Package Manager** — export quests, connected chains, standalone creatures and permanent world bosses with supported dependencies; review ID remapping, import drafts and stage revisions, or make independent copies.
 
-  
-<img width="3350" height="1922" alt="QuestExport" src="https://github.com/user-attachments/assets/4e1520cf-a3de-46b5-8a4b-7dab70fbfa2c" />
-  
+<p align="center">
+  <img alt="QuestExport" src="https://github.com/user-attachments/assets/4e1520cf-a3de-46b5-8a4b-7dab70fbfa2c" width="100%">
+</p>
+
 - **Creature & Item Studio** — create and manage custom creatures and items, with custom combat AI and loot, permanent public creature spawns, and visual per-spawn patrols.
 - **World Boss Studio** — configure appearances, combat attributes, SmartAI abilities, original dialogue, summons, loot, placement and schedules.
 - **Reference Browser** — inspect game data, discover linked creature abilities with locally available spell descriptions and icons, and explore spawn locations.
@@ -67,8 +77,13 @@ Add native in-game quest-map points, search polygons and turn-in markers without
 
 In **Quest Dashboard → Collection fields**, choose an item collection objective and a stock object appearance, draw one or more search fields and place collectible objects within them. The required item count is independent of the number of objects; for example, a quest asking for six can have 25 placements. Choose a default or per-object respawn time. Field polygons automatically appear as native quest-map search areas. Publication creates managed public/shared collectible spawns and quest-required loot, rather than allocating new phases. The unmodified client controls the visual markers and eligible loot highlighting.
 
-<img width="2310" height="1888" alt="MapMarker" src="https://github.com/user-attachments/assets/650535d9-56c7-497c-bb94-e019e492ee4e" />
-<img width="2308" height="1286" alt="MapMarker1" src="https://github.com/user-attachments/assets/da806f86-ac4e-45ef-b4a8-33dbee31248e" />
+<p align="center">
+  <img alt="MapMarker" src="https://github.com/user-attachments/assets/650535d9-56c7-497c-bb94-e019e492ee4e" width="100%">
+</p>
+
+<p align="center">
+  <img alt="MapMarker1" src="https://github.com/user-attachments/assets/da806f86-ac4e-45ef-b4a8-33dbee31248e" width="100%">
+</p>
 
 Quest package format 6 preserves collection fields, placements, orientation, respawn settings, appearance references and item references; the importer allocates local IDs and links the loot to the destination quest. Existing marker-aware packages remain supported. Custom inventory item definitions are not exported; use an existing stock item for its native icon, or ensure custom item dependencies exist on the destination.
 
@@ -160,7 +175,11 @@ dashboard, including Worldserver, Authserver, MySQL and
 3D Viewer availability, process uptime, CPU utilization
 and memory usage. Switch between System Status, Overall Dashboard and Logs in the same tabbed workspace.
 
-<img width="3446" height="1956" alt="3 8Dashboard" src="https://github.com/user-attachments/assets/e10657c4-7edc-4ccd-87d1-1d56a7a73c45" />
+<p align="center">
+  <img alt="3 8Dashboard" src="https://github.com/user-attachments/assets/e10657c4-7edc-4ccd-87d1-1d56a7a73c45" width="100%">
+</p>
+
+<br>
 
 ### Quest Studio
 
@@ -188,12 +207,21 @@ Features include:
 - Draft management, editing and publishing
 - Published quest and scene editing
 - No game client modifications required
-- 
-<img width="3436" height="1888" alt="QuestExport" src="https://github.com/user-attachments/assets/d183e768-2ecc-4a8f-a7d6-0e1496695ddc" />
 
-![Interactive Scene Routes](docs/screenshots/application/questroutes.webp)
+<p align="center">
+  <img alt="QuestExport" src="https://github.com/user-attachments/assets/d183e768-2ecc-4a8f-a7d6-0e1496695ddc" width="100%">
+</p>
 
-![Quest Scene Director](docs/screenshots/application/questscene.webp)
+<p align="center">
+  <img src="docs/screenshots/application/questroutes.webp" alt="Interactive Scene Routes" width="100%">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/application/questscene.webp" alt="Quest Scene Director" width="100%">
+</p>
+
+<br>
+
 ### Creature Studio
 
 Design custom creatures using existing creature appearances
@@ -214,7 +242,11 @@ Features include:
 - Publishing to the selected AzerothCore realm
 - No game client modifications required
 
-![Creature Studio](docs/screenshots/application/creature-studio.webp)
+<p align="center">
+  <img src="docs/screenshots/application/creature-studio.webp" alt="Creature Studio" width="100%">
+</p>
+
+<br>
 
 ### World Boss Manager
 
@@ -230,7 +262,11 @@ visual editor featuring:
 - Automated event scheduling
 - Draft management and publishing
 
-<img width="2314" height="1778" alt="WorldBoss" src="https://github.com/user-attachments/assets/b9c6eade-9b36-499a-ab2e-2197682baebd" />
+<p align="center">
+  <img alt="WorldBoss" src="https://github.com/user-attachments/assets/b9c6eade-9b36-499a-ab2e-2197682baebd" width="100%">
+</p>
+
+<br>
 
 #### Interactive World Boss Placement
 
@@ -248,8 +284,11 @@ bosses using the integrated interactive map engine.
 Map functionality uses data extracted from the user's
 own WotLK client archives.
 
-![Interactive World Boss Placement](docs/screenshots/application/world-boss-location.webp)
+<p align="center">
+  <img src="docs/screenshots/application/world-boss-location.webp" alt="Interactive World Boss Placement" width="100%">
+</p>
 
+<br>
 
 ### Reference Browser and Creature Spawn Explorer
 
@@ -280,6 +319,7 @@ Explore existing creature spawns throughout your managed realm using interactive
   <img src="docs/screenshots/application/creature-spawn-explorer-details.webp" alt="Creature Spawn Explorer - Creature Details, Loot and 3D Preview" width="100%">
 </p>
 
+<br>
 
 ### Creature Discovery Explorer
 
@@ -320,6 +360,7 @@ designed to simplify deployment on Debian 13.
 
 For complete server preparation and installation instructions,
 see the [Installation Guide](INSTALLATION.md).
+
 ## Get started
 
 Read the [installation guide](INSTALLATION.md) for a fresh Debian and AzerothCore server or an existing compatible realm. Playerbots is optional. The installer supports three profiles: Standard, Standard + Maps, and Complete.
