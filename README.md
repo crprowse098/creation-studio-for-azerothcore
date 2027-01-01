@@ -298,10 +298,7 @@ in action. This demonstration walks through the graphical
 installation wizard, system requirements, automatic realm
 discovery, database configuration, and installation process.
 
-
-https://github.com/user-attachments/assets/94e1260c-196c-4744-8bfe-ba11933608a4
-
-
+https://github.com/user-attachments/assets/c076826d-8970-48ee-bb68-8e7a8c82bf34
 
 ## Installation Wizard
 
