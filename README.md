@@ -23,6 +23,7 @@ See [3.7.0 release notes](RELEASE-3.7.0.md) for Portal Studio, NPC services, exa
 A web-based toolkit for creating and managing custom content on an existing AzerothCore WotLK 3.3.5a server. Designed for Debian 13 and build 12340, with optional client-derived 3D previews and terrain tools.
 
 https://github.com/user-attachments/assets/79078ec3-3def-4329-b018-7df71c60a533
+Secured Login to keep your designs safe
 
 [Download the sample quest (.csquest)](https://github.com/crprowse098/creation-studio-for-azerothcore/releases/download/v3.5.0/quest-900000-a32f0f33-f3f2-45c4-8ccc-72761a9a0897-r1.csquest) to explore how a scene is constructed.
 
